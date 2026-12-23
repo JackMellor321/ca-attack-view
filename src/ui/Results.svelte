@@ -5,16 +5,19 @@
   import ShieldOff from '@lucide/svelte/icons/shield-off';
   import Smartphone from '@lucide/svelte/icons/smartphone';
   import UsersRound from '@lucide/svelte/icons/users-round';
-  import { flushSync, onMount } from 'svelte';
+  import { flushSync, onMount, tick } from 'svelte';
   import { assess, countResults, headline, type ResultKind } from '../attacks/assess';
   import { attacks } from '../attacks/catalogue';
-  import type { Policy } from '../model/policy';
+  import { changedResults, listChanges, withTrial, type Trial } from '../attacks/trial';
+  import { stateLabels } from '../model/describe-policy';
+  import type { Policy, PolicyState } from '../model/policy';
   import { samples, type Sample } from '../samples/samples';
   import AttackRow from './AttackRow.svelte';
   import PolicyTable from './PolicyTable.svelte';
   import { resultLabels } from './result-labels';
   import SamplePicker from './SamplePicker.svelte';
   import Summary from './Summary.svelte';
+  import TrialBar from './TrialBar.svelte';
   import { theme } from './theme.svelte';
 
   interface Props {
@@ -33,13 +36,49 @@
   let title: HTMLHeadingElement;
   onMount(() => title.focus());
 
-  const rows = $derived(assess(attacks, policies));
+  let trial = $state.raw<Trial>({});
+  let trialBar = $state<TrialBar>();
+  const changes = $derived(listChanges(policies, trial));
+  const tried = $derived(withTrial(policies, trial));
+
+  // A trial keeps the list in its real order, so nothing moves while someone is reading it.
+  const real = $derived(assess(attacks, policies));
+  const rows = $derived.by(() => {
+    if (!changes.length) return real;
+    const after = new Map(assess(attacks, tried).map((row) => [row.attack.id, row]));
+    return real.map((row) => after.get(row.attack.id) ?? row);
+  });
+  const previous = $derived(changedResults(real, rows));
+
+  async function tryState(index: number, state: PolicyState) {
+    trial = { ...trial, [index]: state };
+    filter = 'all';
+    await tick();
+    // The button that was pressed can disappear along with the evidence around it.
+    if (document.activeElement === document.body) trialBar?.focus();
+  }
+
+  function undoTrial() {
+    trial = {};
+    title.focus();
+  }
+
+  /** What the button beside a policy in an attack's evidence should do. A shared name could mean either policy. */
+  function trialFor(name: string) {
+    const matches = policies.flatMap((policy, index) => (policy.displayName === name ? [index] : []));
+    const index = matches[0];
+    if (index === undefined || matches.length > 1) return null;
+    const from = policies[index]!.state;
+    if (from === 'enabled') return null;
+    const on = tried[index]!.state === 'enabled';
+    return { on, toggle: () => tryState(index, on ? from : 'enabled') };
+  }
   const counts = $derived(countResults(rows));
   const answered = $derived(rows.flatMap((row) => (row.result ? [{ row, result: row.result }] : [])));
   const shown = $derived(answered.filter(({ result }) => printing || filter === 'all' || result.result === filter));
   const failed = $derived(rows.filter((row) => row.status === 'failed'));
 
-  const inState = (state: Policy['state']) => policies.filter((policy) => policy.state === state).length;
+  const inState = (state: Policy['state']) => tried.filter((policy) => policy.state === state).length;
   const enabled = $derived(inState('enabled'));
 
   /** A printed report is always light, with every attack opened. */
@@ -62,7 +101,7 @@
 
   <section class="panel report">
     <div class="verdict">
-      <p class="source">{name}</p>
+      <p class="source">{name}{#if changes.length}, with changes you’re trying{/if}</p>
       <h1 tabindex="-1" bind:this={title}>{headline(rows)}</h1>
       {#if sample}<p>{sample.about}</p>{/if}
       <p class="muted">
@@ -73,6 +112,16 @@
     </div>
     {#if answered.length}
       <Summary {counts} {filter} onfilter={(next) => (filter = next)} />
+    {/if}
+    {#if changes.length}
+      <div class="trial">
+        <h2>These aren’t the real results</h2>
+        <p>They show what would happen with these changes. Nothing in the tenant has changed.</p>
+        <ul>
+          {#each changes as { name, from, to }}<li>{name}: {stateLabels[from]}, tried as {stateLabels[to]}</li>{/each}
+        </ul>
+        <p>Before you change a real policy, use report-only mode and the sign-in logs to see who it would affect.</p>
+      </div>
     {/if}
     {#if sample}
       <p class="note">
@@ -106,7 +155,7 @@
       <div class="panel board">
         <div class="columns" aria-hidden="true"><span>Attack</span><span>Your policies</span><span>Result</span></div>
         <ul>
-          {#each shown as { row, result } (row.attack.id)}<AttackRow {row} {result} expanded={printing} />{/each}
+          {#each shown as { row, result } (row.attack.id)}<AttackRow {row} {result} previous={previous.get(row.attack.id)} expanded={printing} {trialFor} />{/each}
         </ul>
       </div>
     </section>
@@ -114,7 +163,10 @@
 
   <section id="policies" aria-labelledby="policies-title">
     <div class="heading"><h2 id="policies-title">Policies in this export</h2></div>
-    {#if policies.length}<PolicyTable {policies} />{:else}<p>The export contains no policies.</p>{/if}
+    {#if policies.length}
+      <p class="hint muted screen-only">Change a state to see how the results would change. This doesn’t touch your tenant.</p>
+      <PolicyTable policies={tried} real={policies} ontry={tryState} />
+    {:else}<p>The export contains no policies.</p>{/if}
   </section>
 
   <section id="limits" aria-labelledby="limits-title">
@@ -141,6 +193,10 @@
       </li>
     </ul>
   </section>
+
+  {#if changes.length}
+    <TrialBar bind:this={trialBar} changes={changes.length} moved={previous.size} headline={headline(rows)} onundo={undoTrial} />
+  {/if}
 </div>
 
 <style>
@@ -153,6 +209,12 @@
   h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
   .note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; max-width: none; padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--muted); }
   .note > :global(svg) { margin-top: 0.2rem; }
+
+  .trial { display: grid; gap: 0.5rem; padding: 1rem 1.1rem; background: var(--action-tint); border-radius: var(--radius-small); }
+  .trial h2 { font-size: 1.0625rem; }
+  .trial ul { padding-left: 1.2rem; }
+  .trial li { overflow-wrap: anywhere; }
+  .hint { margin: -0.5rem 0 1rem; }
 
   section + section { margin-top: 3.5rem; }
   .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1.5rem; margin-bottom: 1rem; }

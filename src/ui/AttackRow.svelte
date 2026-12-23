@@ -2,13 +2,21 @@
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import type { Assessment } from '../attacks/assess';
   import type { AttackResult } from '../model/result';
-  import AttackDetail from './AttackDetail.svelte';
+  import AttackDetail, { type TrialFor } from './AttackDetail.svelte';
   import { attackIcon } from './icons';
   import Path from './Path.svelte';
   import { resultName } from './result-labels';
   import ResultBadge from './ResultBadge.svelte';
 
-  let { row, result, expanded }: { row: Assessment; result: AttackResult; expanded: boolean } = $props();
+  interface Props {
+    row: Assessment;
+    result: AttackResult;
+    /** The real result, when a trial has changed it. */
+    previous?: AttackResult;
+    expanded: boolean;
+    trialFor?: TrialFor;
+  }
+  let { row, result, previous, expanded, trialFor }: Props = $props();
   let open = $state(false);
   const visible = $derived(open || expanded);
   const detailId = $derived(`detail-${row.attack.id}`);
@@ -25,11 +33,12 @@
     <span class="path"><Path kind={result.result} /></span>
     <span class="outcome">
       <ResultBadge kind={result.result} label={resultName(result)} />
+      {#if previous}<span class="was">Really: {resultName(previous)}</span>{/if}
     </span>
     <span class={['chevron', { open: visible }]}><ChevronDown size={20} aria-hidden="true" /></span>
   </button>
   <div id={detailId} hidden={!visible}>
-    {#if visible}<AttackDetail attack={row.attack} {result} />{/if}
+    {#if visible}<AttackDetail attack={row.attack} {result} {trialFor} />{/if}
   </div>
 </li>
 
@@ -53,6 +62,7 @@
   .text { padding: 1.05rem 0; }
   .name { display: block; font-size: 1.0625rem; font-weight: 650; line-height: 1.35; }
   .reason { display: block; color: var(--muted); max-width: 60ch; line-height: 1.45; }
+  .was { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.875rem; }
   .path { align-self: stretch; display: grid; }
   .chevron { display: grid; color: var(--muted); transition: transform 160ms; }
   .chevron.open { transform: rotate(180deg); }

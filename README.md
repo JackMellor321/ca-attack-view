@@ -4,6 +4,8 @@ Reads a Microsoft Entra Conditional Access policy export and shows which common 
 
 It covers password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, admin compromise, unmanaged devices, guest access, an attacker adding their own MFA method or device, and stolen app secrets. Each result shows the policies behind it, the exclusions, what to change, what the export can't prove, and a KQL query for finding the attack in sign-in logs.
 
+You can also switch any policy on, off or to report-only in the report and see which results would change. That only happens on the page, and a trial is always labelled as one.
+
 `build-plan.md` has the research and decisions. `deploy/README.md` explains how to put it online.
 
 ## What the results mean

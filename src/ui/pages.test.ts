@@ -47,6 +47,13 @@ describe('an uploaded export', () => {
     expect(html).not.toContain('This tenant is fictional');
   });
 
+  it('shows no trial until a state is changed', () => {
+    const html = resultsPage(sme.data);
+    expect(html).toContain('aria-label="State of CA004 Block device code flow"');
+    expect(html).not.toContain('Really:');
+    expect(html).not.toContain('These aren’t the real results');
+  });
+
   it('always says what an export can’t show', () => {
     const html = resultsPage({ value: [] });
     for (const limit of ['Who is covered', 'Security defaults', 'Per-user MFA']) expect(html).toContain(limit);

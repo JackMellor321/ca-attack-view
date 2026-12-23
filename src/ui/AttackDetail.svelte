@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** Offers to try a policy that isn't on. Null when there's nothing to offer. */
+  export type TrialFor = (policyName: string) => { on: boolean; toggle: () => void } | null;
+</script>
+
 <script lang="ts">
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
   import type { Attack } from '../attacks/catalogue';
@@ -6,7 +11,7 @@
   import { effectLabels, exclusionLabels, groupExclusions } from './result-labels';
   import StateBadge from './StateBadge.svelte';
 
-  let { attack, result }: { attack: Attack; result: AttackResult } = $props();
+  let { attack, result, trialFor }: { attack: Attack; result: AttackResult; trialFor?: TrialFor } = $props();
 
   const checkedOn = $derived(
     new Date(`${result.lastChecked}T00:00:00Z`).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' }),
@@ -42,11 +47,17 @@
       {#if result.policies.length}
         <ul>
           {#each result.policies as policy}
+            {let trial = $derived(trialFor?.(policy.name))}
             <li>
               <span class="name">{policy.name}</span>
               <span class="note">
                 <StateBadge label={effectLabels[policy.effect]} on={policy.effect === 'blocks' || policy.effect === 'requires-control'} />
               </span>
+              {#if trial}
+                <button type="button" class="try screen-only" onclick={trial.toggle} aria-label="{trial.on ? 'Undo this change' : 'Try turning it on'}: {policy.name}">
+                  {trial.on ? 'Undo this change' : 'Try turning it on'}
+                </button>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -110,6 +121,8 @@
   .name { display: block; overflow-wrap: anywhere; }
   .note { color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
   @media print { section { break-inside: avoid; } }
+  .try { display: block; min-height: 2.25rem; margin-top: 0.35rem; padding: 0 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--radius-small); background: var(--surface); font-size: 0.9375rem; font-weight: 600; }
+  .try:hover { border-color: var(--action); color: var(--action); }
   .checked { margin-top: 0.6rem; }
 
   @media screen and (max-width: 52rem) {
