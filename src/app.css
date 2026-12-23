@@ -1,0 +1,19 @@
+/* Design tokens: change the look of the whole app from here. */
+:root {
+  --font: system-ui, 'Segoe UI', sans-serif;
+  --bg: #f6f8fa;
+  --text: #14212b;
+  --muted: #51626f;
+  --accent: #0b3b5c;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
