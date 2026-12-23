@@ -49,9 +49,11 @@ curl -sI https://attack-view.example.com/ | grep -i content-security-policy
 
 The answer should include `connect-src 'none'`. That line makes the browser refuse to send anything from the page.
 
-Leave Cloudflare's Web Analytics snippet, Rocket Loader and email obfuscation off for this address. They add scripts to the page, which the security policy refuses to run.
+Cloudflare's Web Analytics, Rocket Loader and Email Obfuscation can add scripts to a page. This site's security policy refuses to run them. If any is on for your domain, add a [configuration rule](https://developers.cloudflare.com/rules/configuration-rules/settings/) that turns all three off when the hostname is this address, so your main site keeps them.
 
 ## Count visits
+
+The counter on the main mellorsec.co.uk site works by the page sending a request to `/api/views`. This page isn't allowed to send requests, so it has a counter of its own.
 
 `visit-counter` is a small Cloudflare Worker. It counts each page view as the page passes through Cloudflare, so the page itself still sends nothing.
 
