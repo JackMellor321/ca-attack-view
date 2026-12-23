@@ -1,7 +1,8 @@
 name: Release
 
 # Keeps one "release" pull request up to date from commit messages.
-# Merging it updates CHANGELOG.md, sets the version and publishes a GitHub release.
+# Merging it updates CHANGELOG.md, sets the version and publishes a GitHub release
+# with the finished site attached, ready to copy to the server.
 on:
   push:
     branches: [main]
@@ -20,3 +21,24 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: release
+      - if: steps.release.outputs.release_created
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag_name }}
+          persist-credentials: false
+      - if: steps.release.outputs.release_created
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - if: steps.release.outputs.release_created
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          npm ci
+          npm run check
+          npm test
+          npm run build
+          tar -czf ca-attack-view.tar.gz -C dist .
+          gh release upload "$TAG" ca-attack-view.tar.gz

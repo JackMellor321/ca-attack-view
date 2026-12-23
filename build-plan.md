@@ -2,6 +2,11 @@
 
 Researched 23 December 2026 against live Microsoft Learn pages and MITRE ATT&CK 20.2. Jack delegated the stack and the ten expected results to Claude the same day.
 
+**Changes since this plan was written**
+- Jack chose for Claude to write all eight rules, so the owners in section 4 no longer apply.
+- All eight original attacks are built, including "Unmanaged device access". The suggested swap was never agreed.
+- Jack asked for visits to be counted. Cloudflare counts them in front of the site, so the page still sends nothing.
+
 **Summary**
 - Stack: Svelte 5, Vite, TypeScript and Vitest.
 - Attack list: keep seven, two of them reframed. Swap "Unmanaged device access" for "Attacker registers their own MFA method or device".

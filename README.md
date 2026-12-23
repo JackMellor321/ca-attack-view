@@ -1,8 +1,30 @@
 # CA Attack View
 
-Reads a Microsoft Entra Conditional Access policy export and shows which common attacks the policies stop, which get through, and why. Everything runs in the browser.
+Reads a Microsoft Entra Conditional Access policy export and shows which common attacks the policies stop, which get through, and why. Everything runs in the browser, and the export is never sent anywhere.
 
-In development. See `build-plan.md`.
+It covers password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, admin compromise, unmanaged devices and guest access. Each result shows the policies behind it, the exclusions, what to change, what the export can't prove, and a KQL query for finding the attack in sign-in logs.
+
+`build-plan.md` has the research and decisions. `deploy/README.md` explains how to put it online.
+
+## What the results mean
+
+| Result | Meaning |
+|---|---|
+| Gets through | No policy that is turned on stops it |
+| Can't tell | The answer depends on something the export leaves out |
+| Partial | Stopped for some, but there's an exclusion or a gap |
+| Blocked | Stopped for everyone the attack targets, with no exclusions left open |
+
+These describe Conditional Access only. "Gets through" doesn't mean the attack would succeed, and "Blocked" doesn't mean the tenant is safe.
+
+## How the rules are checked
+
+- Every rule has tests for passing, failing, report-only, disabled and exclusion cases.
+- The three samples are tested against results worked out by hand before the rules existed.
+- A separate sign-in simulator builds random policies and checks that the rules never claim more protection than it finds.
+- Microsoft's own parser accepts every KQL query. The queries haven't been run against live logs.
+
+The app hasn't been tested with a real tenant's export yet. Jack Mellor designed the project and its result model. Claude, an AI assistant, wrote the code and rules under that direction.
 
 ## Run it
 
@@ -27,22 +49,23 @@ Start each commit message with a type, and the changelog writes itself.
 | `fix:` | A correction | 0.1.0 to 0.1.1 |
 | `docs:`, `test:`, `chore:`, `ci:` | Everything else | None |
 
-GitHub keeps a release pull request up to date. Merging it updates `CHANGELOG.md`, sets the version and publishes a release.
+GitHub keeps a release pull request up to date. Merging it updates `CHANGELOG.md`, sets the version and publishes a release with the finished site attached.
 
-## Add a finished rule to the page
+## Add an attack
 
-In `src/attacks/catalogue.ts`, import the rule and replace `rule: null` for that attack. The page then uses the rule for uploads and for the sample tenant.
+Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.ts` and `src/attacks/detections.ts`. Most rules only describe who is targeted, how they sign in and what stops it. `coverage.ts` does the rest.
 
 ## Where things are
 
 | Folder | Contents |
 |---|---|
-| `src/attacks` | The list of attacks, and the code that runs each rule |
+| `src/attacks` | The list of attacks, their log queries, and the code that runs each rule |
 | `src/model` | The shape of a policy and of a result, and the check on uploaded JSON |
-| `src/rules` | One attack rule per file, with its tests |
-| `src/samples` | Fictional tenants only, with example results for rules not written yet |
+| `src/rules` | One attack rule per file, the shared coverage check, and the tests |
+| `src/samples` | Three fictional tenants |
 | `src/testing` | `makePolicy`, which builds policies for tests |
 | `src/ui` | The parts of the page |
+| `deploy` | The nginx config, the visit counter and the hosting guide |
 | `src/app.css` | Colours, font and spacing for the whole page |
 
 Never commit a real tenant export.

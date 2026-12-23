@@ -1,0 +1,13 @@
+name = "ca-attack-view-visits"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Change both names to your address. Keep the /* on the end.
+[[routes]]
+pattern = "attack-view.example.com/*"
+zone_name = "example.com"
+
+[[analytics_engine_datasets]]
+binding = "VISITS"
+dataset = "ca_attack_view_visits"
