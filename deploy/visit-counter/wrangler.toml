@@ -3,10 +3,10 @@ main = "worker.ts"
 compatibility_date = "2026-12-01"
 workers_dev = false
 
-# Change both names to your address. Keep the /* on the end.
+# If you use another address, change both names. Keep the /* on the end.
 [[routes]]
-pattern = "attack-view.example.com/*"
-zone_name = "example.com"
+pattern = "attack-view.mellorsec.co.uk/*"
+zone_name = "mellorsec.co.uk"
 
 [[analytics_engine_datasets]]
 binding = "VISITS"

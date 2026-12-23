@@ -1,8 +1,12 @@
 # Put CA Attack View online
 
-The site is a folder of static files. nginx on the Pi serves it, and Cloudflare sits in front.
+The site is a folder of static files. A visitor reaches it like this:
 
-The app expects to be at the top of its own address, such as `attack-view.mellorsec.co.uk`, not in a folder of another site. Replace `attack-view.example.com` with your address throughout.
+Cloudflare (HTTPS) → Cloudflare Tunnel → nginx on the Pi, port 8085 → the files
+
+The tunnel connects outwards from the Pi, so you don't open any ports on your router. nginx listens only to the Pi itself, so nothing else on your network can reach the site directly.
+
+This guide uses `attack-view.mellorsec.co.uk`. The app needs an address of its own, not a folder of another site. To use a different one, change it in `nginx.conf` and `visit-counter/wrangler.toml` too.
 
 ## First time
 
@@ -15,13 +19,13 @@ The app expects to be at the top of its own address, such as `attack-view.mellor
 2. On the Pi, unpack it into a folder named after the version, then point `current` at it:
 
    ```
-   VERSION=0.1.0
+   VERSION=0.3.0
    sudo mkdir -p /var/www/ca-attack-view/$VERSION
    sudo tar -xzf /tmp/ca-attack-view.tar.gz --no-same-owner -C /var/www/ca-attack-view/$VERSION
    sudo ln -sfn /var/www/ca-attack-view/$VERSION /var/www/ca-attack-view/current
    ```
 
-3. Copy `deploy/nginx.conf` to `/etc/nginx/sites-available/ca-attack-view`. Set `server_name`, and copy the `listen` and certificate lines from your existing site.
+3. Copy `deploy/nginx.conf` to `/etc/nginx/sites-available/ca-attack-view` on the Pi. It needs no certificate, because Cloudflare handles HTTPS.
 
 4. Turn it on:
 
@@ -30,7 +34,68 @@ The app expects to be at the top of its own address, such as `attack-view.mellor
    sudo nginx -t && sudo systemctl reload nginx
    ```
 
-5. In Cloudflare, add the address the same way your existing site has it: a public hostname if you use a tunnel, or a proxied DNS record if you don't.
+5. Check that the Pi serves it. This should print `200`:
+
+   ```
+   curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: attack-view.mellorsec.co.uk' http://127.0.0.1:8085/
+   ```
+
+6. Add the address to the tunnel you already have, as below.
+
+## Add it to your tunnel
+
+A tunnel gets its settings from the Cloudflare dashboard or from a file on the Pi. To find out which, run this on the Pi:
+
+```
+systemctl cat cloudflared | grep -c -- --token
+```
+
+It only counts matching lines, so it doesn't show your token. Don't paste the token anywhere, because anyone who has it can run your tunnel.
+
+| Answer | Your tunnel is set up in |
+|---|---|
+| 1 or more | The dashboard |
+| 0 | A file on the Pi |
+| An error | Neither as a normal service. It may run in Docker, where `127.0.0.1` means the container and not the Pi, so these steps need changing |
+
+### In the dashboard
+
+1. In Cloudflare, go to **Networking**, then **Tunnels**, and select your tunnel.
+2. Under **Routes**, select **Add route**, then **Published application**.
+3. Enter `attack-view` as the subdomain and choose `mellorsec.co.uk`.
+4. For **Service URL**, enter `http://127.0.0.1:8085`, then select **Add route**.
+5. Under **DNS** for the domain, check that `attack-view` is listed and proxied. If it's missing, add a CNAME called `attack-view` that points to `<tunnel ID>.cfargotunnel.com`.
+
+Cloudflare's [setup page](https://developers.cloudflare.com/tunnel/get-started/) shows the same steps.
+
+### In a file on the Pi
+
+1. Open the file, usually `/etc/cloudflared/config.yml`. Add these two lines above the last rule. That one has no hostname, and it has to stay last:
+
+   ```yaml
+     - hostname: attack-view.mellorsec.co.uk
+       service: http://127.0.0.1:8085
+   ```
+
+2. Check the file, using its real path:
+
+   ```
+   sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate
+   ```
+
+3. Point the address at the tunnel, using the name or ID from `cloudflared tunnel list`:
+
+   ```
+   cloudflared tunnel route dns <tunnel name> attack-view.mellorsec.co.uk
+   ```
+
+4. Restart the tunnel. Your main site drops out for a few seconds while it reconnects:
+
+   ```
+   sudo systemctl restart cloudflared
+   ```
+
+Cloudflare's [configuration file page](https://developers.cloudflare.com/tunnel/advanced/local-management/configuration-file/) covers the format.
 
 ## Update or go back
 
@@ -44,7 +109,7 @@ nginx doesn't need a reload for either.
 ## Check it
 
 ```
-curl -sI https://attack-view.example.com/ | grep -i content-security-policy
+curl -sI https://attack-view.mellorsec.co.uk/ | grep -i content-security-policy
 ```
 
 The answer should include `connect-src 'none'`. That line makes the browser refuse to send anything from the page.
@@ -55,7 +120,7 @@ Cloudflare's Web Analytics, Rocket Loader and Email Obfuscation can add scripts 
 
 The counter on the main mellorsec.co.uk site works by the page sending a request to `/api/views`. This page isn't allowed to send requests, so it has a counter of its own.
 
-`visit-counter` is a small Cloudflare Worker. It counts each page view as the page passes through Cloudflare, so the page itself still sends nothing.
+`visit-counter` is a small Cloudflare Worker. It counts each page view as the page passes through Cloudflare, so the page itself still sends nothing. It works the same with a tunnel.
 
 | It records | It never records |
 |---|---|
@@ -65,15 +130,14 @@ The counter on the main mellorsec.co.uk site works by the page sending a request
 
 It counts page views, not people, so one person who visits twice counts as two. It skips clients that say they are bots.
 
-1. In `visit-counter/wrangler.toml`, change `pattern` and `zone_name` to your address and domain.
-2. On your PC, in that folder, sign in and deploy:
+1. On your PC, open the `deploy/visit-counter` folder, then sign in and deploy:
 
    ```
    npx.cmd wrangler login
    npx.cmd wrangler deploy
    ```
 
-3. In Cloudflare, open the Worker's route and set its failure mode to **Fail open**. The free plan covers [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) across all your Workers. After that, fail open keeps the site up and only stops the counting.
+2. In Cloudflare, open the Worker's route and set its failure mode to **Fail open**. The free plan covers [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) across all your Workers. After that, fail open keeps the site up and only stops the counting.
 
 To see the numbers, create an API token with **Account Analytics: Read**, then run this in PowerShell with your account ID:
 
