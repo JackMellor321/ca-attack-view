@@ -5,44 +5,31 @@ import type { Attack } from './catalogue';
 export type ResultKind = AttackResult['result'];
 
 export type Assessment = { attack: Attack } & (
-  | { status: 'assessed' | 'example'; result: AttackResult }
-  | { status: 'not-built' | 'failed'; result: null }
+  | { status: 'assessed'; result: AttackResult }
+  | { status: 'failed'; result: null }
 );
 
 /** Worst first, which is also the order results are listed in. */
 export const resultKinds: ResultKind[] = ['gets-through', 'cant-tell', 'partial', 'blocked'];
 
-/**
- * Runs every rule. Examples stand in for unwritten rules and must only be passed
- * for the fictional sample, never for an uploaded export.
- */
-export function assess(
-  attacks: Attack[],
-  policies: Policy[],
-  examples: Record<string, AttackResult> | null,
-): Assessment[] {
+/** Runs every rule. If one crashes, it has no result, so the page never shows a guess. */
+export function assess(attacks: Attack[], policies: Policy[]): Assessment[] {
   return attacks
-    .map((attack) => assessOne(attack, policies, examples?.[attack.id]))
+    .map((attack) => assessOne(attack, policies))
     .sort((a, b) => rank(a) - rank(b));
 }
 
-function assessOne(attack: Attack, policies: Policy[], example?: AttackResult): Assessment {
-  if (attack.rule) {
-    try {
-      return { attack, status: 'assessed', result: attack.rule(policies) };
-    } catch (error) {
-      console.error(`The rule for ${attack.id} failed`, error);
-      return { attack, status: 'failed', result: null };
-    }
+function assessOne(attack: Attack, policies: Policy[]): Assessment {
+  try {
+    return { attack, status: 'assessed', result: attack.rule(policies) };
+  } catch (error) {
+    console.error(`The rule for ${attack.id} failed`, error);
+    return { attack, status: 'failed', result: null };
   }
-  return example
-    ? { attack, status: 'example', result: example }
-    : { attack, status: 'not-built', result: null };
 }
 
-function rank({ status, result }: Assessment): number {
-  if (result) return resultKinds.indexOf(result.result);
-  return resultKinds.length + (status === 'failed' ? 0 : 1);
+function rank({ result }: Assessment): number {
+  return result ? resultKinds.indexOf(result.result) : resultKinds.length;
 }
 
 export function countResults(rows: Assessment[]): Record<ResultKind, number> {

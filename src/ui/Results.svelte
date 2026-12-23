@@ -1,7 +1,6 @@
 <script lang="ts">
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import FlaskConical from '@lucide/svelte/icons/flask-conical';
-  import Info from '@lucide/svelte/icons/info';
   import Printer from '@lucide/svelte/icons/printer';
   import ShieldOff from '@lucide/svelte/icons/shield-off';
   import Smartphone from '@lucide/svelte/icons/smartphone';
@@ -34,13 +33,11 @@
   let title: HTMLHeadingElement;
   onMount(() => title.focus());
 
-  const rows = $derived(assess(attacks, policies, sample?.examples ?? null));
+  const rows = $derived(assess(attacks, policies));
   const counts = $derived(countResults(rows));
   const answered = $derived(rows.flatMap((row) => (row.result ? [{ row, result: row.result }] : [])));
   const shown = $derived(answered.filter(({ result }) => printing || filter === 'all' || result.result === filter));
   const failed = $derived(rows.filter((row) => row.status === 'failed'));
-  const notBuilt = $derived(rows.filter((row) => row.status === 'not-built'));
-  const usesExamples = $derived(rows.some((row) => row.status === 'example'));
 
   const inState = (state: Policy['state']) => policies.filter((policy) => policy.state === state).length;
   const enabled = $derived(inState('enabled'));
@@ -77,19 +74,10 @@
     {#if answered.length}
       <Summary {counts} {filter} onfilter={(next) => (filter = next)} />
     {/if}
-    {#if usesExamples}
+    {#if sample}
       <p class="note">
         <FlaskConical size={18} aria-hidden="true" />
-        <span>This tenant is fictional. Results marked as examples were written by hand to show what the finished check will look like.</span>
-      </p>
-    {/if}
-    {#if notBuilt.length}
-      <p class="note">
-        <Info size={18} aria-hidden="true" />
-        <span>
-          {answered.length ? 'Not checked yet' : 'The attack checks are still being built, so there are no results for your export yet. Still to come'}:
-          {notBuilt.map((row) => row.attack.name).join(', ')}.
-        </span>
+        <span>This tenant is fictional. Its results come from the same checks your own export would get.</span>
       </p>
     {/if}
   </section>

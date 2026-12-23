@@ -56,7 +56,7 @@
     <a class="brand" href="/" aria-label="CA Attack View, start page"><img src="/favicon.svg" alt="" width="30" height="30" />CA Attack View</a>
     <nav aria-label="On this page">
       {#if loaded}
-        {#if loaded.sample}<a href="#attacks">Attacks</a>{/if}
+        <a href="#attacks">Attacks</a>
         <a href="#policies">Policies</a>
         <a href="#limits">Limits</a>
       {:else}
@@ -97,7 +97,8 @@
   <div class="wrap">
     <div>
       <p class="name">CA Attack View</p>
-      <p>Version {version}, in development. Not affiliated with Microsoft or MITRE.</p>
+      <p>Version {version}. Not affiliated with Microsoft or MITRE.</p>
+      <p>Visits to this page are counted without cookies. Your export never leaves your browser.</p>
     </div>
     <ul>
       <li><a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview" target="_blank" rel="noopener noreferrer">Conditional Access on Microsoft Learn</a></li>

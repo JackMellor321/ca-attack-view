@@ -10,39 +10,31 @@ const result = (over: Partial<AttackResult> = {}): AttackResult =>
   }) as AttackResult;
 
 const attack = (over: Partial<Attack> = {}): Attack => ({
-  id: 'a', name: 'A', how: '', techniques: [], detection: catalogue[0]!.detection, rule: null, ...over,
+  id: 'a', name: 'A', how: '', techniques: [], detection: catalogue[0]!.detection, rule: () => result(), ...over,
 });
 
 describe('assess', () => {
-  it('uses the rule when there is one', () => {
-    const [row] = assess([attack({ rule: () => result({ result: 'blocked' }) })], [], { a: result() });
+  it('uses the rule', () => {
+    const [row] = assess([attack({ rule: () => result({ result: 'blocked' }) })], []);
     expect(row).toMatchObject({ status: 'assessed', result: { result: 'blocked' } });
-  });
-
-  it('labels an example as an example', () => {
-    expect(assess([attack()], [], { a: result() })[0]?.status).toBe('example');
-  });
-
-  it('never shows an example result for an uploaded export', () => {
-    expect(assess([attack()], [], null)[0]).toMatchObject({ status: 'not-built', result: null });
   });
 
   it('reports a rule that crashes instead of guessing', () => {
     const rule = () => { throw new Error('bug'); };
-    expect(assess([attack({ rule })], [], { a: result() })[0]).toMatchObject({ status: 'failed', result: null });
+    expect(assess([attack({ rule })], [])[0]).toMatchObject({ status: 'failed', result: null });
   });
 
-  it('puts the worst results first and unbuilt attacks last', () => {
+  it('puts the worst results first and failures last', () => {
     const attacks = ['blocked', 'partial', 'gets-through', 'cant-tell'].map((kind) =>
       attack({ id: kind, rule: () => result({ result: kind } as Partial<AttackResult>) }));
-    const order = assess([attack({ id: 'none' }), ...attacks], [], null).map((row) => row.attack.id);
+    const order = assess([attack({ id: 'none', rule: () => { throw new Error('bug'); } }), ...attacks], []).map((row) => row.attack.id);
     expect(order).toEqual(['gets-through', 'cant-tell', 'partial', 'blocked', 'none']);
   });
 });
 
 describe('headline', () => {
   const rows = (...kinds: string[]) =>
-    assess(kinds.map((kind, i) => attack({ id: `${i}`, rule: () => result({ result: kind } as Partial<AttackResult>) })), [], null);
+    assess(kinds.map((kind, i) => attack({ id: `${i}`, rule: () => result({ result: kind } as Partial<AttackResult>) })), []);
 
   it.each([
     [['gets-through', 'partial'], '1 of 2 attacks gets through'],
@@ -55,7 +47,7 @@ describe('headline', () => {
   });
 
   it('does not claim anything when no rule has run', () => {
-    expect(headline(assess([attack()], [], null))).toBe('Your policies are loaded');
+    expect(headline(assess([attack({ rule: () => { throw new Error('bug'); } })], []))).toBe('Your policies are loaded');
   });
 
   it('counts each result', () => {

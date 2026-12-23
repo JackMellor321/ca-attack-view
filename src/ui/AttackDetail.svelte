@@ -3,7 +3,7 @@
   import type { Attack } from '../attacks/catalogue';
   import type { AttackResult } from '../model/result';
   import DetectionQuery from './DetectionQuery.svelte';
-  import { effectLabels, exclusionLabels } from './result-labels';
+  import { effectLabels, exclusionLabels, groupExclusions } from './result-labels';
   import StateBadge from './StateBadge.svelte';
 
   let { attack, result }: { attack: Attack; result: AttackResult } = $props();
@@ -58,10 +58,13 @@
       <h3>Exclusions</h3>
       {#if result.exclusions.length}
         <ul>
-          {#each result.exclusions as exclusion}
+          {#each groupExclusions(result.exclusions) as exclusion}
             <li>
-              <span class="name">{exclusionLabels[exclusion.kind]} <span class="code">{exclusion.value}</span></span>
-              <span class="note">Left out of {exclusion.policyName}</span>
+              <span class="name">
+                {exclusionLabels[exclusion.kind]}
+                {#if exclusion.kind === 'guest'}{exclusion.value}{:else}<span class="code">{exclusion.value}</span>{/if}
+              </span>
+              <span class="note">Left out of {exclusion.policies.join(', ')}</span>
             </li>
           {/each}
         </ul>

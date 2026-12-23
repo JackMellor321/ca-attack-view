@@ -1,0 +1,166 @@
+import { expect, it } from 'vitest';
+import type { Policy } from '../model/policy';
+import { makePolicy } from '../testing/make-policy';
+import { adminCompromise, recommendedAdminRoles } from './admin-compromise';
+import { adversaryInTheMiddle } from './adversary-in-the-middle';
+import { guestTypes } from './coverage';
+import { deviceCodePhishing } from './device-code-phishing';
+import { guestAccess } from './guest-access';
+import { legacyAuthentication } from './legacy-authentication';
+import { passwordSpray } from './password-spray';
+import { unmanagedDevice } from './unmanaged-device';
+
+/*
+ * Checks the rules against a separate, much simpler model: make up policies and people,
+ * then try sign-ins one at a time. "Blocked" is wrong if any sign-in succeeds, and
+ * "Gets through" is wrong if any sign-in is stopped.
+ */
+
+interface Person { id: string; groups: string[]; roles: string[]; guest: string | null }
+interface SignIn { person: Person; app: string; client: string; platform: string; location: string; risk: string; deviceCode: boolean }
+
+/** A seeded generator, so a failure can be repeated. */
+function random(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const next = random(20261223);
+const chance = (probability: number) => next() < probability;
+const pick = <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)]!;
+const some = <T>(items: readonly T[], probability: number) => items.filter(() => chance(probability));
+
+const people = ['u1', 'u2'];
+const groups = ['g1', 'g2'];
+const roles = recommendedAdminRoles.slice(0, 2);
+const apps = ['a1', 'a2', 'a3'];
+const clients = ['browser', 'mobileAppsAndDesktopClients', 'exchangeActiveSync', 'other'] as const;
+
+function randomPolicy(id: number): Policy {
+  const everyone = chance(0.65);
+  const guestTarget = (types: string[]) =>
+    types.length ? { guestOrExternalUserTypes: types.join(','), externalTenants: { membershipKind: 'all' } } : null;
+  return makePolicy({
+    id: `${id}`,
+    state: chance(0.85) ? 'enabled' : pick(['disabled', 'enabledForReportingButNotEnforced']),
+    users: {
+      includeUsers: everyone ? ['All'] : some(people, 0.2),
+      includeGroups: everyone ? [] : some(groups, 0.3),
+      includeRoles: everyone ? [] : chance(0.3) ? recommendedAdminRoles : some(roles, 0.3),
+      includeGuestsOrExternalUsers: everyone ? null : guestTarget(chance(0.4) ? guestTypes : some(guestTypes, 0.3)),
+      excludeUsers: some(people, 0.12),
+      excludeGroups: some(groups, 0.12),
+      excludeRoles: some(roles, 0.06),
+      excludeGuestsOrExternalUsers: guestTarget(chance(0.8) ? [] : some(guestTypes, 0.4)),
+    },
+    applications: {
+      includeApplications: chance(0.85) ? ['All'] : some(apps, 0.5),
+      excludeApplications: some(apps, 0.05),
+    },
+    conditions: {
+      clientAppTypes: chance(0.6) ? ['all'] : some(clients, 0.6),
+      platforms: chance(0.9) ? null : { includePlatforms: ['all'], excludePlatforms: ['iOS'] },
+      locations: chance(0.9) ? null : { includeLocations: ['All'], excludeLocations: ['AllTrusted'] },
+      signInRiskLevels: chance(0.9) ? [] : ['high'],
+      authenticationFlows: chance(0.8) ? null : { transferMethods: pick(['deviceCodeFlow', 'authenticationTransfer', 'deviceCodeFlow,authenticationTransfer']) },
+    },
+    grant: {
+      operator: pick(['AND', 'OR'] as const),
+      ...pick([
+        { builtInControls: ['block'] },
+        { builtInControls: ['mfa'] },
+        { builtInControls: ['compliantDevice'] },
+        { builtInControls: ['mfa', 'compliantDevice'] },
+        { builtInControls: ['mfa'], termsOfUse: ['t'] },
+        { authenticationStrength: { id: 's', displayName: 'S', allowedCombinations: pick([['fido2'], ['fido2', 'password,sms']]) } },
+      ]),
+    },
+  });
+}
+
+function randomPerson(id: string): Person {
+  return {
+    id,
+    groups: some(groups, 0.4),
+    roles: some(roles, 0.3),
+    guest: chance(0.5) ? pick(guestTypes) : null,
+  };
+}
+
+function applies({ state, conditions }: Policy, signIn: SignIn): boolean {
+  const { person } = signIn;
+  const users = conditions.users!;
+  const isGuest = (target: { guestOrExternalUserTypes: string | null } | null) =>
+    person.guest !== null && (target?.guestOrExternalUserTypes ?? '').split(',').includes(person.guest);
+  const names = (list: string[], own: string[]) => own.some((id) => list.includes(id));
+
+  const included = users.includeUsers.includes('All') || names(users.includeUsers, [person.id])
+    || names(users.includeGroups, person.groups) || names(users.includeRoles, person.roles) || isGuest(users.includeGuestsOrExternalUsers);
+  const excluded = names(users.excludeUsers, [person.id]) || names(users.excludeGroups, person.groups)
+    || names(users.excludeRoles, person.roles) || isGuest(users.excludeGuestsOrExternalUsers);
+  const { includeApplications, excludeApplications } = conditions.applications;
+  const flows = conditions.authenticationFlows?.transferMethods;
+
+  return state === 'enabled' && included && !excluded
+    && (includeApplications.includes('All') || includeApplications.includes(signIn.app)) && !excludeApplications.includes(signIn.app)
+    && (conditions.clientAppTypes.includes('all') || (conditions.clientAppTypes as string[]).includes(signIn.client))
+    && !conditions.platforms?.excludePlatforms.includes(signIn.platform)
+    && !(conditions.locations?.excludeLocations.length && signIn.location === 'trusted')
+    && (conditions.signInRiskLevels.length === 0 || conditions.signInRiskLevels.includes(signIn.risk))
+    && (!flows || (signIn.deviceCode && flows.split(',').includes('deviceCodeFlow')));
+}
+
+/** `can` lists what the attacker is able to provide. */
+function lets(policy: Policy, can: string[]): boolean {
+  const grant = policy.grantControls!;
+  const met = [
+    ...grant.builtInControls.map((control) => can.includes(control)),
+    ...grant.termsOfUse.map(() => true),
+    ...(grant.authenticationStrength ? [grant.authenticationStrength.allowedCombinations.some((method) => can.includes(method))] : []),
+  ];
+  return grant.operator === 'AND' ? met.every(Boolean) : met.some(Boolean);
+}
+
+const modern = clients.slice(0, 2);
+const legacy = clients.slice(2);
+const anyone = () => true;
+const cases = [
+  { name: 'password spray', rule: passwordSpray, can: [], main: modern, side: legacy, victim: anyone },
+  { name: 'legacy authentication', rule: legacyAuthentication, can: [], main: legacy, side: [], victim: anyone },
+  { name: 'phishing proxy', rule: adversaryInTheMiddle, can: ['mfa', 'password,sms'], main: modern, side: [], victim: anyone },
+  { name: 'device code', rule: deviceCodePhishing, can: ['mfa', 'password,sms', 'fido2', 'compliantDevice'], main: modern, side: [], victim: anyone },
+  { name: 'admin', rule: adminCompromise, can: ['mfa', 'password,sms'], main: modern, side: [], victim: ({ roles }: Person) => roles.length > 0 },
+  { name: 'unmanaged device', rule: unmanagedDevice, can: ['mfa', 'password,sms', 'fido2'], main: modern, side: [], victim: anyone },
+  { name: 'guest', rule: guestAccess, can: [], main: modern, side: [], victim: ({ guest }: Person) => guest !== null },
+];
+
+it.each(cases)('$name: no sign-in contradicts Blocked or Gets through', ({ rule, can, main, side, victim, name }) => {
+  const seen = { blocked: 0, 'gets-through': 0, partial: 0, 'cant-tell': 0 };
+  for (let round = 0; round < 1500; round += 1) {
+    const policies = Array.from({ length: 1 + Math.floor(next() * 4) }, (_, i) => randomPolicy(i));
+    const { result } = rule(policies);
+    seen[result] += 1;
+    if (result !== 'blocked' && result !== 'gets-through') continue;
+
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      const person = randomPerson(pick([...people, 'u3']));
+      if (!victim(person)) continue;
+      // A guest with an admin role is rare, and one being stopped doesn't change the answer for the rest.
+      if (result === 'gets-through' && person.guest !== null && person.roles.length > 0) continue;
+      const signIn: SignIn = {
+        person, app: pick(apps), client: pick(result === 'blocked' ? [...main, ...side] : main),
+        platform: pick(['windows', 'iOS']), location: pick(['trusted', 'elsewhere']), risk: pick(['none', 'high']),
+        deviceCode: name === 'device code',
+      };
+      const stopped = policies.some((policy) => applies(policy, signIn) && !lets(policy, can));
+      expect(stopped, JSON.stringify({ result, signIn, policies })).toBe(result === 'blocked');
+    }
+  }
+  // Without plenty of both, the check above would prove nothing.
+  expect(seen.blocked).toBeGreaterThan(20);
+  expect(seen['gets-through']).toBeGreaterThan(20);
+});

@@ -1,0 +1,232 @@
+import type { ClientAppType, Policy } from '../model/policy';
+import type { AttackResult, AttackRule, Exclusion, PolicyEvidence, Source } from '../model/result';
+import { stopsStolenPassword } from './controls';
+import { exclusionsOf, guestTypeNames, measure, type Coverage, type Judge, type Omission, type Route, type Target } from './coverage';
+
+/** What's special about one attack. `attackRule` turns it into a rule. */
+export interface AttackDefinition {
+  attackId: string;
+  targets: Target[];
+  /** The attacker's main ways in. If none is stopped, the attack gets through. */
+  routes: Route[];
+  /** Lesser ways in, which also have to be closed for Blocked. */
+  sideRoutes?: Route[];
+  /** Does a policy's demand stop the attack? */
+  stops: Judge;
+  /** Does it at least make the attack harder? That's worth Partial, never Blocked. */
+  hinders?: Judge;
+  /** Settings that may stop the attack, but depend on something outside the export. */
+  mayStop?: (policy: Policy) => string | null;
+  reasons: {
+    blocked: string;
+    /** Followed by "except for" and whoever is left out. */
+    exclusions: string;
+    gap: string;
+    hindered?: string;
+    getsThrough: string;
+    /** Used instead when a policy asks for something, but not enough. */
+    notEnough?: string;
+  };
+  /** Says which targets nothing covers. */
+  describeMissing?: (missing: Target[]) => string;
+  fixes: { exclusions: string; gap: string; getsThrough: string; cantTell: string };
+  cannotVerify?: string[];
+  sources: Source[];
+  lastChecked: string;
+}
+
+const clientNames: Partial<Record<ClientAppType, string>> = {
+  browser: 'browsers',
+  mobileAppsAndDesktopClients: 'mobile and desktop apps',
+  exchangeActiveSync: 'Exchange ActiveSync',
+  other: 'other legacy clients',
+};
+
+export const groupMembers = 'Who is in the excluded groups. The export lists group IDs, not members.';
+const securityDefaults =
+  'Whether security defaults are on. No Conditional Access policy is, so they may be protecting this tenant.';
+
+export function attackRule(attack: AttackDefinition): AttackRule {
+  return (policies) => {
+    const enabled = policies.filter(({ state }) => state === 'enabled');
+    const main = survey(attack, enabled, attack.routes, attack.stops);
+    const side = survey(attack, enabled, attack.sideRoutes ?? [], attack.stops);
+    const hindered = attack.hinders ? survey(attack, enabled, attack.routes, attack.hinders) : [];
+    const all = [...main, ...side];
+    const maybe = enabled.flatMap((policy) => {
+      const note = attack.mayStop?.(policy);
+      return note ? [{ policy, note }] : [];
+    });
+
+    const outcome = decide(main, all, hindered, maybe.length > 0);
+    const blocked = outcome.result === 'blocked';
+
+    const helping = policiesIn([...all, ...hindered]);
+    const inactive = blocked ? [] : inactivePolicies(attack, policies);
+    const notEnough = blocked ? [] : enabled.filter((policy) => !helping.has(policy) && fallsShort(attack, policy));
+    const evidence: { policy: Policy; effect: PolicyEvidence['effect'] }[] = [
+      ...enabled.filter((policy) => helping.has(policy)).map((policy) => ({ policy, effect: effectOf(policy) })),
+      ...maybe.filter(({ policy }) => !helping.has(policy)).map(({ policy }) => ({ policy, effect: 'requires-control' as const })),
+      ...notEnough.map((policy) => ({ policy, effect: 'not-enough' as const })),
+      ...inactive.map((policy) => ({ policy, effect: inactiveEffect(policy) })),
+    ];
+    const exclusions = evidence.flatMap(({ policy }) => exclusionsOf(policy));
+
+    return {
+      attackId: attack.attackId,
+      ...outcome,
+      reason: explain(attack, outcome, { all, hindered, inactive, notEnough }),
+      policies: evidence.map(({ policy, effect }) => ({ name: policy.displayName, effect })),
+      exclusions,
+      cannotVerify: unique([
+        ...(blocked ? [] : [...all, ...hindered].flatMap(({ unknowns }) => unknowns)),
+        ...(blocked ? [] : maybe.map(({ note }) => note)),
+        ...limitsNote(outcome, all),
+        ...excludedGroupsNote(exclusions),
+        ...(attack.cannotVerify ?? []),
+        ...(enabled.length ? [] : [securityDefaults]),
+      ]),
+      fix: suggest(attack, outcome, inactive),
+      sources: attack.sources,
+      lastChecked: attack.lastChecked,
+    };
+  };
+}
+
+type Outcome =
+  | { result: 'partial'; partialReason: 'exclusions-only' | 'coverage-gap' }
+  | { result: 'blocked' | 'gets-through' | 'cant-tell' };
+type Finding = Coverage & { target: Target; route: Route };
+
+function survey({ targets }: AttackDefinition, policies: Policy[], routes: Route[], judge: Judge): Finding[] {
+  return routes.flatMap((route) =>
+    targets.map((target) => ({ target, route, ...measure(policies, { target, route }, judge) })));
+}
+
+function decide(main: Finding[], all: Finding[], hindered: Finding[], maybe: boolean): Outcome {
+  const has = (findings: Finding[], ...wanted: Coverage['status'][]) =>
+    findings.some(({ status }) => wanted.includes(status));
+
+  if (all.every(({ status }) => status === 'covered')) return { result: 'blocked' };
+  if (has(main, 'covered', 'excluded', 'limited')) {
+    // Something is stopped. It's only Partial if there's a gap for certain.
+    if (has(all, 'none', 'limited', 'at-best-limited')) return { result: 'partial', partialReason: 'coverage-gap' };
+    if (!has(all, 'excluded')) return { result: 'cant-tell' };
+    return { result: 'partial', partialReason: has(all, 'unknown') ? 'coverage-gap' : 'exclusions-only' };
+  }
+  if (has(hindered, 'covered', 'excluded', 'limited')) return { result: 'partial', partialReason: 'coverage-gap' };
+  return { result: maybe || has(main, 'unknown', 'at-best-limited') || has(hindered, 'unknown', 'at-best-limited') ? 'cant-tell' : 'gets-through' };
+}
+
+/** Policies that aren't on, but would help if they were. */
+function inactivePolicies(attack: AttackDefinition, policies: Policy[]): Policy[] {
+  const routes = [...attack.routes, ...(attack.sideRoutes ?? [])];
+  return policies.filter((policy) =>
+    policy.state !== 'enabled'
+    && [attack.stops, attack.hinders].some((judge) => judge && policiesIn(survey(attack, [policy], routes, judge)).size > 0));
+}
+
+/** A policy that applies and demands extra proof, which this attack gets around. */
+function fallsShort(attack: AttackDefinition, policy: Policy): boolean {
+  if (attack.stops === stopsStolenPassword) return false;
+  return policiesIn(survey(attack, [policy], attack.routes, stopsStolenPassword)).size > 0;
+}
+
+function explain(
+  { reasons, describeMissing }: AttackDefinition,
+  outcome: Outcome,
+  { all, hindered, inactive, notEnough }: { all: Finding[]; hindered: Finding[]; inactive: Policy[]; notEnough: Policy[] },
+): string {
+  if (outcome.result === 'blocked') return reasons.blocked;
+  if (outcome.result === 'cant-tell') return 'The answer depends on something the export doesn’t show.';
+  if (outcome.result === 'partial') {
+    if (outcome.partialReason === 'exclusions-only') return `${reasons.exclusions}, except for ${describeOmissions(all.flatMap(({ leftOut }) => leftOut))}.`;
+    const stopped = all.some(({ status }) => ['covered', 'excluded', 'limited'].includes(status));
+    if (!stopped && reasons.hindered) {
+      return [reasons.hindered, ...describeGaps(hindered, describeMissing)].join(' ');
+    }
+    return [reasons.gap, ...describeGaps(all, describeMissing)].join(' ');
+  }
+  if (notEnough.length && reasons.notEnough) return reasons.notEnough;
+  if (inactive.length === 1) {
+    return `The only policy that would help is ${inactive[0]!.state === 'disabled' ? 'turned off' : 'in report-only mode'}.`;
+  }
+  if (inactive.length > 1) return 'There are policies that would help, but none of them is turned on.';
+  return reasons.getsThrough;
+}
+
+function describeGaps(findings: Finding[], describeMissing?: (missing: Target[]) => string): string[] {
+  const limits = unique(findings.filter(({ status }) => status === 'limited').flatMap((finding) => finding.limits));
+  const routes = unique(findings.map(({ route }) => route.client));
+  const openRoutes = routes.filter((client) =>
+    findings.filter(({ route }) => route.client === client).every(({ status }) => status === 'none' || status === 'at-best-limited'));
+  const missing = findings
+    .filter(({ status, route }) => (status === 'none' || status === 'at-best-limited') && !openRoutes.includes(route.client))
+    .map(({ target }) => target);
+  return [
+    ...(limits.length ? [`The policies cover only ${list(limits)}.`] : []),
+    ...(openRoutes.length ? [`No policy reliably covers ${list(openRoutes.map((client) => clientNames[client] ?? client))}.`] : []),
+    ...(missing.length && describeMissing ? [describeMissing(uniqueTargets(missing))] : []),
+  ];
+}
+
+function describeOmissions(omissions: Omission[]): string {
+  const values = (kind: Omission['kind']) => unique(omissions.filter((item) => item.kind === kind).map(({ value }) => value));
+  const count = (kind: Omission['kind'], noun: string) => {
+    const { length } = values(kind);
+    return length ? [`${length} excluded ${noun}${length === 1 ? '' : 's'}`] : [];
+  };
+  const guests = values('guest');
+  return list([
+    ...count('group', 'group'),
+    ...count('user', 'user'),
+    ...count('role', 'role'),
+    ...count('application', 'app'),
+    ...(guests.length > 2 ? [`${guests.length} types of guest`] : guests.map((type) => guestTypeNames.get(type) ?? type)),
+  ]);
+}
+
+function suggest({ fixes }: AttackDefinition, outcome: Outcome, inactive: Policy[]): string {
+  if (outcome.result === 'blocked') return 'Nothing to change. If something ever needs an exclusion, keep it small and give it an end date.';
+  if (outcome.result === 'cant-tell') return fixes.cantTell;
+  if (outcome.result === 'partial') return outcome.partialReason === 'exclusions-only' ? fixes.exclusions : fixes.gap;
+  const ready = inactive.find(({ state }) => state === 'enabledForReportingButNotEnforced');
+  if (ready) return `Check in the sign-in logs what “${ready.displayName}” would have affected, then turn it on. ${fixes.getsThrough}`;
+  if (inactive[0]) return `Try “${inactive[0].displayName}” in report-only mode, check its effect, then turn it on. ${fixes.getsThrough}`;
+  return fixes.getsThrough;
+}
+
+function limitsNote(outcome: Outcome, findings: Finding[]): string[] {
+  const limited = policiesIn(findings.filter(({ status }) => status === 'limited'));
+  return outcome.result === 'partial' && limited.size > 1
+    ? ['Whether these policies fill each other’s gaps. This check doesn’t add up policies that each cover different apps, locations, platforms or people.']
+    : [];
+}
+
+function excludedGroupsNote(exclusions: Exclusion[]): string[] {
+  return exclusions.some(({ kind }) => kind === 'group') ? [groupMembers] : [];
+}
+
+function policiesIn(findings: Finding[]): Set<Policy> {
+  return new Set(findings.flatMap(({ policies }) => policies));
+}
+
+function effectOf(policy: Policy): PolicyEvidence['effect'] {
+  return policy.grantControls?.builtInControls.includes('block') ? 'blocks' : 'requires-control';
+}
+
+export function inactiveEffect(policy: Policy): PolicyEvidence['effect'] {
+  return policy.state === 'disabled' ? 'disabled' : 'report-only';
+}
+
+export function unique<T>(items: T[]): T[] {
+  return [...new Set(items)].filter((item) => item !== '');
+}
+
+function uniqueTargets(targets: Target[]): Target[] {
+  return [...new Map(targets.map((target) => [JSON.stringify(target), target])).values()];
+}
+
+export function list(items: string[]): string {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}

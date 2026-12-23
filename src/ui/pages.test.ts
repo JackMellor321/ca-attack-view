@@ -40,8 +40,11 @@ describe('an uploaded export', () => {
     expect(html).not.toMatch(/<img|<script/);
   });
 
-  it('never shows an example result', () => {
-    expect(resultsPage(sme.data)).not.toContain('Example result');
+  it('gets a result for every attack', () => {
+    const html = resultsPage(sme.data);
+    for (const attack of attacks) expect(html).toContain(attack.name);
+    expect(html).toContain('3 of 8 attacks get through');
+    expect(html).not.toContain('This tenant is fictional');
   });
 
   it('always says what an export can’t show', () => {
@@ -59,8 +62,10 @@ describe.each(samples)('the $id sample', (sample) => {
 });
 
 describe('an opened attack', () => {
-  const result = sme.examples['device-code-phishing']!;
   const attack = attacks.find(({ id }) => id === 'device-code-phishing')!;
+  const outcome = parseExport(JSON.stringify(sme.data));
+  if (!outcome.ok) throw new Error(outcome.error);
+  const result = attack.rule(outcome.policies);
 
   it('shows the policies, exclusions, fix, limits and query', () => {
     const html = render(AttackDetail, { props: { attack, result } }).body;

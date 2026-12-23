@@ -25,7 +25,6 @@
     <span class="path"><Path kind={result.result} /></span>
     <span class="outcome">
       <ResultBadge kind={result.result} label={resultName(result)} />
-      {#if row.status === 'example'}<span class="example">Example result</span>{/if}
     </span>
     <span class={['chevron', { open: visible }]}><ChevronDown size={20} aria-hidden="true" /></span>
   </button>
@@ -55,7 +54,6 @@
   .name { display: block; font-size: 1.0625rem; font-weight: 650; line-height: 1.35; }
   .reason { display: block; color: var(--muted); max-width: 60ch; line-height: 1.45; }
   .path { align-self: stretch; display: grid; }
-  .example { display: block; margin-top: 0.2rem; padding-left: 0.45rem; color: var(--muted); font-size: 0.8125rem; }
   .chevron { display: grid; color: var(--muted); transition: transform 160ms; }
   .chevron.open { transform: rotate(180deg); }
 

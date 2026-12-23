@@ -45,7 +45,7 @@
 <div class="wrap">
   <section id="check" aria-labelledby="check-title">
     <h2 id="check-title">Check your policies</h2>
-    <p class="lead">The attack checks are still being built. For now, your export shows a summary of its policies, and the sample report shows example results.</p>
+    <p class="lead">You get a result for each attack, the policies behind it, and what to change.</p>
     <ExportInput {error} {ontext} {onfile} />
   </section>
 

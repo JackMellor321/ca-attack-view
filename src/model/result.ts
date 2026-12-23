@@ -6,7 +6,7 @@ export type PartialReason = 'exclusions-only' | 'coverage-gap';
 export interface PolicyEvidence {
   name: string;
   /** What this policy does about the attack. */
-  effect: 'blocks' | 'requires-control' | 'report-only' | 'disabled';
+  effect: 'blocks' | 'requires-control' | 'not-enough' | 'report-only' | 'disabled';
 }
 
 export interface Exclusion {
