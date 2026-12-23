@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.2.0...v0.3.0) (2026-12-23)
+
+
+### Features
+
+* try switching policies on or off and see what changes ([d4250e4](https://github.com/JackMellor321/ca-attack-view/commit/d4250e484d324c6237c4f7a3031fb1b5b409f593))
+
 ## [0.2.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.1.0...v0.2.0) (2026-12-23)
 
 
