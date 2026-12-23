@@ -1,0 +1,178 @@
+import type { Source } from '../model/result';
+
+export interface Detection {
+  /** What a match means, in one sentence. */
+  finds: string;
+  /** A KQL query for Microsoft Sentinel or a Log Analytics workspace. */
+  query: string;
+  /** Harmless causes, blind spots and what to tune. */
+  watchFor: string;
+  /** Logs and licences the query relies on. */
+  needs: string;
+  sources: Source[];
+}
+
+const tables = 'https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables';
+const signInLogs: Source = { title: 'SigninLogs table', url: `${tables}/signinlogs` };
+const nonInteractiveLogs: Source = {
+  title: 'AADNonInteractiveUserSignInLogs table',
+  url: `${tables}/aadnoninteractiveusersigninlogs`,
+};
+const riskTypes: Source = {
+  title: 'Risk detections',
+  url: 'https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks',
+};
+const needsSignIns = 'Microsoft Entra sign-in logs.';
+const needsBothSignIns = 'Microsoft Entra sign-in logs, including non-interactive user sign-ins.';
+
+export const passwordSpray: Detection = {
+  finds: 'One IP address failing to sign in to many accounts within an hour.',
+  query: `SigninLogs
+| where TimeGenerated > ago(1d)
+// 50126 is a wrong password. 50053 is a locked account or a blocked IP address.
+| where ResultType in ("50126", "50053")
+| summarize
+    Accounts = dcount(UserPrincipalName),
+    Attempts = count(),
+    Examples = make_set(UserPrincipalName, 10)
+    by IPAddress, Hour = bin(TimeGenerated, 1h)
+| where Accounts >= 10
+| order by Accounts desc`,
+  watchFor: 'An office behind one IP address can look the same, so adjust the threshold. Sprays spread over many addresses will be missed.',
+  needs: needsSignIns,
+  sources: [
+    signInLogs,
+    { title: 'Password spray investigation', url: 'https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray' },
+    { title: 'Sign-in error codes', url: 'https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes' },
+  ],
+};
+
+export const legacyAuthentication: Detection = {
+  finds: 'Accounts that signed in with a legacy client in the last 30 days.',
+  query: `union SigninLogs, AADNonInteractiveUserSignInLogs
+| where TimeGenerated > ago(30d)
+| where ResultType == "0"
+| where isnotempty(ClientAppUsed)
+| where ClientAppUsed !in~ ("Browser", "Mobile Apps and Desktop clients")
+| summarize SignIns = count(), LastSeen = max(TimeGenerated)
+    by UserPrincipalName, ClientAppUsed, AppDisplayName
+| order by SignIns desc`,
+  watchFor: 'Printers, scanners and old scripts often show up. Run this before you block legacy authentication, then again afterwards.',
+  needs: needsBothSignIns,
+  sources: [
+    signInLogs,
+    nonInteractiveLogs,
+    { title: 'Block legacy authentication', url: 'https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-legacy-authentication' },
+  ],
+};
+
+export const adversaryInTheMiddle: Detection = {
+  finds: 'Accounts that Microsoft has flagged for a phishing proxy or an unusual token.',
+  query: `AADUserRiskEvents
+| where TimeGenerated > ago(14d)
+| where RiskEventType in ("attackerinTheMiddle", "anomalousToken")
+| where RiskState == "atRisk"
+| project DetectedDateTime, UserPrincipalName, RiskEventType, RiskLevel, IpAddress, Location
+| order by DetectedDateTime desc`,
+  watchFor: 'If it’s real, a password reset isn’t enough. Revoke the user’s sessions, then check for new inbox rules and MFA methods.',
+  needs: 'Microsoft Entra risk logs and Entra ID P2.',
+  sources: [{ title: 'AADUserRiskEvents table', url: `${tables}/aaduserriskevents` }, riskTypes],
+};
+
+export const tokenReplay: Detection = {
+  finds: 'One sign-in session used from more than one country on the same day.',
+  query: `union SigninLogs, AADNonInteractiveUserSignInLogs
+| where TimeGenerated > ago(1d)
+| where ResultType == "0"
+| where isnotempty(SessionId) and isnotempty(Location)
+| summarize
+    Countries = make_set(Location),
+    Addresses = make_set(IPAddress, 20),
+    Apps = make_set(AppDisplayName, 20)
+    by UserPrincipalName, SessionId
+| where array_length(Countries) > 1`,
+  watchFor: 'VPNs, travel and mobile networks cause harmless matches. An attacker in the same country won’t show up.',
+  needs: needsBothSignIns,
+  sources: [
+    signInLogs,
+    nonInteractiveLogs,
+    { title: 'Token theft investigation', url: 'https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-token-theft' },
+  ],
+};
+
+export const deviceCodePhishing: Detection = {
+  finds: 'Every successful device code sign-in in the last 30 days.',
+  query: `SigninLogs
+| where TimeGenerated > ago(30d)
+| where ResultType == "0"
+| where AuthenticationProtocol == "deviceCode"
+| project TimeGenerated, UserPrincipalName, AppDisplayName, ResourceDisplayName, IPAddress, Location
+| order by TimeGenerated desc`,
+  watchFor: 'Meeting room devices and command-line tools use this legitimately. Anything from an ordinary user needs a closer look.',
+  needs: needsSignIns,
+  sources: [
+    signInLogs,
+    { title: 'Authentication flows', url: 'https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows' },
+  ],
+};
+
+export const adminCompromise: Detection = {
+  finds: 'Admins signing in from an IP address they haven’t used in the previous two weeks.',
+  query: `let Admins = IdentityInfo
+| where TimeGenerated > ago(14d)
+| summarize arg_max(TimeGenerated, AssignedRoles) by AccountObjectId
+| where tostring(AssignedRoles) has "Administrator";
+let KnownAddresses = SigninLogs
+| where TimeGenerated between (ago(15d) .. ago(1d))
+| where ResultType == "0"
+| distinct UserId, IPAddress;
+SigninLogs
+| where TimeGenerated > ago(1d)
+| where ResultType == "0"
+| join kind=inner Admins on $left.UserId == $right.AccountObjectId
+| join kind=leftanti KnownAddresses on UserId, IPAddress
+| project TimeGenerated, UserPrincipalName, AssignedRoles, AppDisplayName, IPAddress, Location, AuthenticationRequirement`,
+  watchFor: 'Home broadband and mobile addresses change often. IdentityInfo lists built-in roles only, so custom roles are missed.',
+  needs: 'Microsoft Entra sign-in logs, and Microsoft Sentinel with UEBA turned on.',
+  sources: [
+    signInLogs,
+    { title: 'IdentityInfo table', url: 'https://learn.microsoft.com/en-us/azure/sentinel/ueba-reference#identityinfo-table' },
+  ],
+};
+
+export const unmanagedDevice: Detection = {
+  finds: 'Staff sign-ins from devices that are neither managed nor compliant.',
+  query: `SigninLogs
+| where TimeGenerated > ago(7d)
+| where ResultType == "0" and UserType =~ "member"
+| extend
+    Managed = coalesce(tobool(DeviceDetail.isManaged), false),
+    Compliant = coalesce(tobool(DeviceDetail.isCompliant), false)
+| where not(Managed) and not(Compliant)
+| summarize SignIns = count(), LastSeen = max(TimeGenerated)
+    by UserPrincipalName, AppDisplayName, System = tostring(DeviceDetail.operatingSystem)
+| order by SignIns desc`,
+  watchFor: 'Some browsers don’t pass on device details, so a managed device can appear here. Use it to see who a device policy would affect.',
+  needs: needsSignIns,
+  sources: [
+    signInLogs,
+    { title: 'Device conditions', url: 'https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions' },
+  ],
+};
+
+export const guestAccess: Detection = {
+  finds: 'Guests who signed in without being asked for MFA.',
+  query: `SigninLogs
+| where TimeGenerated > ago(30d)
+| where ResultType == "0" and UserType =~ "guest"
+| where AuthenticationRequirement == "singleFactorAuthentication"
+| summarize SignIns = count(), LastSeen = max(TimeGenerated), Apps = make_set(AppDisplayName, 20)
+    by UserPrincipalName, HomeTenantId, CrossTenantAccessType
+| order by SignIns desc`,
+  watchFor: 'Look for partners you no longer work with. Remove guests who don’t need access.',
+  needs: needsSignIns,
+  sources: [
+    signInLogs,
+    { title: 'Conditional Access for external users', url: 'https://learn.microsoft.com/en-us/entra/external-id/authentication-conditional-access' },
+  ],
+};

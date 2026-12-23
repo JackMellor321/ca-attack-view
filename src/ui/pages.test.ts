@@ -1,0 +1,104 @@
+import { render } from 'svelte/server';
+import { describe, expect, it, vi } from 'vitest';
+import { attacks } from '../attacks/catalogue';
+import { parseExport } from '../model/parse-export';
+import { samples, type Sample } from '../samples/samples';
+import AttackDetail from './AttackDetail.svelte';
+import Results from './Results.svelte';
+import Start from './Start.svelte';
+
+// The theme asks the browser for its colour scheme, which doesn't exist here.
+vi.hoisted(() => vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {} })));
+
+/** Renders each page to HTML and checks what a browser would be given. */
+
+const ignore = () => {};
+const hostile = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
+
+function resultsPage(data: unknown, sample: Sample | null = null, name = 'export.json'): string {
+  const outcome = parseExport(JSON.stringify(data));
+  if (!outcome.ok) throw new Error(outcome.error);
+  return render(Results, {
+    props: { name, policies: outcome.policies, warnings: outcome.warnings, sample, onsample: ignore, onclose: ignore },
+  }).body;
+}
+
+const sme = samples.find((sample) => sample.id === 'sme')!;
+
+describe('an uploaded export', () => {
+  it('shows hostile text from the export as plain text', () => {
+    const data = structuredClone(sme.data) as { value: Record<string, any>[] };
+    const policy = data.value[0]!;
+    policy.displayName = hostile;
+    policy.conditions[hostile] = [hostile];
+    policy.conditions.applications.includeUserActions = [hostile];
+    policy.grantControls.builtInControls = [hostile];
+    policy.grantControls.authenticationStrength = { id: 'x', displayName: hostile, allowedCombinations: [] };
+
+    const html = resultsPage(data, null, hostile);
+    expect(html).toContain('&lt;img src=x');
+    expect(html).not.toMatch(/<img|<script/);
+  });
+
+  it('never shows an example result', () => {
+    expect(resultsPage(sme.data)).not.toContain('Example result');
+  });
+
+  it('always says what an export can’t show', () => {
+    const html = resultsPage({ value: [] });
+    for (const limit of ['Who is covered', 'Security defaults', 'Per-user MFA']) expect(html).toContain(limit);
+  });
+});
+
+describe.each(samples)('the $id sample', (sample) => {
+  it('says the tenant is fictional and lists every attack', () => {
+    const html = resultsPage(sample.data, sample);
+    expect(html).toContain('This tenant is fictional');
+    for (const attack of attacks) expect(html).toContain(attack.name);
+  });
+});
+
+describe('an opened attack', () => {
+  const result = sme.examples['device-code-phishing']!;
+  const attack = attacks.find(({ id }) => id === 'device-code-phishing')!;
+
+  it('shows the policies, exclusions, fix, limits and query', () => {
+    const html = render(AttackDetail, { props: { attack, result } }).body;
+    expect(html).toContain(result.policies[0]!.name);
+    expect(html).toContain('Report-only');
+    expect(html).toContain(result.exclusions[0]!.value);
+    expect(html).toContain(result.fix);
+    expect(html).toContain(result.cannotVerify[0]);
+    expect(html).toContain('AuthenticationProtocol');
+  });
+
+  it('shows hostile text in a result as plain text', () => {
+    const html = render(AttackDetail, {
+      props: {
+        attack,
+        result: {
+          ...result,
+          policies: [{ name: hostile, effect: 'blocks' }],
+          exclusions: [{ policyName: hostile, kind: 'group', value: hostile }],
+        },
+      },
+    }).body;
+    expect(html).toContain('&lt;img src=x');
+    expect(html).not.toMatch(/<img|<script/);
+  });
+});
+
+describe('the start page', () => {
+  const page = (error: string | null) =>
+    render(Start, { props: { error, onsample: ignore, ontext: ignore, onfile: ignore } }).body;
+
+  it('offers every sample and says the upload stays in the browser', () => {
+    const html = page(null);
+    for (const { name } of samples) expect(html).toContain(`Open the ${name.toLowerCase()} tenant`);
+    expect(html).toContain('never sent anywhere');
+  });
+
+  it('announces an error', () => {
+    expect(page('This isn’t valid JSON.')).toMatch(/role="alert"[^>]*>This isn’t valid JSON/);
+  });
+});

@@ -3,8 +3,7 @@
   import Sun from '@lucide/svelte/icons/sun';
   import { version } from '../package.json';
   import { parseExport, type ParseOutcome } from './model/parse-export';
-  import { smeExamples } from './samples/sme-examples';
-  import sme from './samples/sme.json';
+  import { samples, type Sample } from './samples/samples';
   import Results from './ui/Results.svelte';
   import Start from './ui/Start.svelte';
   import { theme } from './ui/theme.svelte';
@@ -12,7 +11,7 @@
   /** Far larger than any real export, and small enough not to freeze the page. */
   const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-  type Loaded = Extract<ParseOutcome, { ok: true }> & { name: string; isSample: boolean };
+  type Loaded = Extract<ParseOutcome, { ok: true }> & { name: string; sample: Sample | null };
 
   let loaded = $state.raw<Loaded | null>(null);
   let error = $state<string | null>(null);
@@ -21,12 +20,17 @@
     document.documentElement.dataset.theme = theme.current;
   });
 
-  function load(text: string, name: string, isSample = false) {
+  function load(text: string, name: string, sample: Sample | null = null) {
     const outcome = parseExport(text);
     error = outcome.ok ? null : outcome.error;
     if (!outcome.ok) return;
-    loaded = { ...outcome, name, isSample };
+    loaded = { ...outcome, name, sample };
     window.scrollTo(0, 0);
+  }
+
+  function loadSample(id: Sample['id']) {
+    const sample = samples.find((candidate) => candidate.id === id);
+    if (sample) load(JSON.stringify(sample.data), `${sample.name} sample tenant`, sample);
   }
 
   async function loadFile(file: File) {
@@ -52,7 +56,7 @@
     <a class="brand" href="/" aria-label="CA Attack View, start page"><img src="/favicon.svg" alt="" width="30" height="30" />CA Attack View</a>
     <nav aria-label="On this page">
       {#if loaded}
-        {#if loaded.isSample}<a href="#attacks">Attacks</a>{/if}
+        {#if loaded.sample}<a href="#attacks">Attacks</a>{/if}
         <a href="#policies">Policies</a>
         <a href="#limits">Limits</a>
       {:else}
@@ -68,18 +72,22 @@
 
 <main>
   {#if loaded}
-    <Results
-      name={loaded.name}
-      policies={loaded.policies}
-      warnings={loaded.warnings}
-      examples={loaded.isSample ? smeExamples : null}
-      onclose={close}
-    />
+    <!-- Switching sample starts the report afresh, with no filter and nothing open. -->
+    {#key loaded}
+      <Results
+        name={loaded.name}
+        policies={loaded.policies}
+        warnings={loaded.warnings}
+        sample={loaded.sample}
+        onsample={loadSample}
+        onclose={close}
+      />
+    {/key}
   {:else}
     <Start
       {error}
-      onsample={() => load(JSON.stringify(sme), 'Sample tenant, a typical small business', true)}
-      ontext={load}
+      onsample={loadSample}
+      ontext={(text, name) => load(text, name)}
       onfile={loadFile}
     />
   {/if}

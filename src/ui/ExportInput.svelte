@@ -1,8 +1,7 @@
 <script lang="ts">
-  import Check from '@lucide/svelte/icons/check';
-  import Copy from '@lucide/svelte/icons/copy';
   import Lock from '@lucide/svelte/icons/lock';
   import Upload from '@lucide/svelte/icons/upload';
+  import CopyButton from './CopyButton.svelte';
 
   interface Props {
     error: string | null;
@@ -16,7 +15,6 @@
   let mode = $state<'file' | 'paste'>('file');
   let pasted = $state('');
   let dragging = $state(false);
-  let copied = $state(false);
   let picker: HTMLInputElement;
 
   function drop(event: DragEvent) {
@@ -31,16 +29,6 @@
     if (file) onfile(file);
     // Clearing it lets the same file be chosen again after it's been corrected.
     picker.value = '';
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(request);
-      copied = true;
-      setTimeout(() => (copied = false), 2000);
-    } catch {
-      // Without clipboard access, the request can still be selected and copied.
-    }
   }
 </script>
 
@@ -85,11 +73,8 @@
         Run this GET request:
         <span class="request">
           <span class="code">{#each request.split(/(?<=\/)/) as part}{part}<wbr />{/each}</span>
-          <button type="button" onclick={copy} aria-label="Copy the request">
-            {#if copied}<Check size={18} aria-hidden="true" />{:else}<Copy size={18} aria-hidden="true" />{/if}
-          </button>
+          <CopyButton text={request} label="Copy the request" />
         </span>
-        <span class="status" role="status">{copied ? 'Copied' : ''}</span>
       </li>
       <li>Copy the whole response and paste it here, or save it as a JSON file.</li>
     </ol>
@@ -120,9 +105,6 @@
   li::marker { font-weight: 700; color: var(--action); }
   .request { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-top: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-small); }
   .request .code { padding: 0.6rem 0.75rem; line-height: 1.45; }
-  .request button { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; border: 0; background: none; color: var(--action); border-radius: var(--radius-small); }
-  .request button:hover { background: var(--sunken); }
-  .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   @media (max-width: 52rem) {
     .input { grid-template-columns: minmax(0, 1fr); }

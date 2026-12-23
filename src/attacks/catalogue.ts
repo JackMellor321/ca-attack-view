@@ -1,4 +1,5 @@
 import type { AttackRule } from '../model/result';
+import * as detections from './detections';
 
 export interface Technique {
   id: string;
@@ -11,6 +12,8 @@ export interface Attack {
   /** How the attack works, for someone who has never met it. */
   how: string;
   techniques: Technique[];
+  /** How to look for the attack in the logs. */
+  detection: detections.Detection;
   /** Null until the rule is written. Import the rule and put it here. */
   rule: AttackRule | null;
 }
@@ -23,6 +26,7 @@ export const attacks: Attack[] = [
     name: 'Password spray',
     how: 'The attacker tries a few common passwords against many accounts, staying under the lockout limit. Conditional Access can’t stop the guessing, but it can stop a guessed password being used.',
     techniques: [{ id: 'T1110.003', name: 'Password Spraying' }],
+    detection: detections.passwordSpray,
     rule: null,
   },
   {
@@ -30,6 +34,7 @@ export const attacks: Attack[] = [
     name: 'Legacy authentication',
     how: 'Older mail protocols can’t show an MFA prompt. An attacker with a stolen password signs in through one of them, hoping MFA is never asked for.',
     techniques: [cloudAccounts],
+    detection: detections.legacyAuthentication,
     rule: null,
   },
   {
@@ -40,6 +45,7 @@ export const attacks: Attack[] = [
       { id: 'T1557', name: 'Adversary-in-the-Middle' },
       { id: 'T1539', name: 'Steal Web Session Cookie' },
     ],
+    detection: detections.adversaryInTheMiddle,
     rule: null,
   },
   {
@@ -50,6 +56,7 @@ export const attacks: Attack[] = [
       { id: 'T1550.004', name: 'Web Session Cookie' },
       { id: 'T1550.001', name: 'Application Access Token' },
     ],
+    detection: detections.tokenReplay,
     rule: null,
   },
   {
@@ -60,6 +67,7 @@ export const attacks: Attack[] = [
       { id: 'T1566.002', name: 'Spearphishing Link' },
       { id: 'T1528', name: 'Steal Application Access Token' },
     ],
+    detection: detections.deviceCodePhishing,
     rule: null,
   },
   {
@@ -67,6 +75,7 @@ export const attacks: Attack[] = [
     name: 'Admin account compromise',
     how: 'The attacker goes straight for an account with an admin role. One successful phish can be enough to control the tenant.',
     techniques: [cloudAccounts],
+    detection: detections.adminCompromise,
     rule: null,
   },
   {
@@ -74,6 +83,7 @@ export const attacks: Attack[] = [
     name: 'Unmanaged device access',
     how: 'Someone with working credentials signs in from a device the organisation doesn’t manage, where nothing checks its security or limits what gets copied.',
     techniques: [cloudAccounts],
+    detection: detections.unmanagedDevice,
     rule: null,
   },
   {
@@ -81,6 +91,7 @@ export const attacks: Attack[] = [
     name: 'Guest access',
     how: 'The attacker takes over an account in a partner organisation, then uses its guest access to reach your data.',
     techniques: [{ id: 'T1199', name: 'Trusted Relationship' }, cloudAccounts],
+    detection: detections.guestAccess,
     rule: null,
   },
 ];

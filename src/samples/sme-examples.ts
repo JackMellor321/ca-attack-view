@@ -1,4 +1,5 @@
-import type { AttackResult, Exclusion, Source } from '../model/result';
+import type { AttackResult, Exclusion } from '../model/result';
+import { checked, conditionalAccess, groupMembers, learn } from './example-parts';
 
 /**
  * Hand-written results for the fictional SME tenant. They stand in for rules that
@@ -8,7 +9,6 @@ import type { AttackResult, Exclusion, Source } from '../model/result';
 
 const emergencyGroup = 'fabc5143-6ccf-5b07-b986-045d88b79348';
 const secondGroup = 'e18093e0-4558-547a-abce-980e1163d5b6';
-const checked = '2026-12-23';
 
 const adminMfa = 'CA001 Require MFA for admins';
 const mfaForAll = 'CA002 Require MFA for all users';
@@ -17,17 +17,9 @@ const blockDeviceCode = 'CA004 Block device code flow';
 const guestMfa = 'CA005 Require MFA for guests';
 const compliantDevice = 'CA006 Require compliant Windows device for Microsoft 365';
 
-const conditionalAccess = 'https://learn.microsoft.com/en-us/entra/identity/conditional-access';
-
 function excluded(policyName: string, value = emergencyGroup): Exclusion {
   return { policyName, kind: 'group', value };
 }
-
-function learn(title: string, url: string): Source {
-  return { title, url };
-}
-
-const groupMembers = 'Who is in the excluded groups. The export lists group IDs, not members.';
 
 export const smeExamples: Record<string, AttackResult> = {
   'password-spray': {
@@ -68,7 +60,7 @@ export const smeExamples: Record<string, AttackResult> = {
       { name: mfaForAll, effect: 'requires-control' },
       { name: compliantDevice, effect: 'disabled' },
     ],
-    exclusions: [excluded(mfaForAll)],
+    exclusions: [excluded(mfaForAll), excluded(compliantDevice)],
     cannotVerify: [],
     fix: 'Require the phishing-resistant MFA strength, starting with admins, or require a compliant device.',
     sources: [

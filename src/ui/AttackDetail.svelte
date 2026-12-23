@@ -2,6 +2,7 @@
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
   import type { Attack } from '../attacks/catalogue';
   import type { AttackResult } from '../model/result';
+  import DetectionQuery from './DetectionQuery.svelte';
   import { effectLabels, exclusionLabels } from './result-labels';
   import StateBadge from './StateBadge.svelte';
 
@@ -83,6 +84,8 @@
       <p class="note checked">Microsoft sources last checked on {checkedOn}.</p>
     </section>
   </div>
+
+  <DetectionQuery detection={attack.detection} attackName={attack.name} />
 </div>
 
 <style>

@@ -10,10 +10,11 @@
   import { assess, countResults, headline, type ResultKind } from '../attacks/assess';
   import { attacks } from '../attacks/catalogue';
   import type { Policy } from '../model/policy';
-  import type { AttackResult } from '../model/result';
+  import { samples, type Sample } from '../samples/samples';
   import AttackRow from './AttackRow.svelte';
   import PolicyTable from './PolicyTable.svelte';
   import { resultLabels } from './result-labels';
+  import SamplePicker from './SamplePicker.svelte';
   import Summary from './Summary.svelte';
   import { theme } from './theme.svelte';
 
@@ -22,17 +23,18 @@
     policies: Policy[];
     warnings: string[];
     /** Set only for the fictional sample. */
-    examples: Record<string, AttackResult> | null;
+    sample: Sample | null;
+    onsample: (id: Sample['id']) => void;
     onclose: () => void;
   }
-  let { name, policies, warnings, examples, onclose }: Props = $props();
+  let { name, policies, warnings, sample, onsample, onclose }: Props = $props();
 
   let filter = $state<ResultKind | 'all'>('all');
   let printing = $state(false);
   let title: HTMLHeadingElement;
   onMount(() => title.focus());
 
-  const rows = $derived(assess(attacks, policies, examples));
+  const rows = $derived(assess(attacks, policies, sample?.examples ?? null));
   const counts = $derived(countResults(rows));
   const answered = $derived(rows.flatMap((row) => (row.result ? [{ row, result: row.result }] : [])));
   const shown = $derived(answered.filter(({ result }) => printing || filter === 'all' || result.result === filter));
@@ -54,7 +56,8 @@
 
 <div class="wrap page">
   <div class="actions screen-only">
-    <button type="button" class="button" onclick={onclose}><ArrowLeft size={18} aria-hidden="true" />Check another export</button>
+    <button type="button" class="button" onclick={onclose}><ArrowLeft size={18} aria-hidden="true" />{sample ? 'Check your own export' : 'Check another export'}</button>
+    {#if sample}<SamplePicker {samples} current={sample.id} onpick={onsample} />{/if}
     {#if answered.length}
       <button type="button" class="button" onclick={() => window.print()}><Printer size={18} aria-hidden="true" />Print or save as PDF</button>
     {/if}
@@ -64,6 +67,7 @@
     <div class="verdict">
       <p class="source">{name}</p>
       <h1 tabindex="-1" bind:this={title}>{headline(rows)}</h1>
+      {#if sample}<p>{sample.about}</p>{/if}
       <p class="muted">
         {policies.length} {policies.length === 1 ? 'policy' : 'policies'}:
         {enabled} on, {inState('enabledForReportingButNotEnforced')} report-only and {inState('disabled')} off.

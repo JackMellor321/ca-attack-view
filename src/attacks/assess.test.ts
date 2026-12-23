@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AttackResult } from '../model/result';
-import type { Attack } from './catalogue';
+import { attacks as catalogue, type Attack } from './catalogue';
 import { assess, countResults, headline } from './assess';
 
 const result = (over: Partial<AttackResult> = {}): AttackResult =>
@@ -10,7 +10,7 @@ const result = (over: Partial<AttackResult> = {}): AttackResult =>
   }) as AttackResult;
 
 const attack = (over: Partial<Attack> = {}): Attack => ({
-  id: 'a', name: 'A', how: '', techniques: [], rule: null, ...over,
+  id: 'a', name: 'A', how: '', techniques: [], detection: catalogue[0]!.detection, rule: null, ...over,
 });
 
 describe('assess', () => {
