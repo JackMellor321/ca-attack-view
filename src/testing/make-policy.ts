@@ -16,6 +16,7 @@ interface PolicyOptions {
   conditions?: Partial<Omit<PolicyConditions, 'users' | 'applications'>>;
   grant?: Partial<GrantControls>;
   sessionControls?: Policy['sessionControls'];
+  uncertainSettings?: string[];
 }
 
 /**
@@ -70,5 +71,6 @@ export function makePolicy(options: PolicyOptions = {}): Policy {
         }
       : null,
     sessionControls: options.sessionControls ?? null,
+    uncertainSettings: options.uncertainSettings ?? [],
   };
 }

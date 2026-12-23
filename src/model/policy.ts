@@ -92,4 +92,10 @@ export interface Policy {
   grantControls: GrantControls | null;
   /** Session controls vary by API version, so rules must check each one exists. */
   sessionControls: Record<string, unknown> | null;
+  /**
+   * Settings the parser couldn't read for certain, such as `conditions.newThing`
+   * or an exclusion list missing from the export. If one could change a result,
+   * the rule must return Can't tell.
+   */
+  uncertainSettings: string[];
 }

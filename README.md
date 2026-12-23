@@ -29,13 +29,20 @@ Start each commit message with a type, and the changelog writes itself.
 
 GitHub keeps a release pull request up to date. Merging it updates `CHANGELOG.md`, sets the version and publishes a release.
 
+## Add a finished rule to the page
+
+In `src/attacks/catalogue.ts`, import the rule and replace `rule: null` for that attack. The page then uses the rule for uploads and for the sample tenant.
+
 ## Where things are
 
 | Folder | Contents |
 |---|---|
-| `src/model` | The shape of a policy and of a result |
+| `src/attacks` | The list of attacks, and the code that runs each rule |
+| `src/model` | The shape of a policy and of a result, and the check on uploaded JSON |
 | `src/rules` | One attack rule per file, with its tests |
-| `src/samples` | Fictional tenants only |
+| `src/samples` | Fictional tenants only, with example results for rules not written yet |
 | `src/testing` | `makePolicy`, which builds policies for tests |
+| `src/ui` | The parts of the page |
+| `src/app.css` | Colours, font and spacing for the whole page |
 
 Never commit a real tenant export.

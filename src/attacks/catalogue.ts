@@ -1,0 +1,86 @@
+import type { AttackRule } from '../model/result';
+
+export interface Technique {
+  id: string;
+  name: string;
+}
+
+export interface Attack {
+  id: string;
+  name: string;
+  /** How the attack works, for someone who has never met it. */
+  how: string;
+  techniques: Technique[];
+  /** Null until the rule is written. Import the rule and put it here. */
+  rule: AttackRule | null;
+}
+
+const cloudAccounts: Technique = { id: 'T1078.004', name: 'Cloud Accounts' };
+
+export const attacks: Attack[] = [
+  {
+    id: 'password-spray',
+    name: 'Password spray',
+    how: 'The attacker tries a few common passwords against many accounts, staying under the lockout limit. Conditional Access can’t stop the guessing, but it can stop a guessed password being used.',
+    techniques: [{ id: 'T1110.003', name: 'Password Spraying' }],
+    rule: null,
+  },
+  {
+    id: 'legacy-authentication',
+    name: 'Legacy authentication',
+    how: 'Older mail protocols can’t show an MFA prompt. An attacker with a stolen password signs in through one of them, hoping MFA is never asked for.',
+    techniques: [cloudAccounts],
+    rule: null,
+  },
+  {
+    id: 'adversary-in-the-middle',
+    name: 'Adversary-in-the-middle phishing',
+    how: 'A fake sign-in page passes everything to the real one. The victim completes MFA as normal, and the attacker keeps the session cookie.',
+    techniques: [
+      { id: 'T1557', name: 'Adversary-in-the-Middle' },
+      { id: 'T1539', name: 'Steal Web Session Cookie' },
+    ],
+    rule: null,
+  },
+  {
+    id: 'token-replay',
+    name: 'Stolen token replay',
+    how: 'Malware copies a sign-in token from a device where the user has already signed in. The attacker uses it from another machine, without a password or MFA.',
+    techniques: [
+      { id: 'T1550.004', name: 'Web Session Cookie' },
+      { id: 'T1550.001', name: 'Application Access Token' },
+    ],
+    rule: null,
+  },
+  {
+    id: 'device-code-phishing',
+    name: 'Device code phishing',
+    how: 'The attacker starts a device sign-in and sends the victim its code. The victim enters it on Microsoft’s real page and completes MFA, which signs the attacker in.',
+    techniques: [
+      { id: 'T1566.002', name: 'Spearphishing Link' },
+      { id: 'T1528', name: 'Steal Application Access Token' },
+    ],
+    rule: null,
+  },
+  {
+    id: 'admin-compromise',
+    name: 'Admin account compromise',
+    how: 'The attacker goes straight for an account with an admin role. One successful phish can be enough to control the tenant.',
+    techniques: [cloudAccounts],
+    rule: null,
+  },
+  {
+    id: 'unmanaged-device',
+    name: 'Unmanaged device access',
+    how: 'Someone with working credentials signs in from a device the organisation doesn’t manage, where nothing checks its security or limits what gets copied.',
+    techniques: [cloudAccounts],
+    rule: null,
+  },
+  {
+    id: 'guest-access',
+    name: 'Guest access',
+    how: 'The attacker takes over an account in a partner organisation, then uses its guest access to reach your data.',
+    techniques: [{ id: 'T1199', name: 'Trusted Relationship' }, cloudAccounts],
+    rule: null,
+  },
+];
