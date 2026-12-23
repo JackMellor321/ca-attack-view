@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Moon from '@lucide/svelte/icons/moon';
+  import Sun from '@lucide/svelte/icons/sun';
   import { version } from '../package.json';
   import { parseExport, type ParseOutcome } from './model/parse-export';
   import { smeExamples } from './samples/sme-examples';
@@ -45,9 +47,23 @@
   }
 </script>
 
-<header>
-  <span class="brand">CA Attack View</span>
-  <button type="button" onclick={theme.toggle}>{theme.current === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+<header class="screen-only">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="CA Attack View, start page"><img src="/favicon.svg" alt="" width="30" height="30" />CA Attack View</a>
+    <nav aria-label="On this page">
+      {#if loaded}
+        {#if loaded.isSample}<a href="#attacks">Attacks</a>{/if}
+        <a href="#policies">Policies</a>
+        <a href="#limits">Limits</a>
+      {:else}
+        <a href="#check">Check policies</a>
+        <a href="#covers">Attacks</a>
+      {/if}
+    </nav>
+    <button type="button" class="theme" onclick={theme.toggle} aria-label={theme.current === 'dark' ? 'Use light mode' : 'Use dark mode'}>
+      {#if theme.current === 'dark'}<Sun size={20} aria-hidden="true" />{:else}<Moon size={20} aria-hidden="true" />{/if}
+    </button>
+  </div>
 </header>
 
 <main>
@@ -62,7 +78,7 @@
   {:else}
     <Start
       {error}
-      onsample={() => load(JSON.stringify(sme), 'Sample tenant: a typical small business', true)}
+      onsample={() => load(JSON.stringify(sme), 'Sample tenant, a typical small business', true)}
       ontext={load}
       onfile={loadFile}
     />
@@ -70,16 +86,31 @@
 </main>
 
 <footer>
-  <p>Version {version}. In development.</p>
-  <p>Not affiliated with Microsoft.</p>
+  <div class="wrap">
+    <div>
+      <p class="name">CA Attack View</p>
+      <p>Version {version}, in development. Not affiliated with Microsoft or MITRE.</p>
+    </div>
+    <ul>
+      <li><a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview" target="_blank" rel="noopener noreferrer">Conditional Access on Microsoft Learn</a></li>
+      <li><a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK</a></li>
+    </ul>
+  </div>
 </footer>
 
 <style>
-  header, main, footer { max-width: 74rem; margin: 0 auto; padding: 0 1.5rem; }
-  header { display: flex; justify-content: space-between; align-items: center; padding-block: 1.25rem; }
-  .brand { font-size: 1.1875rem; font-weight: 700; }
-  header button { min-height: 2.75rem; padding: 0 0.25rem; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.18em; }
-  main { padding-block: 2.5rem 4rem; }
-  footer { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding-block: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9375rem; }
-  @media (max-width: 52rem) { header, main, footer { padding-inline: 1rem; } main { padding-block-start: 1.25rem; } }
+  header { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 2rem; min-height: 4rem; }
+  .brand { display: flex; align-items: center; gap: 0.65rem; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+  nav { display: flex; gap: 0.25rem; }
+  nav a { padding: 0.5rem 0.75rem; border-radius: var(--radius-small); color: var(--muted); font-weight: 550; text-decoration: none; }
+  nav a:hover { color: var(--text); background: var(--sunken); }
+  .theme { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; margin-left: auto; border: 0; border-radius: var(--radius-small); background: none; color: var(--muted); }
+  .theme:hover { color: var(--text); background: var(--sunken); }
+
+  footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 0.9375rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; padding-block: 2rem; }
+  .name { color: var(--text); font-weight: 650; }
+  footer ul { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; padding: 0; list-style: none; }
+  @media (max-width: 40rem) { nav { display: none; } }
 </style>

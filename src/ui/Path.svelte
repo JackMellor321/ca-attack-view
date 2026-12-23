@@ -61,4 +61,5 @@
 
   @keyframes draw { from { transform: scaleX(0); } }
   @media (prefers-reduced-motion: reduce) { .line { animation: none; } }
+  @media print { .line { animation: none; } }
 </style>
