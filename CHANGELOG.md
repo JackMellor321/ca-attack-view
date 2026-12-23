@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.1.0...v0.2.0) (2026-12-23)
+
+
+### Features
+
+* check three more attacks ([44446c6](https://github.com/JackMellor321/ca-attack-view/commit/44446c6341c758d153f8a934d6da726ca068da71))
+
 ## 0.1.0 (2026-12-23)
 
 
