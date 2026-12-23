@@ -43,7 +43,7 @@ describe('an uploaded export', () => {
   it('gets a result for every attack', () => {
     const html = resultsPage(sme.data);
     for (const attack of attacks) expect(html).toContain(attack.name);
-    expect(html).toContain('3 of 8 attacks get through');
+    expect(html).toContain('6 of 11 attacks get through');
     expect(html).not.toContain('This tenant is fictional');
   });
 

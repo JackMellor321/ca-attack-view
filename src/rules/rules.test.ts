@@ -25,6 +25,11 @@ const blockDeviceCode: Options = {
   ...block, conditions: { authenticationFlows: { transferMethods: 'deviceCodeFlow' } },
 };
 
+const servicePrincipals = (include = ['ServicePrincipalsInMyTenant'], exclude: string[] = []) =>
+  ({ includeServicePrincipals: include, excludeServicePrincipals: exclude, servicePrincipalFilter: null });
+const registerInfo = { includeApplications: [], includeUserActions: ['urn:user:registersecurityinfo'] };
+const registerDevice = { includeApplications: [], includeUserActions: ['urn:user:registerdevice'] };
+
 /** The control Microsoft recommends for each attack that a policy can fully stop. */
 const recommended: [string, Options][] = [
   ['password-spray', mfa],
@@ -115,7 +120,7 @@ describe.each(recommended)('%s', (id, options) => {
   });
 
   it('ignores policies for service principals', () => {
-    const conditions = { ...options.conditions, clientApplications: { includeServicePrincipals: ['All'] } };
+    const conditions = { ...options.conditions, clientApplications: servicePrincipals() };
     expect(assess([policy({ conditions })]).result).toBe('gets-through');
   });
 
@@ -389,5 +394,124 @@ describe('stolen token replay', () => {
   it('is Partial when sign-ins are blocked outside chosen locations', () => {
     const conditions = { locations: { includeLocations: ['All'], excludeLocations: ['AllTrusted'] } };
     expect(replay([makePolicy({ ...block, conditions })])).toMatchObject({ result: 'partial', partialReason: 'coverage-gap' });
+  });
+});
+
+describe.each([
+  ['own-mfa-method', registerInfo, registerDevice],
+  ['own-device', registerDevice, registerInfo],
+])('%s', (id, action, otherAction) => {
+  const assess = rule(id);
+  const policy = (over: Options = {}) => makePolicy({ displayName: 'P', ...mfa, applications: action, ...over });
+
+  it('is Blocked when the action needs MFA for everyone', () => {
+    expect(assess([policy()])).toMatchObject({ attackId: id, result: 'blocked', policies: [{ name: 'P', effect: 'requires-control' }] });
+  });
+
+  it('gets past MFA for all apps, and names the policy that falls short', () => {
+    expect(assess([makePolicy({ ...mfa, displayName: 'MFA' })])).toMatchObject({
+      result: 'gets-through', policies: [{ name: 'MFA', effect: 'not-enough' }],
+    });
+    expect(assess([makePolicy(resistant)]).result).toBe('gets-through');
+  });
+
+  it('gets past a policy for the other action, or for certain apps', () => {
+    expect(assess([policy({ applications: otherAction })])).toMatchObject({ result: 'gets-through', policies: [] });
+    expect(assess([makePolicy({ ...block, applications: { includeApplications: ['Office365'] } })]).result).toBe('gets-through');
+  });
+
+  it('Gets through with no policies, and mentions security defaults', () => {
+    const result = assess([]);
+    expect(result.result).toBe('gets-through');
+    expect(result.cannotVerify.join(' ')).toContain('ecurity defaults');
+  });
+
+  it.each([['disabled', 'disabled'], ['enabledForReportingButNotEnforced', 'report-only']] as const)(
+    'gives no credit for a policy that is %s, but names it', (state, effect) => {
+      expect(assess([policy({ state })])).toMatchObject({ result: 'gets-through', policies: [{ name: 'P', effect }] });
+    },
+  );
+
+  it('is Partial when a group is excluded, and shows it', () => {
+    expect(assess([policy({ users: { excludeGroups: [group] } })])).toMatchObject({
+      result: 'partial', partialReason: 'exclusions-only', exclusions: [{ policyName: 'P', kind: 'group', value: group }],
+    });
+  });
+
+  it('is Partial when trusted locations are left out', () => {
+    const conditions = { locations: { includeLocations: ['All'], excludeLocations: ['AllTrusted'] } };
+    expect(assess([policy({ conditions })])).toMatchObject({ result: 'partial', partialReason: 'coverage-gap' });
+  });
+
+  it("is Can't tell when a setting couldn't be read, or it applies only at high risk", () => {
+    expect(assess([policy({ uncertainSettings: ['conditions.moonPhase'] })]).result).toBe('cant-tell');
+    expect(assess([policy({ conditions: { userRiskLevels: ['high'] } })]).result).toBe('cant-tell');
+  });
+});
+
+describe('controls on all apps', () => {
+  it('stop someone adding an MFA method if they need a managed device or are blocked', () => {
+    expect(rule('own-mfa-method')([makePolicy(device)]).result).toBe('blocked');
+    expect(rule('own-mfa-method')([makePolicy(block)]).result).toBe('blocked');
+    expect(rule('own-mfa-method')([makePolicy({ grant: { builtInControls: ['mfa', 'compliantDevice'] } })]).result).toBe('gets-through');
+  });
+
+  it("don't stop someone adding a device, and a block leaves it unclear", () => {
+    expect(rule('own-device')([makePolicy(device)]).result).toBe('gets-through');
+    expect(rule('own-device')([makePolicy(block)]).result).toBe('cant-tell');
+  });
+});
+
+describe('stolen app secret', () => {
+  const stolen = rule('stolen-app-secret');
+  const policy = (over: Options = {}) =>
+    makePolicy({ displayName: 'P', ...block, users: { includeUsers: ['None'] }, ...over, conditions: { clientApplications: servicePrincipals(), ...over.conditions } });
+
+  it('gets past everything aimed at people, even a full block', () => {
+    expect(stolen([makePolicy(block), makePolicy({ ...mfa, id: '2' })])).toMatchObject({ result: 'gets-through', policies: [] });
+  });
+
+  it('Gets through with no policies, without suggesting security defaults would help', () => {
+    const result = stolen([]);
+    expect(result.result).toBe('gets-through');
+    expect(result.cannotVerify.join(' ')).not.toContain('ecurity defaults');
+  });
+
+  it('is Blocked only when every service principal is blocked everywhere', () => {
+    expect(stolen([policy()])).toMatchObject({ result: 'blocked', policies: [{ name: 'P', effect: 'blocks' }] });
+  });
+
+  it('is Partial with the block Microsoft describes, outside known locations', () => {
+    const locations = { includeLocations: ['All'], excludeLocations: ['AllTrusted'] };
+    expect(stolen([policy({ conditions: { locations } })])).toMatchObject({ result: 'partial', partialReason: 'coverage-gap' });
+  });
+
+  it('is Partial when only some service principals are named', () => {
+    const result = stolen([policy({ conditions: { clientApplications: servicePrincipals([app]) } })]);
+    expect(result).toMatchObject({ result: 'partial', partialReason: 'coverage-gap' });
+    expect(result.reason).toContain('certain service principals');
+  });
+
+  it('is Partial when a service principal is excluded, and shows it', () => {
+    const excluded = policy({ conditions: { clientApplications: servicePrincipals(undefined, [app]) } });
+    const result = stolen([excluded]);
+    expect(result).toMatchObject({
+      result: 'partial', partialReason: 'exclusions-only', exclusions: [{ policyName: 'P', kind: 'service-principal', value: app }],
+    });
+    expect(result.reason).toContain('except for 1 excluded service principal.');
+    const second = policy({ id: '2', conditions: { clientApplications: servicePrincipals([app]) } });
+    expect(stolen([excluded, second]).result).toBe('blocked');
+  });
+
+  it.each([['disabled', 'disabled'], ['enabledForReportingButNotEnforced', 'report-only']] as const)(
+    'gives no credit for a policy that is %s, but names it', (state, effect) => {
+      expect(stolen([policy({ state })])).toMatchObject({ result: 'gets-through', policies: [{ name: 'P', effect }] });
+    },
+  );
+
+  it("is Can't tell when it depends on risk or a filter", () => {
+    expect(stolen([policy({ conditions: { servicePrincipalRiskLevels: ['high'] } })]).result).toBe('cant-tell');
+    const filtered = { ...servicePrincipals(), servicePrincipalFilter: { mode: 'include' as const, rule: 'x' } };
+    expect(stolen([policy({ conditions: { clientApplications: filtered } })]).result).toBe('cant-tell');
   });
 });

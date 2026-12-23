@@ -7,14 +7,18 @@ import type { Verdict } from './controls';
  * as stopping it. This file only deals with who, which apps and under what conditions.
  */
 
-/** A set of people an attack can aim at. Each one has to be covered. */
-export type Target = { kind: 'everyone' } | { kind: 'role'; id: string } | { kind: 'guest'; type: string };
+/** A set of people an attack can aim at, or your own apps signing in as themselves. Each one has to be covered. */
+export type Target = { kind: 'everyone' } | { kind: 'own-apps' } | { kind: 'role'; id: string } | { kind: 'guest'; type: string };
 
 /** One way in: a type of client, and perhaps a special sign-in flow. */
 export interface Route {
   client: ClientAppType;
   flow?: 'deviceCodeFlow';
+  /** Something the attacker does while signed in that policies can guard by name. */
+  action?: UserAction;
 }
+
+export type UserAction = 'urn:user:registersecurityinfo' | 'urn:user:registerdevice';
 
 export interface Aim {
   target: Target;
@@ -33,7 +37,7 @@ interface Reach {
   unknowns: string[];
   /** What the policy is confined to, such as "certain apps". */
   limits: string[];
-  /** True when the policy only acts on sign-ins or users Microsoft rates as risky. */
+  /** True when the policy only acts on sign-ins, users or apps Microsoft rates as risky. */
   onlyWhenRisky: boolean;
   omittedPeople: Omission[];
   omittedApps: Omission[];
@@ -118,14 +122,14 @@ function openGaps(reach: Reach, policies: Policy[], aim: Aim, judge: Judge): Omi
   const others = policies.filter((policy) => policy !== reach.policy);
 
   const closesPerson = (person: Omission) => others.some((other) => {
-    const base = conditionsOf(other, aim.route, judge);
+    const base = conditionsOf(other, aim, judge);
     if (base === 'none' || base.unknowns.length || base.limits.length || base.omittedApps.length) return false;
     const included = includesPerson(other, person) || peopleOf(other, aim.target) === 'all';
     return included && omittedPeople(other).every((omitted) => cannotOverlap(omitted, person));
   });
 
   const closesApp = (app: Omission) => others.some((other) => {
-    const base = conditionsOf(other, aim.route, judge, app.value);
+    const base = conditionsOf(other, aim, judge, app.value);
     if (base === 'none' || base.unknowns.length || base.limits.length) return false;
     if (base.omittedApps.some(({ value }) => value === app.value)) return false;
     // People both policies leave out are dealt with above.
@@ -139,8 +143,9 @@ function openGaps(reach: Reach, policies: Policy[], aim: Aim, judge: Judge): Omi
   ];
 }
 
-function reachOf(policy: Policy, { target, route }: Aim, judge: Judge): Reach | 'none' | 'left-out' {
-  const base = conditionsOf(policy, route, judge);
+function reachOf(policy: Policy, aim: Aim, judge: Judge): Reach | 'none' | 'left-out' {
+  const { target } = aim;
+  const base = conditionsOf(policy, aim, judge);
   if (base === 'none') return 'none';
   const people = peopleOf(policy, target);
   if (people === 'none') return 'none';
@@ -158,11 +163,11 @@ function reachOf(policy: Policy, { target, route }: Aim, judge: Judge): Reach | 
 
 /** Everything except who the policy applies to. `app` asks about one app instead of all of them. */
 function conditionsOf(
-  policy: Policy, route: Route, judge: Judge, app?: string,
+  policy: Policy, { target, route }: Aim, judge: Judge, app?: string,
 ): 'none' | Pick<Reach, 'unknowns' | 'limits' | 'onlyWhenRisky' | 'omittedApps'> {
   const { conditions, uncertainSettings } = policy;
-  // Policies for service principals don't affect people.
-  if (conditions.clientApplications !== null) return 'none';
+  // Policies for service principals don't affect people, and the other way round.
+  if ((conditions.clientApplications !== null) !== (target.kind === 'own-apps')) return 'none';
 
   const unsure = (path: string) => uncertainSettings.some((setting) => setting.startsWith(path));
   const unknowns = uncertainSettings.map((setting) => `“${policy.displayName}” has a setting this check can’t read: ${setting}.`);
@@ -182,9 +187,12 @@ function conditionsOf(
   const apps = conditions.applications;
   if (app !== undefined && apps.includeApplications.includes(app)) {
     // The policy names this app, so nothing more is needed.
+  } else if (route.action && apps.includeUserActions.includes(route.action)) {
+    // The policy guards this action by name.
   } else if (!apps.includeApplications.includes('All')) {
     const some = apps.includeApplications.some((id) => id !== 'None') || apps.applicationFilter !== null;
-    if (!some && !unsure('conditions.applications')) return 'none';
+    // A policy for certain apps says nothing about an action.
+    if ((!some || route.action) && !unsure('conditions.applications')) return 'none';
     if (some) limits.push('certain apps');
   }
 
@@ -205,19 +213,20 @@ function narrowedBy({ platforms, locations }: PolicyConditions): string[] {
 function decidedElsewhere({ displayName, conditions }: Policy): string[] {
   return [
     ...(appliesOnlyWhenRisky(conditions)
-      ? [`Whether Microsoft would rate the sign-in or user as risky enough for “${displayName}” to apply.`] : []),
+      ? [`Whether Microsoft would rate the sign-in, user or app as risky enough for “${displayName}” to apply.`] : []),
     ...(conditions.devices?.deviceFilter ? [`Which devices match the filter in “${displayName}”.`] : []),
   ];
 }
 
 /** Choosing every level, including "none", is the same as having no risk condition. */
-function appliesOnlyWhenRisky({ signInRiskLevels, userRiskLevels, insiderRiskLevels }: PolicyConditions): boolean {
+function appliesOnlyWhenRisky({ signInRiskLevels, userRiskLevels, servicePrincipalRiskLevels, insiderRiskLevels }: PolicyConditions): boolean {
   const partOfRange = (levels: string[]) =>
     levels.length > 0 && !['none', 'low', 'medium', 'high'].every((level) => levels.includes(level));
-  return partOfRange(signInRiskLevels) || partOfRange(userRiskLevels) || insiderRiskLevels !== null;
+  return partOfRange(signInRiskLevels) || partOfRange(userRiskLevels) || partOfRange(servicePrincipalRiskLevels) || insiderRiskLevels !== null;
 }
 
 function peopleOf(policy: Policy, target: Target): 'all' | 'none' | { unknown: string } | { limit: string } {
+  if (target.kind === 'own-apps') return ownAppsOf(policy);
   const users = policy.conditions.users;
   if (!users) return policy.uncertainSettings.some((path) => path.startsWith('conditions.users')) ? { unknown: '' } : 'none';
   if (users.includeUsers.includes('All')) return 'all';
@@ -249,13 +258,24 @@ function peopleOf(policy: Policy, target: Target): 'all' | 'none' | { unknown: s
   return 'none';
 }
 
+function ownAppsOf({ displayName, conditions: { clientApplications } }: Policy): 'all' | 'none' | { unknown: string } | { limit: string } {
+  if (!clientApplications) return 'none';
+  if (clientApplications.servicePrincipalFilter) return { unknown: `Which service principals match the filter in “${displayName}”.` };
+  if (clientApplications.includeServicePrincipals.includes('ServicePrincipalsInMyTenant')) return 'all';
+  return clientApplications.includeServicePrincipals.some((id) => id !== 'None') ? { limit: 'certain service principals' } : 'none';
+}
+
 function tenantScope(externalTenants: unknown): 'all' | 'some' | 'unknown' {
   if (typeof externalTenants !== 'object' || externalTenants === null || !('membershipKind' in externalTenants)) return 'unknown';
   if (externalTenants.membershipKind === 'all') return 'all';
   return externalTenants.membershipKind === 'enumerated' ? 'some' : 'unknown';
 }
 
-function omittedPeople({ conditions: { users } }: Policy): Omission[] {
+function omittedPeople({ conditions: { users, clientApplications } }: Policy): Omission[] {
+  if (clientApplications) {
+    return clientApplications.excludeServicePrincipals
+      .filter((id) => id !== 'None').map((value) => ({ kind: 'service-principal', value }));
+  }
   if (!users) return [];
   const everyGuest = users.excludeUsers.includes('GuestsOrExternalUsers');
   const guests = everyGuest ? guestTypes : splitTypes(users.excludeGuestsOrExternalUsers?.guestOrExternalUserTypes);
@@ -279,7 +299,10 @@ function relevantOmissions(policy: Policy, target: Target): Omission[] {
     !(target.kind === 'guest' && omitted.kind === 'guest' && omitted.value !== target.type));
 }
 
-function includesPerson({ conditions: { users } }: Policy, person: Omission): boolean {
+function includesPerson({ conditions: { users, clientApplications } }: Policy, person: Omission): boolean {
+  if (person.kind === 'service-principal') {
+    return !clientApplications?.servicePrincipalFilter && !!clientApplications?.includeServicePrincipals.includes(person.value);
+  }
   if (!users) return false;
   switch (person.kind) {
     case 'user': return users.includeUsers.includes(person.value);
@@ -293,9 +316,9 @@ function includesPerson({ conditions: { users } }: Policy, person: Omission): bo
   }
 }
 
-/** Two user IDs, or two guest types, are never the same person. Groups and roles may share members. */
+/** Two user IDs, guest types or service principals are never the same. Groups and roles may share members. */
 function cannotOverlap(a: Omission, b: Omission): boolean {
-  return a.kind === b.kind && (a.kind === 'user' || a.kind === 'guest') && a.value !== b.value;
+  return a.kind === b.kind && ['user', 'guest', 'service-principal'].includes(a.kind) && a.value !== b.value;
 }
 
 function isTarget(omitted: Omission, target: Target): boolean {

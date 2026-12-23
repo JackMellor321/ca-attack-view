@@ -31,7 +31,12 @@ const CONTROL_NAMES = new Map([
 
 export function describeWho(policy: Policy): string {
   const { users, clientApplications } = policy.conditions;
-  if (clientApplications !== null) return 'Service principals';
+  if (clientApplications !== null) {
+    const { includeServicePrincipals: some, excludeServicePrincipals, servicePrincipalFilter } = clientApplications;
+    const principals = some.includes('ServicePrincipalsInMyTenant') ? 'All your service principals'
+      : some.length ? join(count(some, 'service principal')) : 'No service principals';
+    return withExceptions(principals + (servicePrincipalFilter ? ', by filter' : ''), count(excludeServicePrincipals, 'service principal'));
+  }
   if (!users) return 'Not shown in the export';
 
   const included = users.includeUsers.includes('All')

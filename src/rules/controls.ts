@@ -1,3 +1,4 @@
+import type { UserAction } from './coverage';
 import type { AuthenticationStrength, GrantControls, Policy } from '../model/policy';
 
 /** Whether a control, or a whole policy, stops an attack. */
@@ -52,6 +53,24 @@ export const stopsDeviceCode = judge(
   },
   () => 'no',
 );
+
+/**
+ * The attacker has a password for someone with no MFA method yet. A policy that names the
+ * action asks for proof first. MFA on all apps doesn't, because it sends the attacker to
+ * the page where a method is added. Device and block controls apply either way.
+ */
+export const stopsAddingMfaMethod = (policy: Policy): Verdict =>
+  names(policy, 'urn:user:registersecurityinfo') ? stopsStolenPassword(policy) : needsManagedDevice(policy);
+
+/** Microsoft says a policy for all apps needs a second one to protect this action. */
+export const stopsAddingDevice = (policy: Policy): Verdict => {
+  if (names(policy, 'urn:user:registerdevice')) return stopsStolenPassword(policy);
+  return onlyBlocks(policy) === 'yes' ? 'unknown' : 'no';
+};
+
+function names({ conditions }: Policy, action: UserAction): boolean {
+  return conditions.applications.includeUserActions.includes(action);
+}
 
 export const onlyBlocks = judge((control) => (control === 'block' ? 'yes' : 'no'), () => 'no');
 

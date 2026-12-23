@@ -84,7 +84,8 @@ export function attackRule(attack: AttackDefinition): AttackRule {
         ...limitsNote(outcome, all),
         ...excludedGroupsNote(exclusions),
         ...(attack.cannotVerify ?? []),
-        ...(enabled.length ? [] : [securityDefaults]),
+        // Security defaults only affect people.
+        ...(enabled.length || attack.targets.some(({ kind }) => kind === 'own-apps') ? [] : [securityDefaults]),
       ]),
       fix: suggest(attack, outcome, inactive),
       sources: attack.sources,
@@ -182,6 +183,7 @@ function describeOmissions(omissions: Omission[]): string {
     ...count('user', 'user'),
     ...count('role', 'role'),
     ...count('application', 'app'),
+    ...count('service-principal', 'service principal'),
     ...(guests.length > 2 ? [`${guests.length} types of guest`] : guests.map((type) => guestTypeNames.get(type) ?? type)),
   ]);
 }

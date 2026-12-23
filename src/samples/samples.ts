@@ -27,7 +27,7 @@ export const samples: Sample[] = [
   {
     id: 'strong',
     name: 'Strong',
-    about: 'Phishing-resistant MFA and managed devices for staff. One gap is easy to miss.',
+    about: 'Phishing-resistant MFA and managed devices for staff. None of it covers apps that sign in as themselves.',
     data: strong,
   },
 ];

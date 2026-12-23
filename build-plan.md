@@ -4,7 +4,7 @@ Researched 23 December 2026 against live Microsoft Learn pages and MITRE ATT&CK 
 
 **Changes since this plan was written**
 - Jack chose for Claude to write all eight rules, so the owners in section 4 no longer apply.
-- All eight original attacks are built, including "Unmanaged device access". The suggested swap was never agreed.
+- All eight original attacks are built, including "Unmanaged device access". Attacks 9 to 11 were added later at Jack's request: an attacker adding their own MFA method, an attacker adding their own device, and a stolen app secret.
 - Jack asked for visits to be counted. Cloudflare counts them in front of the site, so the page still sends nothing.
 
 **Summary**

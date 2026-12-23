@@ -11,7 +11,7 @@ export interface PolicyEvidence {
 
 export interface Exclusion {
   policyName: string;
-  kind: 'user' | 'group' | 'role' | 'guest' | 'application';
+  kind: 'user' | 'group' | 'role' | 'guest' | 'application' | 'service-principal';
   /** The ID or value exactly as exported. */
   value: string;
 }

@@ -496,6 +496,61 @@
         "authenticationStrength": null
       },
       "sessionControls": null
+    },
+    {
+      "id": "5d2fe723-71fa-4570-b588-ab326e538e9a",
+      "templateId": null,
+      "displayName": "CA09 MFA to register or join a device",
+      "createdDateTime": "2026-09-08T10:30:00Z",
+      "modifiedDateTime": "2026-09-08T10:30:00Z",
+      "state": "enabled",
+      "conditions": {
+        "userRiskLevels": [],
+        "signInRiskLevels": [],
+        "clientAppTypes": [
+          "all"
+        ],
+        "servicePrincipalRiskLevels": [],
+        "insiderRiskLevels": null,
+        "platforms": null,
+        "locations": null,
+        "devices": null,
+        "clientApplications": null,
+        "authenticationFlows": null,
+        "applications": {
+          "includeApplications": [],
+          "excludeApplications": [],
+          "includeUserActions": [
+            "urn:user:registerdevice"
+          ],
+          "includeAuthenticationContextClassReferences": [],
+          "applicationFilter": null
+        },
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [],
+          "includeGroups": [],
+          "excludeGroups": [
+            "7d3a9e52-1c08-4b6f-8e71-0fa4d25c96b3"
+          ],
+          "includeRoles": [],
+          "excludeRoles": [],
+          "includeGuestsOrExternalUsers": null,
+          "excludeGuestsOrExternalUsers": null
+        }
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "mfa"
+        ],
+        "customAuthenticationFactors": [],
+        "termsOfUse": [],
+        "authenticationStrength": null
+      },
+      "sessionControls": null
     }
   ]
 }

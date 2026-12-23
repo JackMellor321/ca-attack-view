@@ -7,6 +7,7 @@ import type {
   PolicyApplications,
   PolicyConditions,
   PolicyFilter,
+  PolicyServicePrincipals,
   PolicyState,
   PolicyUsers,
 } from './policy';
@@ -79,9 +80,6 @@ function policyWarnings(policy: Policy): string[] {
   if (policy.uncertainSettings.length > 0) {
     warnings.push(`“${policy.displayName}” has settings that can’t be read for certain: ${policy.uncertainSettings.join(', ')}.`);
   }
-  if (policy.conditions.clientApplications !== null) {
-    warnings.push(`“${policy.displayName}” applies to service principals, which aren’t assessed.`);
-  }
   return warnings;
 }
 
@@ -119,7 +117,7 @@ class PolicyReader {
       users: this.users(source),
       applications: this.applications(source),
       clientAppTypes: this.knownValues(source, 'clientAppTypes', path, CLIENT_APP_TYPES) as ClientAppType[],
-      clientApplications: source.clientApplications ?? null,
+      clientApplications: this.servicePrincipals(source),
       platforms: platforms && {
         includePlatforms: this.list(platforms, 'includePlatforms', `${path}.platforms`),
         excludePlatforms: this.list(platforms, 'excludePlatforms', `${path}.platforms`),
@@ -166,6 +164,19 @@ class PolicyReader {
     };
     this.flagUnknown(source, users, path);
     return users;
+  }
+
+  private servicePrincipals(conditions: Json): PolicyServicePrincipals | null {
+    const path = 'conditions.clientApplications';
+    const source = this.object(conditions, 'clientApplications', path);
+    if (!source) return null;
+    const principals: PolicyServicePrincipals = {
+      includeServicePrincipals: this.list(source, 'includeServicePrincipals', path),
+      excludeServicePrincipals: this.list(source, 'excludeServicePrincipals', path),
+      servicePrincipalFilter: this.filter(source, 'servicePrincipalFilter', path),
+    };
+    this.flagUnknown(source, principals, path);
+    return principals;
   }
 
   private guests(users: Json, key: string, path: string): GuestsOrExternalUsers | null {

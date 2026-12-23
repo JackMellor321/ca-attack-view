@@ -2,7 +2,7 @@
 
 Reads a Microsoft Entra Conditional Access policy export and shows which common attacks the policies stop, which get through, and why. Everything runs in the browser, and the export is never sent anywhere.
 
-It covers password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, admin compromise, unmanaged devices and guest access. Each result shows the policies behind it, the exclusions, what to change, what the export can't prove, and a KQL query for finding the attack in sign-in logs.
+It covers password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, admin compromise, unmanaged devices, guest access, an attacker adding their own MFA method or device, and stolen app secrets. Each result shows the policies behind it, the exclusions, what to change, what the export can't prove, and a KQL query for finding the attack in sign-in logs.
 
 `build-plan.md` has the research and decisions. `deploy/README.md` explains how to put it online.
 
@@ -20,7 +20,7 @@ These describe Conditional Access only. "Gets through" doesn't mean the attack w
 ## How the rules are checked
 
 - Every rule has tests for passing, failing, report-only, disabled and exclusion cases.
-- The three samples are tested against results worked out by hand before the rules existed.
+- The three samples are tested against results worked out by hand from their policies.
 - A separate sign-in simulator builds random policies and checks that the rules never claim more protection than it finds.
 - Microsoft's own parser accepts every KQL query. The queries haven't been run against live logs.
 

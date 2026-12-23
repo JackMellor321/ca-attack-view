@@ -4,7 +4,10 @@ import { adversaryInTheMiddle } from '../rules/adversary-in-the-middle';
 import { deviceCodePhishing } from '../rules/device-code-phishing';
 import { guestAccess } from '../rules/guest-access';
 import { legacyAuthentication } from '../rules/legacy-authentication';
+import { ownDevice } from '../rules/own-device';
+import { ownMfaMethod } from '../rules/own-mfa-method';
 import { passwordSpray } from '../rules/password-spray';
+import { stolenAppSecret } from '../rules/stolen-app-secret';
 import { tokenReplay } from '../rules/token-replay';
 import { unmanagedDevice } from '../rules/unmanaged-device';
 import * as detections from './detections';
@@ -100,5 +103,32 @@ export const attacks: Attack[] = [
     techniques: [{ id: 'T1199', name: 'Trusted Relationship' }, cloudAccounts],
     detection: detections.guestAccess,
     rule: guestAccess,
+  },
+  {
+    id: 'own-mfa-method',
+    name: 'Attacker adds their own MFA method',
+    how: 'The attacker has the password for an account that never set up MFA. They sign in first and add their own phone, so MFA now protects the attacker.',
+    techniques: [
+      { id: 'T1098.005', name: 'Device Registration' },
+      { id: 'T1556.006', name: 'Multi-Factor Authentication' },
+    ],
+    detection: detections.ownMfaMethod,
+    rule: ownMfaMethod,
+  },
+  {
+    id: 'own-device',
+    name: 'Attacker adds their own device',
+    how: 'The attacker uses a stolen password to register their own computer in the tenant. The device then holds a long-lasting sign-in token.',
+    techniques: [{ id: 'T1098.005', name: 'Device Registration' }],
+    detection: detections.ownDevice,
+    rule: ownDevice,
+  },
+  {
+    id: 'stolen-app-secret',
+    name: 'Stolen app secret',
+    how: 'The attacker finds an app’s secret in a script or code repository, then signs in as the app. There’s no user involved, so nothing can ask for MFA.',
+    techniques: [{ id: 'T1552.001', name: 'Credentials In Files' }, cloudAccounts],
+    detection: detections.stolenAppSecret,
+    rule: stolenAppSecret,
   },
 ];

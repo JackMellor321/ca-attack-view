@@ -5,22 +5,25 @@ import { samples } from './samples';
 
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** Written before the rules existed, by reading each sample's policies. */
+/** Worked out by reading each sample's policies, not by running the rules. */
 const expected = {
   weak: {
     'password-spray': 'coverage-gap', 'legacy-authentication': 'gets-through', 'adversary-in-the-middle': 'gets-through',
     'token-replay': 'cant-tell', 'device-code-phishing': 'gets-through', 'admin-compromise': 'coverage-gap',
     'unmanaged-device': 'gets-through', 'guest-access': 'gets-through',
+    'own-mfa-method': 'gets-through', 'own-device': 'gets-through', 'stolen-app-secret': 'gets-through',
   },
   sme: {
     'password-spray': 'exclusions-only', 'legacy-authentication': 'exclusions-only', 'adversary-in-the-middle': 'gets-through',
     'token-replay': 'cant-tell', 'device-code-phishing': 'gets-through', 'admin-compromise': 'coverage-gap',
     'unmanaged-device': 'gets-through', 'guest-access': 'exclusions-only',
+    'own-mfa-method': 'gets-through', 'own-device': 'gets-through', 'stolen-app-secret': 'gets-through',
   },
   strong: {
     'password-spray': 'exclusions-only', 'legacy-authentication': 'blocked', 'adversary-in-the-middle': 'exclusions-only',
     'token-replay': 'cant-tell', 'device-code-phishing': 'blocked', 'admin-compromise': 'exclusions-only',
     'unmanaged-device': 'exclusions-only', 'guest-access': 'coverage-gap',
+    'own-mfa-method': 'exclusions-only', 'own-device': 'exclusions-only', 'stolen-app-secret': 'gets-through',
   },
 };
 

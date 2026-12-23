@@ -176,3 +176,68 @@ export const guestAccess: Detection = {
     { title: 'Conditional Access for external users', url: 'https://learn.microsoft.com/en-us/entra/external-id/authentication-conditional-access' },
   ],
 };
+
+export const ownMfaMethod: Detection = {
+  finds: 'MFA methods added from an IP address the user hasn’t signed in from in the previous two weeks.',
+  query: `let KnownAddresses = SigninLogs
+| where TimeGenerated between (ago(15d) .. ago(1d))
+| where ResultType == "0"
+| distinct UserId, IPAddress;
+AuditLogs
+| where TimeGenerated > ago(1d)
+| where LoggedByService == "Authentication Methods"
+| where OperationName startswith "User registered security info"
+| where Result =~ "success"
+| extend
+    UserId = tostring(InitiatedBy.user.id),
+    User = tostring(InitiatedBy.user.userPrincipalName),
+    IPAddress = tostring(InitiatedBy.user.ipAddress)
+| join kind=leftanti KnownAddresses on UserId, IPAddress
+| project TimeGenerated, User, IPAddress, ResultDescription
+| order by TimeGenerated desc`,
+  watchFor: 'New starters always show up, so check them against your joiners list. For anyone else, ask the user whether they added it.',
+  needs: 'Microsoft Entra audit logs and sign-in logs.',
+  sources: [
+    { title: 'AuditLogs table', url: `${tables}/auditlogs` },
+    signInLogs,
+    { title: 'Security info audit events', url: 'https://learn.microsoft.com/en-us/entra/identity/authentication/howto-registration-mfa-sspr-combined-troubleshoot' },
+  ],
+};
+
+export const ownDevice: Detection = {
+  finds: 'Devices registered or joined without MFA in the last 30 days.',
+  query: `SigninLogs
+| where TimeGenerated > ago(30d)
+| where ResultType == "0"
+| where ResourceDisplayName == "Device Registration Service"
+| where AuthenticationRequirement == "singleFactorAuthentication"
+| project TimeGenerated, UserPrincipalName, IPAddress, Location, AppDisplayName
+| order by TimeGenerated desc`,
+  watchFor: 'New laptops and phones appear here if you don’t ask for MFA yet. Check that each user recognises the device.',
+  needs: needsSignIns,
+  sources: [
+    signInLogs,
+    { title: 'Security operations for devices', url: 'https://learn.microsoft.com/en-us/entra/architecture/security-operations-devices' },
+  ],
+};
+
+export const stolenAppSecret: Detection = {
+  finds: 'Apps signing in from an IP address they haven’t used in the previous two weeks.',
+  query: `let KnownAddresses = AADServicePrincipalSignInLogs
+| where TimeGenerated between (ago(15d) .. ago(1d))
+| where ResultType == "0"
+| distinct ServicePrincipalId, IPAddress;
+AADServicePrincipalSignInLogs
+| where TimeGenerated > ago(1d)
+| where ResultType == "0"
+| join kind=leftanti KnownAddresses on ServicePrincipalId, IPAddress
+| summarize SignIns = count(), Resources = make_set(ResourceDisplayName, 20)
+    by ServicePrincipalName, ServicePrincipalId, IPAddress, Location, ServicePrincipalCredentialKeyId
+| order by SignIns desc`,
+  watchFor: 'Cloud services change address often, so start with the apps that have the most access. If one is real, remove the secret as well as blocking the app.',
+  needs: 'Microsoft Entra service principal sign-in logs, which you have to turn on separately.',
+  sources: [
+    { title: 'AADServicePrincipalSignInLogs table', url: `${tables}/aadserviceprincipalsigninlogs` },
+    { title: 'Conditional Access for workload identities', url: 'https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity' },
+  ],
+};

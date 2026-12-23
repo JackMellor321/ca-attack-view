@@ -24,8 +24,10 @@ describe('describeWho', () => {
   });
 
   it('does not call a service principal policy a user policy', () => {
-    const policy = makePolicy({ users: { includeUsers: ['None'] }, conditions: { clientApplications: {} } });
-    expect(describeWho(policy)).toBe('Service principals');
+    const policy = makePolicy({ users: { includeUsers: ['None'] }, conditions: {
+      clientApplications: { includeServicePrincipals: ['ServicePrincipalsInMyTenant'], excludeServicePrincipals: ['x'], servicePrincipalFilter: null },
+    } });
+    expect(describeWho(policy)).toBe('All your service principals, except 1 service principal');
   });
 });
 

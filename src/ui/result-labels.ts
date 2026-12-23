@@ -23,6 +23,7 @@ export const exclusionLabels: Record<Exclusion['kind'], string> = {
   role: 'Role',
   guest: 'Guests:',
   application: 'App',
+  'service-principal': 'Service principal',
 };
 
 export function resultName(result: AttackResult): string {

@@ -36,6 +36,13 @@ export interface PolicyUsers {
   excludeGuestsOrExternalUsers: GuestsOrExternalUsers | null;
 }
 
+export interface PolicyServicePrincipals {
+  /** Service principal IDs, or `ServicePrincipalsInMyTenant`. */
+  includeServicePrincipals: string[];
+  excludeServicePrincipals: string[];
+  servicePrincipalFilter: PolicyFilter | null;
+}
+
 export interface PolicyApplications {
   /** App IDs, or `All`, `Office365` or `MicrosoftAdminPortals`. */
   includeApplications: string[];
@@ -54,8 +61,8 @@ export interface PolicyConditions {
   users: PolicyUsers | null;
   applications: PolicyApplications;
   clientAppTypes: ClientAppType[];
-  /** Service principals. Set when the policy targets workload identities, not people. */
-  clientApplications: unknown;
+  /** Set when the policy targets apps signing in as themselves, not people. */
+  clientApplications: PolicyServicePrincipals | null;
   platforms: { includePlatforms: string[]; excludePlatforms: string[] } | null;
   locations: { includeLocations: string[]; excludeLocations: string[] } | null;
   devices: { deviceFilter: PolicyFilter | null } | null;

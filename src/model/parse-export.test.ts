@@ -134,9 +134,16 @@ describe('parseExport: warnings', () => {
     expect(loaded.warnings.join()).toContain('more policies');
   });
 
-  it('warns that service principal policies are not assessed', () => {
+  it('reads service principals, and warns when their exclusions are missing', () => {
     const workload = policy();
+    workload.conditions.clientApplications = { includeServicePrincipals: ['x'], excludeServicePrincipals: ['y'] };
+    const loaded = expectLoaded([workload]);
+    expect(loaded.warnings).toEqual([]);
+    expect(loaded.policies[0]?.conditions.clientApplications).toEqual({
+      includeServicePrincipals: ['x'], excludeServicePrincipals: ['y'], servicePrincipalFilter: null,
+    });
+
     workload.conditions.clientApplications = { includeServicePrincipals: ['x'] };
-    expect(expectLoaded([workload]).warnings.join()).toContain('service principals');
+    expect(expectLoaded([workload]).warnings.join()).toContain('excludeServicePrincipals');
   });
 });
