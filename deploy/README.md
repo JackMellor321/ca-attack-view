@@ -19,7 +19,7 @@ This guide uses `attack-view.mellorsec.co.uk`. The app needs an address of its o
 2. On the Pi, unpack it into a folder named after the version, then point `current` at it:
 
    ```
-   VERSION=0.3.1
+   VERSION=0.4.0
    sudo mkdir -p /var/www/ca-attack-view/$VERSION
    sudo tar -xzf /tmp/ca-attack-view.tar.gz --no-same-owner -C /var/www/ca-attack-view/$VERSION
    sudo ln -sfn /var/www/ca-attack-view/$VERSION /var/www/ca-attack-view/current
