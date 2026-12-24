@@ -104,6 +104,23 @@ describe('an uploaded export', () => {
     }
   });
 
+  it('shows each policy against each attack, on the page and in print', () => {
+    const html = resultsPage(sme.data);
+    const end = html.indexOf('</article>');
+    for (const part of [html.slice(0, end), html.slice(end)]) {
+      expect(part).toContain('Which policies do the work');
+      expect(part).toContain('Of the policies that are on, “CA002 Require MFA for all users” helps with the most attacks: 3.');
+      expect(part).toContain('Would stop it if on, apart from exclusions');
+      expect(part).toContain('the policy isn’t on, so it’s not protecting anyone');
+    }
+    expect(resultsPage({ value: [] })).not.toContain('Which policies do the work');
+  });
+
+  it('names a policy that’s on but helps with nothing', () => {
+    const weak = samples.find(({ id }) => id === 'weak')!;
+    expect(resultsPage(weak.data)).toContain('“Sign in again every 90 days” is on but doesn’t help with any of them.');
+  });
+
   it('says when no policy in the export would help', () => {
     const html = resultsPage({ value: [] });
     expect(html).toContain('There’s no policy here to turn on.');
@@ -146,6 +163,30 @@ describe('an opened attack', () => {
     expect(html).toContain(result.fix);
     expect(html).toContain(result.cannotVerify[0]);
     expect(html).toContain('AuthenticationProtocol');
+  });
+
+  it('draws every step, and where the policies come in', () => {
+    const html = render(AttackDetail, { props: { attack, result } }).body;
+    const { before, check, after } = attack.steps;
+    for (const { who, what } of [...before, after]) {
+      expect(html).toContain(who);
+      expect(html).toContain(what);
+    }
+    expect(html).toContain(check);
+  });
+
+  it('splits the details into tabs, and opens on the overview', () => {
+    const html = render(AttackDetail, { props: { attack, result } }).body;
+    expect(html.match(/role="tab"/g)).toHaveLength(3);
+    expect(html).toMatch(/aria-selected="true"[^>]*>Overview/);
+    expect(html.match(/role="tabpanel"[^>]*hidden/g)).toHaveLength(2);
+  });
+
+  it('points to what’s missing when there’s no answer', () => {
+    const replay = attacks.find(({ id }) => id === 'token-replay')!;
+    const html = render(AttackDetail, { props: { attack: replay, result: replay.rule(outcome.policies) } }).body;
+    expect(html).toContain('See what’s missing');
+    expect(render(AttackDetail, { props: { attack, result } }).body).not.toContain('See what’s missing');
   });
 
   it('shows hostile text in a result as plain text', () => {

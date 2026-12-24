@@ -2,6 +2,7 @@
   import { version } from '../../package.json';
   import { countResults, headline, resultKinds, type Assessment } from '../attacks/assess';
   import type { NewPolicyPlan } from '../attacks/new-policies';
+  import type { PolicyGrid } from '../attacks/policy-grid';
   import { suggestionSources, type Suggestion } from '../attacks/next-change';
   import type { TrialChange } from '../attacks/trial';
   import { describeApps, describeDemand, describeWho, stateLabels } from '../model/describe-policy';
@@ -14,6 +15,8 @@
     describeExclusions, describePlan, describeSuggestion, groupPolicies, listExclusions, listSettings, listSources, namePolicies, rolloutAdvice,
   } from './report-content';
   import { effectLabels, resultLabels, resultName } from './result-labels';
+  import { describeWork, gridIntro, keyMarks, markLabels } from './grid-content';
+  import GridMark from './GridMark.svelte';
   import ExclusionName from './ExclusionName.svelte';
   import ResultBadge from './ResultBadge.svelte';
   import './paper.css';
@@ -31,8 +34,9 @@
     changes: TrialChange[];
     suggestion: Suggestion | null;
     plan: NewPolicyPlan | null;
+    grid: PolicyGrid;
   }
-  let { name, policies, rows, warnings, sample, changes, suggestion, plan }: Props = $props();
+  let { name, policies, rows, warnings, sample, changes, suggestion, plan, grid }: Props = $props();
 
   const today = new Date().toLocaleDateString('en-GB', { dateStyle: 'long' });
   const counts = $derived(countResults(rows));
@@ -192,6 +196,33 @@
   {/if}
 
   <section class="new-page">
+    {#if grid.rows.length && grid.attacks.length}
+      <section class="whole">
+        <h2>Which policies do the work</h2>
+        <p class="lead">{describeWork(grid)} {gridIntro}</p>
+        <table class="grid">
+          <thead>
+            <tr><th scope="col">Policy</th>{#each grid.attacks as { attack }}<th scope="col"><span>{attack.shortName}</span></th>{/each}</tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Every policy that’s on</th>{#each grid.attacks as { result }}<td class={result.result}><ResultBadge kind={result.result} label="" /><span class="visually-hidden">{resultLabels[result.result].name}</span></td>{/each}</tr>
+            {#each grid.rows as { policy, marks }, index}
+              {let on = $derived(policy.state === 'enabled')}
+              <tr>
+                <th scope="row">P{index + 1} {policy.displayName}{#if !on}<em>{stateLabels[policy.state]}</em>{/if}</th>
+                {#each marks as mark}<td><GridMark {mark} {on} /><span class="visually-hidden">{markLabels[mark][on ? 'on' : 'off']}</span></td>{/each}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        <ul class="key">
+          {#each resultKinds as kind}<li><ResultBadge {kind} label={resultLabels[kind].name} /></li>{/each}
+          {#each keyMarks as mark}<li><GridMark {mark} on />{markLabels[mark].on}</li>{/each}
+          <li><GridMark mark="stops" on={false} />Outline: the policy isn’t on, so it’s not protecting anyone</li>
+        </ul>
+      </section>
+    {/if}
+
     <section class="whole">
       <h2>Policies in this export</h2>
       {#if policies.length}

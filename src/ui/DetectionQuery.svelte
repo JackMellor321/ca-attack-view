@@ -6,7 +6,7 @@
 </script>
 
 <section>
-  <h3>Look for it in your logs</h3>
+  <h3>What to look for</h3>
   <p>{detection.finds} Run this in Microsoft Sentinel or Log Analytics.</p>
   <div class="query">
     <!-- Focusable so the keyboard can scroll long lines. -->
@@ -27,7 +27,7 @@
 </section>
 
 <style>
-  section { grid-column: 1 / -1; min-width: 0; }
+  section { min-width: 0; }
   h3 { margin-bottom: 0.3rem; }
   .query { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0.85rem 0 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-small); }
   pre { margin: 0; padding: 1rem 1.1rem; overflow-x: auto; font-family: var(--mono); font-size: 0.875rem; line-height: 1.6; border-radius: var(--radius-small); }

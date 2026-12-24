@@ -17,12 +17,21 @@
   }
   let { row, result, previous, trialFor }: Props = $props();
   let open = $state(false);
+  let button: HTMLButtonElement;
+
+  /** Opens the attack and moves to it, for links from elsewhere in the report. */
+  export function reveal() {
+    open = true;
+    button.focus({ preventScroll: true });
+    button.scrollIntoView();
+  }
+
   const detailId = $derived(`detail-${row.attack.id}`);
   const Icon = $derived(attackIcon(row.attack.id));
 </script>
 
 <li>
-  <button type="button" class="row" aria-expanded={open} aria-controls={detailId} onclick={() => (open = !open)}>
+  <button type="button" class="row" bind:this={button} aria-expanded={open} aria-controls={detailId} onclick={() => (open = !open)}>
     <span class="icon"><Icon size={20} aria-hidden="true" /></span>
     <span class="text">
       <span class="name">{row.attack.name}</span>

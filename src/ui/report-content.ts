@@ -111,7 +111,7 @@ export function listSettings(suggestion: NewPolicy): [term: string, values: stri
   ];
 }
 
-function quote(names: string[]): string {
+export function quote(names: string[]): string {
   const shown = names.slice(0, 3).map((name) => `“${name}”`);
   return join(names.length > 3 ? [...shown, `${names.length - 3} more`] : shown);
 }

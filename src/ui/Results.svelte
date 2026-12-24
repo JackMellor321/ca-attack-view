@@ -11,6 +11,7 @@
   import { assess, countResults, headline, type ResultKind } from '../attacks/assess';
   import { attacks } from '../attacks/catalogue';
   import { planNewPolicies } from '../attacks/new-policies';
+  import { buildGrid } from '../attacks/policy-grid';
   import { suggestChange } from '../attacks/next-change';
   import { changedResults, listChanges, withTrial, type Trial } from '../attacks/trial';
   import { stateLabels } from '../model/describe-policy';
@@ -21,6 +22,7 @@
   import { exportLimits } from './limits';
   import NewPolicies from './NewPolicies.svelte';
   import NextChange from './NextChange.svelte';
+  import PolicyGrid from './PolicyGrid.svelte';
   import PolicyTable from './PolicyTable.svelte';
   import Report from './Report.svelte';
   import { resultLabels } from './result-labels';
@@ -60,6 +62,7 @@
     const after = new Map(assess(attacks, tried).map((row) => [row.attack.id, row]));
     return real.map((row) => after.get(row.attack.id) ?? row);
   });
+  const grid = $derived(buildGrid(rows, tried));
   const previous = $derived(changedResults(real, rows));
   /** Both are based on the real policies, so they're hidden during a trial, when they wouldn't match the results shown. */
   const suggested = $derived(suggestChange(attacks, policies));
@@ -73,6 +76,14 @@
     await tick();
     // The button that was pressed can disappear along with the evidence around it.
     if (document.activeElement === document.body) trialBar?.focus();
+  }
+
+  const attackRows: Record<string, AttackRow | null> = {};
+
+  async function openAttack(id: string) {
+    filter = 'all';
+    await tick();
+    attackRows[id]?.reveal();
   }
 
   function undoTrial() {
@@ -104,7 +115,7 @@
   const enabled = $derived(inState('enabled'));
 </script>
 
-<div class="print-only"><Report {name} policies={tried} {rows} {warnings} {sample} {changes} {suggestion} {plan} /></div>
+<div class="print-only"><Report {name} policies={tried} {rows} {warnings} {sample} {changes} {suggestion} {plan} {grid} /></div>
 
 <div class="wrap page screen-only">
   <div class="actions">
@@ -176,9 +187,16 @@
       <div class="panel board">
         <div class="columns" aria-hidden="true"><span>Attack</span><span>Your policies</span><span>Result</span></div>
         <ul>
-          {#each shown as { row, result } (row.attack.id)}<AttackRow {row} {result} previous={previous.get(row.attack.id)} {trialFor} />{/each}
+          {#each shown as { row, result } (row.attack.id)}<AttackRow bind:this={attackRows[row.attack.id]} {row} {result} previous={previous.get(row.attack.id)} {trialFor} />{/each}
         </ul>
       </div>
+    </section>
+  {/if}
+
+  {#if policies.length && answered.length}
+    <section id="grid" aria-labelledby="grid-title">
+      <div class="heading"><h2 id="grid-title">Which policies do the work</h2></div>
+      <PolicyGrid {grid} onopen={openAttack} />
     </section>
   {/if}
 
