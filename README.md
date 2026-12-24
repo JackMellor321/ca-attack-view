@@ -12,6 +12,8 @@ You can also switch any policy on, off or to report-only in the report and see w
 
 You can also compare an older export with a newer one. The page shows which attack results changed, and works out which policy changes caused each one by running the same rules on different mixes of the two. It also points out results that stayed the same while their exclusions changed. Both exports stay in the browser, and a comparison isn't counted.
 
+Each sample has its own link: `?sample=weak`, `?sample=typical`, `?sample=strong` and `?sample=comparison`. A report on a real export never changes the address, and a reload forgets it.
+
 `build-plan.md` has the research and decisions. `deploy/README.md` explains how to put it online.
 
 ## What the results mean
@@ -23,7 +25,7 @@ You can also compare an older export with a newer one. The page shows which atta
 | Partial | Stopped for some, but there's an exclusion or a gap |
 | Blocked | Stopped for everyone the attack targets, with no exclusions left open |
 
-These describe Conditional Access only. "Gets through" doesn't mean the attack would succeed, and "Blocked" doesn't mean the tenant is safe.
+These describe Conditional Access policies only. Rules in a [policy plan](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) are enforced too, but they aren't in the export. "Gets through" doesn't mean the attack would succeed, and "Blocked" doesn't mean the tenant is safe.
 
 ## How the rules are checked
 

@@ -38,3 +38,18 @@ export const sampleComparison = {
   older: { name: 'Typical sample tenant in March', data: sme },
   newer: { name: 'Typical sample tenant in June', data: smeLater },
 };
+
+/** What a sample is called in the page's address, so a link can open it. */
+export type SampleLink = Sample['id'] | 'comparison';
+
+const links: [SampleLink, string][] = [['weak', 'weak'], ['sme', 'typical'], ['strong', 'strong'], ['comparison', 'comparison']];
+
+export function sampleAddress(link: SampleLink): string {
+  return `?sample=${links.find(([id]) => id === link)![1]}`;
+}
+
+/** Null for any address that doesn't name a sample. */
+export function sampleFromAddress(search: string): SampleLink | null {
+  const wanted = new URLSearchParams(search).get('sample');
+  return links.find(([, name]) => name === wanted)?.[0] ?? null;
+}

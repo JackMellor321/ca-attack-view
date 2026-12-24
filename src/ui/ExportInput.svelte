@@ -12,7 +12,19 @@
   let { error, countReports = $bindable(), ontext, onfile }: Props = $props();
 
   const request = 'https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies';
+  const signIn = 'Connect-MgGraph -Scopes Policy.Read.All';
+  /** Saves Graph's own response. ConvertTo-Json would rename settings or cut them short. */
+  const save = `Invoke-MgGraphRequest -Method GET -Uri ${request} -OutputFilePath policies.json`;
+
+  let tool = $state<'explorer' | 'powershell'>('explorer');
 </script>
+
+{#snippet code(text: string, label: string)}
+  <span class="request">
+    <span class="code">{#each text.split(/(?<=\/)/) as part}{part}<wbr />{/each}</span>
+    <CopyButton {text} {label} />
+  </span>
+{/snippet}
 
 <div class="panel input">
   <div class="load">
@@ -26,19 +38,25 @@
 
   <div class="steps">
     <h3>How to get your export</h3>
-    <ol>
-      <li>Open <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" target="_blank" rel="noopener noreferrer">Graph Explorer</a> and sign in to your tenant.</li>
-      <li>
-        Run this GET request:
-        <span class="request">
-          <span class="code">{#each request.split(/(?<=\/)/) as part}{part}<wbr />{/each}</span>
-          <CopyButton text={request} label="Copy the request" />
-        </span>
-      </li>
-      <li>Copy the whole response and paste it here, or save it as a JSON file.</li>
-    </ol>
+    <div class="tools" role="group" aria-label="Tool to export with">
+      <button type="button" aria-pressed={tool === 'explorer'} onclick={() => (tool = 'explorer')}>Graph Explorer</button>
+      <button type="button" aria-pressed={tool === 'powershell'} onclick={() => (tool = 'powershell')}>PowerShell</button>
+    </div>
+    {#if tool === 'explorer'}
+      <ol>
+        <li>Open <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" target="_blank" rel="noopener noreferrer">Graph Explorer</a> and sign in to your tenant.</li>
+        <li>Run this GET request: {@render code(request, 'Copy the request')}</li>
+        <li>Copy the whole response and paste it here, or save it as a JSON file.</li>
+      </ol>
+    {:else}
+      <ol>
+        <li>With the <a href="https://learn.microsoft.com/en-us/powershell/microsoftgraph/installation" target="_blank" rel="noopener noreferrer">Microsoft Graph module</a> installed, sign in: {@render code(signIn, 'Copy the sign-in command')}</li>
+        <li>Save every policy to a file: {@render code(save, 'Copy the export command')}</li>
+        <li>Upload <strong>policies.json</strong> here.</li>
+      </ol>
+    {/if}
     <p class="muted">
-      Microsoft lists <a href="https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-policies?view=graph-rest-1.0" target="_blank" rel="noopener noreferrer">the permissions this request needs</a>.
+      It needs the Policy.Read.All permission and a role such as Security Reader. Microsoft lists <a href="https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-policies?view=graph-rest-1.0" target="_blank" rel="noopener noreferrer">the other roles that work</a>.
     </p>
   </div>
 </div>
@@ -52,6 +70,10 @@
 
   .count { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; color: var(--muted); }
   .count input { flex: none; width: 1rem; height: 1rem; margin: 0.25rem 0 0; accent-color: var(--action); }
+
+  .tools { display: inline-flex; gap: 0.25rem; margin-top: 0.75rem; padding: 0.25rem; background: var(--surface); border-radius: 10px; }
+  .tools button { min-height: 2.25rem; padding: 0 0.85rem; border: 0; border-radius: 7px; background: none; color: var(--muted); font-weight: 600; }
+  .tools button[aria-pressed='true'] { background: var(--action-tint); color: var(--text); }
 
   ol { display: grid; gap: 0.85rem; margin: 0.75rem 0 1.25rem; padding-left: 1.25rem; }
   li::marker { font-weight: 700; color: var(--action); }

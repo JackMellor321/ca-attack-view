@@ -1,5 +1,6 @@
 import { isChanged, looksReversed, looksUnrelated, type AttackComparison, type Comparison, type Direction, type PolicyPair } from '../attacks/compare';
 import type { Policy } from '../model/policy';
+import { policyPlans } from './limits';
 import type { Exclusion } from '../model/result';
 
 /** The wording of a comparison, kept apart from the page so it can be tested. */
@@ -86,6 +87,7 @@ export function isNewlyLeftOut({ exclusions }: AttackComparison, value: string):
 
 export const compareLimits: [title: string, text: string][] = [
   ['Changes to groups and locations', 'Someone can join an excluded group, or a named location can grow, without either export changing.'],
+  [policyPlans.title, 'Rules in a policy plan, a preview feature, are enforced too. Microsoft Graph lists them separately, so neither export includes them.'],
   ['Security defaults', 'They aren’t in either export, so turning them on or off doesn’t show here.'],
   ['Per-user MFA', 'This older setting isn’t in either export and may add protection.'],
 ];

@@ -2,9 +2,11 @@
   import Moon from '@lucide/svelte/icons/moon';
   import Sun from '@lucide/svelte/icons/sun';
   import { version } from '../package.json';
+  import { flushSync, onMount } from 'svelte';
   import { countReport } from './count-report';
   import { parseExport, type ParseOutcome } from './model/parse-export';
-  import { sampleComparison, samples, type Sample } from './samples/samples';
+  import { readText } from './model/read-text';
+  import { sampleAddress, sampleComparison, sampleFromAddress, samples, type Sample, type SampleLink } from './samples/samples';
   import Compare from './ui/Compare.svelte';
   import CompareInput from './ui/CompareInput.svelte';
   import Results from './ui/Results.svelte';
@@ -32,23 +34,83 @@
   let error = $state<string | null>(null);
   let countReports = $state(true);
 
+  /** What one entry in the browser's history shows. Exports stay in this tab's memory, so a reload forgets them. */
+  type View = { loaded: Loaded | null; comparing: Comparing | null };
+  const views = new Map<string, View>();
+  let currentView = '';
+
+  function addressOf({ loaded, comparing }: View): string {
+    const link: SampleLink | null = comparing?.shown && comparing.fictional ? 'comparison' : comparing ? null : loaded?.sample?.id ?? null;
+    return link ? sampleAddress(link) : location.pathname;
+  }
+
+  /** Moves to another page, so that Back returns to this one. */
+  function go(view: View) {
+    ({ loaded, comparing } = view);
+    remember(view);
+    history.pushState({ view: currentView }, '', addressOf(view));
+    window.scrollTo(0, 0);
+  }
+
+  function remember(view: View) {
+    // Entries from before a reload are still in the history, so a plain count could match the wrong one.
+    currentView = `${performance.timeOrigin}-${views.size}`;
+    views.set(currentView, view);
+  }
+
+  /** Changes the comparison without leaving the page. */
+  function change(next: Comparing) {
+    comparing = next;
+    views.set(currentView, { loaded, comparing });
+  }
+
+  function viewFromAddress(): View {
+    const link = sampleFromAddress(location.search);
+    if (link === 'comparison') return { loaded: null, comparing: fictionalComparison() };
+    return { loaded: link && openSample(link), comparing: null };
+  }
+
+  onMount(() => {
+    const view = viewFromAddress();
+    ({ loaded, comparing } = view);
+    remember(view);
+    history.replaceState({ view: currentView }, '');
+  });
+
+  function onpopstate({ state }: PopStateEvent) {
+    if (typeof state?.view !== 'string') {
+      // A link to a heading on this page, which the browser has already followed.
+      history.replaceState({ view: currentView }, '');
+      return;
+    }
+    if (state.view === currentView) return;
+    const known = views.get(state.view);
+    const view = known ?? viewFromAddress();
+    currentView = state.view;
+    views.set(currentView, view);
+    // The browser restores the scroll position next, so the page has to be its full height by then.
+    flushSync(() => ({ loaded, comparing } = view));
+  }
+
   $effect(() => {
     document.documentElement.dataset.theme = theme.current;
   });
 
-  function load(text: string, name: string, sample: Sample | null = null) {
+  function load(text: string, name: string) {
     const outcome = parseExport(text);
     error = outcome.ok ? null : outcome.error;
     if (!outcome.ok) return;
-    loaded = { ...outcome, name, sample };
-    if (!sample && countReports) countReport();
-    window.scrollTo(0, 0);
+    go({ loaded: { ...outcome, name, sample: null }, comparing: null });
+    if (countReports) countReport();
   }
 
-  function loadSample(id: Sample['id']) {
+  function openSample(id: Sample['id']): Loaded | null {
     const sample = samples.find((candidate) => candidate.id === id);
-    if (sample) load(JSON.stringify(sample.data), `${sample.name} sample tenant`, sample);
+    const outcome = sample && parseExport(JSON.stringify(sample.data));
+    return outcome?.ok ? { ...outcome, name: `${sample!.name} sample tenant`, sample: sample! } : null;
   }
+
+  const loadSample = (id: Sample['id']) => go({ loaded: openSample(id), comparing: null });
 
   async function readFile(file: File, use: (text: string) => void, refuse: (error: string) => void) {
     if (file.size > MAX_FILE_BYTES) {
@@ -57,7 +119,7 @@
     }
     let text: string;
     try {
-      text = await file.text();
+      text = readText(await file.arrayBuffer());
     } catch {
       refuse('The browser couldn’t read this file. Try choosing it again, or paste the JSON.');
       return;
@@ -68,14 +130,13 @@
   const loadFile = (file: File) => readFile(file, (text) => load(text, file.name), (problem) => (error = problem));
 
   function startComparing() {
-    comparing = { older: null, newer: loaded, errors: { older: null, newer: null }, shown: false, fictional: false };
-    window.scrollTo(0, 0);
+    go({ loaded, comparing: { older: null, newer: loaded, errors: { older: null, newer: null }, shown: false, fictional: false } });
   }
 
   function setSide(side: Side, value: Export | null, problem: string | null = null) {
     // A file can finish loading after the visitor has left the page.
     if (!comparing) return;
-    comparing = { ...comparing, [side]: value, errors: { ...comparing.errors, [side]: problem } };
+    change({ ...comparing, [side]: value, errors: { ...comparing.errors, [side]: problem } });
   }
 
   function loadSide(side: Side, text: string, name: string) {
@@ -89,32 +150,32 @@
 
   function showComparison(shown: boolean) {
     if (!comparing) return;
-    comparing = { ...comparing, shown };
-    window.scrollTo(0, 0);
+    go({ loaded, comparing: { ...comparing, shown } });
   }
 
   function swapSides() {
     if (!comparing) return;
     const { older, newer, errors } = comparing;
-    comparing = { ...comparing, older: newer, newer: older, errors: { older: errors.newer, newer: errors.older } };
+    change({ ...comparing, older: newer, newer: older, errors: { older: errors.newer, newer: errors.older } });
   }
 
-  function compareSamples() {
-    startComparing();
-    for (const side of ['older', 'newer'] as const) loadSide(side, JSON.stringify(sampleComparison[side].data), sampleComparison[side].name);
-    if (comparing) comparing = { ...comparing, shown: true, fictional: true };
+  function fictionalComparison(): Comparing {
+    const read = ({ name, data }: { name: string; data: unknown }): Export | null => {
+      const outcome = parseExport(JSON.stringify(data));
+      return outcome.ok ? { ...outcome, name } : null;
+    };
+    return {
+      older: read(sampleComparison.older), newer: read(sampleComparison.newer),
+      errors: { older: null, newer: null }, shown: true, fictional: true,
+    };
   }
 
-  function stopComparing() {
-    comparing = null;
-    window.scrollTo(0, 0);
-  }
-
-  function close() {
-    loaded = null;
-    window.scrollTo(0, 0);
-  }
+  const compareSamples = () => go({ loaded, comparing: fictionalComparison() });
+  const stopComparing = () => go({ loaded, comparing: null });
+  const close = () => go({ loaded: null, comparing: null });
 </script>
+
+<svelte:window {onpopstate} />
 
 <!-- Browsers use the title as the name of a saved PDF. -->
 <svelte:head><title>{comparing?.shown ? 'Conditional Access comparison' : comparing ? 'Compare two Conditional Access exports' : loaded ? 'Conditional Access attack report' : 'Conditional Access policy attack checker | CA Attack View'}</title></svelte:head>

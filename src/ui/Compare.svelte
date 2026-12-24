@@ -213,7 +213,7 @@
   .kind { margin-left: 0.35rem; padding: 0.1rem 0.5rem; border-radius: 6px; background: var(--sunken); color: var(--muted); font-size: 0.875rem; font-weight: 600; }
   .change { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.5rem 2rem; }
 
-  .limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2.5rem; margin-top: 1rem; padding: 0; list-style: none; }
+  .limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2.5rem; margin-top: 1rem; padding: 0; list-style: none; }
 
   @media screen and (max-width: 52rem) {
     .page { padding-block-start: 1rem; }

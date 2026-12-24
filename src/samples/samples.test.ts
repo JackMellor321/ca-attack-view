@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { attacks } from '../attacks/catalogue';
 import { parseExport } from '../model/parse-export';
-import { samples } from './samples';
+import { sampleAddress, sampleFromAddress, samples } from './samples';
 
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -51,5 +51,16 @@ describe.each(samples)('$id sample', (sample) => {
       return [id, result.result === 'partial' ? result.partialReason : result.result];
     }));
     expect(results).toEqual(expected[sample.id]);
+  });
+});
+
+describe('links to a sample', () => {
+  it('open the sample they name', () => {
+    for (const link of [...samples.map(({ id }) => id), 'comparison' as const]) expect(sampleFromAddress(sampleAddress(link))).toBe(link);
+    expect(sampleAddress('sme')).toBe('?sample=typical');
+  });
+
+  it.each(['', '?sample=', '?sample=toString', '?other=weak'])('ignore %j', (search) => {
+    expect(sampleFromAddress(search)).toBeNull();
   });
 });
