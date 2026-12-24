@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.13.0...v0.14.0) (2026-12-24)
+
+
+### Features
+
+* add the ConsentFix attack, add up platform policies and write a plain summary ([#27](https://github.com/JackMellor321/ca-attack-view/issues/27)) ([2d4a54d](https://github.com/JackMellor321/ca-attack-view/commit/2d4a54d05cc80077a70f75f6192bea3546e60395))
+
 ## [0.13.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.12.0...v0.13.0) (2026-12-24)
 
 
