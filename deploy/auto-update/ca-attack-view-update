@@ -46,6 +46,8 @@ if [[ ! -f $site/$version/index.html ]]; then
 
   mkdir "$work/site"
   tar -xzf "$work/$file" --no-same-owner --no-same-permissions -C "$work/site"
+  # nginx follows links, so one in a release could show visitors another file on the Pi.
+  [[ -z $(find "$work/site" ! -type f ! -type d -print -quit) ]] || fail "The download contains something other than files and folders."
   [[ -f $work/site/index.html ]] || fail "The download has no index.html."
   chmod -R u=rwX,go=rX "$work/site"
   rm -rf "${site:?}/$version"
