@@ -155,12 +155,16 @@ describe('an opened attack', () => {
 
 describe('the start page', () => {
   const page = (error: string | null) =>
-    render(Start, { props: { error, onsample: ignore, ontext: ignore, onfile: ignore } }).body;
+    render(Start, { props: { error, countReports: true, onsample: ignore, ontext: ignore, onfile: ignore } }).body;
 
   it('offers every sample and says the upload stays in the browser', () => {
     const html = page(null);
     for (const { name } of samples) expect(html).toContain(`Open the ${name.toLowerCase()} tenant`);
     expect(html).toContain('never sent anywhere');
+  });
+
+  it('says what counting a report sends, and lets the visitor turn it off', () => {
+    expect(page(null)).toMatch(/<input type="checkbox" checked[^>]*>\s*<span>Count this report\. [^<]*nothing from your export/);
   });
 
   it('announces an error', () => {

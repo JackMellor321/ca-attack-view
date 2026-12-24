@@ -2,7 +2,7 @@
   import Building2 from '@lucide/svelte/icons/building-2';
 </script>
 
-<!-- A plain link, so the report still sends nothing. The page it opens is deploy/company-names. -->
+<!-- A plain link, so opening it sends nothing from the report. The page it opens is deploy/company-names. -->
 <aside class="panel">
   <div>
     <h2>Does your company use this?</h2>

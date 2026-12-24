@@ -1,0 +1,21 @@
+name = "ca-attack-view-report-counter"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+# If you use another address, change both names. Cloudflare picks the most specific route,
+# so these requests never reach the Pi or the visit counter.
+[[routes]]
+pattern = "attack-view.mellorsec.co.uk/report-opened*"
+zone_name = "mellorsec.co.uk"
+
+# The first deploy creates this database. It holds one number.
+[[d1_databases]]
+binding = "DB"
+database_name = "ca-attack-view-reports"
+jurisdiction = "eu"
+
+# Cloudflare's logs would include details of each request.
+[observability]
+enabled = false

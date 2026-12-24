@@ -5,7 +5,8 @@ Researched 23 December 2026 against live Microsoft Learn pages and MITRE ATT&CK 
 **Changes since this plan was written**
 - Jack chose for Claude to write all eight rules, so the owners in section 4 no longer apply.
 - All eight original attacks are built, including "Unmanaged device access". Attacks 9 to 11 were added later at Jack's request: an attacker adding their own MFA method, an attacker adding their own device, and a stolen app secret.
-- Jack asked for visits to be counted. Cloudflare counts them in front of the site, so the page still sends nothing.
+- Jack asked for visits to be counted. Cloudflare counts them in front of the site, so the page sends nothing for that.
+- Jack also asked for opened reports to be counted. The page asks its own site for one blank image at a fixed address, with nothing from the export, and the visitor can turn that off. This is the one exception to the no analytics rule.
 
 **Summary**
 - Stack: Svelte 5, Vite, TypeScript and Vitest.
@@ -94,7 +95,7 @@ Sources: [policy](https://learn.microsoft.com/en-us/graph/api/resources/conditio
 | Input shapes: Graph wraps policies in `value` and may split long lists with `@odata.nextLink`. PowerShell exports usually use different capitalisation | Accept the Graph shape, warn if there is a next page, and explain any rejection |
 | Policies for service principals and agents | List them as "not assessed" |
 | Rules go stale. Three relevant behaviours changed in 2026: [app exclusions](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-enforcement-resource-exclusions), [approved client apps](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant#require-approved-client-app) and [device code in security defaults](https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults) | Give every rule a "last checked" date and show it |
-| Proof that data stays in the browser | An nginx content security policy with `connect-src 'none'`, which visitors can inspect |
+| Proof that data stays in the browser | An nginx content security policy with `connect-src 'none'`, which visitors can inspect. It stops background uploads to anywhere. It doesn't stop the page asking its own site for a file, which is how reports are counted |
 | A sharper security defaults note. They [can't run alongside enabled policies](https://learn.microsoft.com/en-us/microsoft-365/enterprise/microsoft-365-secure-sign-in?view=o365-worldwide#mfa) | If any policy is enabled, say defaults are off. If none are, warn that defaults may be protecting the tenant |
 
 "Gets through" should therefore mean "no Conditional Access policy stops it", not "the attack will succeed".
