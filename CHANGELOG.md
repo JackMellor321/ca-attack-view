@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.9.0...v0.10.0) (2026-12-24)
+
+
+### Features
+
+* compare an older and a newer export by attack ([#19](https://github.com/JackMellor321/ca-attack-view/issues/19)) ([6fb5958](https://github.com/JackMellor321/ca-attack-view/commit/6fb59583892b44605ccebcfc0c2b48a1215e436d))
+
 ## [0.9.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.8.0...v0.9.0) (2026-12-24)
 
 
