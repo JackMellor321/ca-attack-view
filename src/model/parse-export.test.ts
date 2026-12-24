@@ -69,7 +69,28 @@ describe('parseExport: rejected input', () => {
 
   it('recognises PowerShell property names', () => {
     const text = JSON.stringify([{ DisplayName: 'CA001', State: 'enabled', Conditions: {} }]);
-    expect(expectError(text)).toContain('PowerShell');
+    expect(expectError(text)).toContain('PowerShell steps');
+  });
+
+  it('explains a policy on its own', () => {
+    expect(expectError(JSON.stringify(policy()))).toContain('one policy on its own');
+  });
+
+  it.each([
+    ['conditions', (p: Record<string, any>) => (p.conditions = 'System.Collections.Hashtable')],
+    ['users', (p: Record<string, any>) => (p.conditions.users = 'System.Collections.Hashtable')],
+    ['apps', (p: Record<string, any>) => (p.conditions.applications = '@{includeApplications=System.Object[]}')],
+    ['a strength', (p: Record<string, any>) => (p.grantControls.authenticationStrength = 'System.Collections.Hashtable')],
+  ])('explains when PowerShell cut %s short', (_, cut) => {
+    const broken = policy();
+    cut(broken);
+    const error = expectError(JSON.stringify({ value: [policy(), broken] }));
+    expect(error).toContain('Policy 2 is incomplete');
+    expect(error).toContain('PowerShell steps');
+  });
+
+  it('doesn’t mistake a policy’s name for one that was cut short', () => {
+    expect(expectLoaded([{ ...policy(), displayName: 'System.Object[]' }]).policies).toHaveLength(1);
   });
 
   it('names the policy and the setting at fault, and loads nothing', () => {

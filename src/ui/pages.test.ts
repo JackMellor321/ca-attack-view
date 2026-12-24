@@ -52,7 +52,7 @@ describe('an uploaded export', () => {
     const report = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
     for (const { how } of attacks) expect(report).toContain(how);
     for (const { displayName } of (sme.data as { value: Record<string, any>[] }).value) expect(report).toContain(`>${displayName}</th>`);
-    for (const limit of ['Who is covered', 'Security defaults', 'Per-user MFA']) expect(report).toContain(limit);
+    for (const limit of ['Who is covered', 'Policy plans', 'Security defaults', 'Per-user MFA']) expect(report).toContain(limit);
   });
 
   it('offers the company name page as a plain link that carries nothing', () => {
@@ -112,7 +112,7 @@ describe('an uploaded export', () => {
 
   it('always says what an export can’t show', () => {
     const html = resultsPage({ value: [] });
-    for (const limit of ['Who is covered', 'Security defaults', 'Per-user MFA']) expect(html).toContain(limit);
+    for (const limit of ['Who is covered', 'Policy plans', 'Security defaults', 'Per-user MFA']) expect(html).toContain(limit);
   });
 });
 
@@ -222,7 +222,7 @@ describe('a comparison', () => {
     const html = page(older.data, older.data);
     expect(html).toContain('No attack result changed');
     expect(html).toContain('Every policy is the same in both exports');
-    for (const limit of ['Changes to groups and locations', 'Security defaults', 'Per-user MFA']) expect(html).toContain(limit);
+    for (const limit of ['Changes to groups and locations', 'Policy plans', 'Security defaults', 'Per-user MFA']) expect(html).toContain(limit);
   });
 
   it('shows hostile text from either export as plain text', () => {

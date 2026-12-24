@@ -30,6 +30,10 @@ const BUILT_IN_CONTROLS: readonly string[] = [
 /** Entra allows 240 policies in a tenant. Checking thousands would freeze the page. */
 const MAX_POLICIES = 500;
 
+const POWERSHELL_HELP = 'The PowerShell steps under “How to get your export” on the start page save it in the right form.';
+/** What PowerShell writes in place of a setting that’s nested too deeply. */
+const CUT_SHORT = /^(System\.(Collections|Object|Management)\b|Microsoft\.Graph\.PowerShell\.|@\{)/;
+
 /** Stops the whole import. Its message is shown to the person as it stands. */
 class ExportError extends Error {}
 
@@ -63,6 +67,9 @@ function readList(text: string): { entries: unknown[]; warnings: string[] } {
   if (isObject(data) && 'error' in data) {
     throw new ExportError('This is an error from Microsoft Graph, not an export. Check your permissions and run the request again.');
   }
+  if (isObject(data) && ('conditions' in data || 'Conditions' in data)) {
+    throw new ExportError('This is one policy on its own. Policies work together, so the results need every policy in the tenant. Use the full response from GET /identity/conditionalAccess/policies.');
+  }
   if (!isObject(data) || !Array.isArray(data.value)) {
     throw new ExportError('This JSON doesn’t contain a list of policies. Use the full response from GET /identity/conditionalAccess/policies.');
   }
@@ -76,9 +83,18 @@ function readPolicy(entry: unknown, index: number): Policy {
   const where = `Policy ${index + 1}`;
   if (!isObject(entry)) throw new ExportError(`${where} isn’t a policy. Nothing was loaded.`);
   if ('DisplayName' in entry || 'Conditions' in entry) {
-    throw new ExportError('This looks like a PowerShell export, which names its settings differently. Export the JSON from Microsoft Graph instead.');
+    throw new ExportError(`This looks like a PowerShell export, which names its settings differently. ${POWERSHELL_HELP}`);
+  }
+  if (isCutShort(entry)) {
+    throw new ExportError(`${where} is incomplete, because PowerShell’s ConvertTo-Json leaves out deeply nested settings unless it’s told not to. ${POWERSHELL_HELP}`);
   }
   return new PolicyReader(where).read(entry);
+}
+
+function isCutShort({ conditions, grantControls }: Json): boolean {
+  return [conditions, grantControls]
+    .flatMap((part) => (isObject(part) ? Object.values(part) : [part]))
+    .some((value) => typeof value === 'string' && CUT_SHORT.test(value));
 }
 
 function policyWarnings(policy: Policy): string[] {

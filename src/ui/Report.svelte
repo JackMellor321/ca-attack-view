@@ -9,6 +9,7 @@
   import type { AttackResult } from '../model/result';
   import { securityDefaults } from '../rules/attack-rule';
   import type { Sample } from '../samples/samples';
+  import { exportLimits, policyPlans } from './limits';
   import {
     describeExclusions, describePlan, describeSuggestion, groupPolicies, listExclusions, listSettings, listSources, namePolicies, rolloutAdvice,
   } from './report-content';
@@ -42,6 +43,7 @@
   const sources = $derived(listSources(rows, [
     ...(suggestion ? suggestionSources : []),
     ...(plan?.add.map(({ suggestion: { source } }) => source) ?? []),
+    policyPlans.source,
   ]));
   const inState = (state: Policy['state']) => policies.filter((policy) => policy.state === state).length;
   /** The first page already covers security defaults, so each attack needn't repeat it. */
@@ -220,16 +222,7 @@
     <section class="whole">
       <h2>What an export can’t show</h2>
       <dl class="plain">
-        <div><dt>Who is covered</dt><dd>It lists group and role IDs, not the people in them.</dd></div>
-        <div>
-          <dt>Security defaults</dt>
-          <dd>
-            {inState('enabled')
-              ? 'They aren’t in the export, but they can’t run alongside a policy that’s on.'
-              : 'They aren’t in the export. With no policy turned on, they may be protecting this tenant.'}
-          </dd>
-        </div>
-        <div><dt>Per-user MFA</dt><dd>This older setting isn’t in the export and may add protection.</dd></div>
+        {#each exportLimits(inState('enabled') > 0) as { title, text }}<div><dt>{title}</dt><dd>{text}</dd></div>{/each}
       </dl>
     </section>
 

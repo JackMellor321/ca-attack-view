@@ -2,6 +2,7 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
   import FlaskConical from '@lucide/svelte/icons/flask-conical';
+  import Layers from '@lucide/svelte/icons/layers';
   import Printer from '@lucide/svelte/icons/printer';
   import ShieldOff from '@lucide/svelte/icons/shield-off';
   import Smartphone from '@lucide/svelte/icons/smartphone';
@@ -17,6 +18,7 @@
   import { samples, type Sample } from '../samples/samples';
   import AttackRow from './AttackRow.svelte';
   import CompanyInvite from './CompanyInvite.svelte';
+  import { exportLimits } from './limits';
   import NewPolicies from './NewPolicies.svelte';
   import NextChange from './NextChange.svelte';
   import PolicyTable from './PolicyTable.svelte';
@@ -37,6 +39,8 @@
     oncompare: () => void;
   }
   let { name, policies, warnings, sample, onsample, onclose, oncompare }: Props = $props();
+
+  const limitIcons = { members: UsersRound, plans: Layers, defaults: ShieldOff, 'per-user-mfa': Smartphone };
 
   let filter = $state<ResultKind | 'all'>('all');
   let title: HTMLHeadingElement;
@@ -184,25 +188,16 @@
   <section id="limits" aria-labelledby="limits-title">
     <div class="heading"><h2 id="limits-title">What an export can’t show</h2></div>
     <ul class="limits">
-      <li>
-        <UsersRound size={22} aria-hidden="true" />
-        <div><h3>Who is covered</h3><p class="muted">It lists group and role IDs, not the people in them.</p></div>
-      </li>
-      <li>
-        <ShieldOff size={22} aria-hidden="true" />
-        <div>
-          <h3>Security defaults</h3>
-          <p class="muted">
-            {enabled
-              ? 'They aren’t in the export, but they can’t run alongside a policy that’s on.'
-              : 'They aren’t in the export. With no policy turned on, they may be protecting this tenant.'}
-          </p>
-        </div>
-      </li>
-      <li>
-        <Smartphone size={22} aria-hidden="true" />
-        <div><h3>Per-user MFA</h3><p class="muted">This older setting isn’t in the export and may add protection.</p></div>
-      </li>
+      {#each exportLimits(enabled > 0) as { id, title, text, source }}
+        {let Icon = $derived(limitIcons[id])}
+        <li>
+          <Icon size={22} aria-hidden="true" />
+          <div>
+            <h3>{title}</h3>
+            <p class="muted">{text}{#if source}{' '}<a href={source.url} target="_blank" rel="noopener noreferrer">About plans</a>{/if}</p>
+          </div>
+        </li>
+      {/each}
     </ul>
   </section>
 
@@ -244,7 +239,7 @@
   .warnings ul { padding-left: 1.2rem; display: grid; gap: 0.5rem; }
   .warnings li { overflow-wrap: anywhere; }
 
-  .limits { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2.5rem; }
+  .limits { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2.5rem; }
   .limits li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.85rem; }
   .limits li > :global(svg) { color: var(--action); }
 
