@@ -2,8 +2,10 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { attacks } from '../attacks/catalogue';
 import { parseExport } from '../model/parse-export';
-import { samples, type Sample } from '../samples/samples';
+import { sampleComparison, samples, type Sample } from '../samples/samples';
 import AttackDetail from './AttackDetail.svelte';
+import Compare from './Compare.svelte';
+import CompareInput from './CompareInput.svelte';
 import Results from './Results.svelte';
 import Start from './Start.svelte';
 
@@ -16,7 +18,7 @@ function resultsPage(data: unknown, sample: Sample | null = null, name = 'export
   const outcome = parseExport(JSON.stringify(data));
   if (!outcome.ok) throw new Error(outcome.error);
   return render(Results, {
-    props: { name, policies: outcome.policies, warnings: outcome.warnings, sample, onsample: ignore, onclose: ignore },
+    props: { name, policies: outcome.policies, warnings: outcome.warnings, sample, onsample: ignore, onclose: ignore, oncompare: ignore },
   }).body;
 }
 
@@ -155,7 +157,7 @@ describe('an opened attack', () => {
 
 describe('the start page', () => {
   const page = (error: string | null) =>
-    render(Start, { props: { error, countReports: true, onsample: ignore, ontext: ignore, onfile: ignore } }).body;
+    render(Start, { props: { error, countReports: true, onsample: ignore, ontext: ignore, onfile: ignore, oncompare: ignore, onsamplecomparison: ignore } }).body;
 
   it('offers every sample and says the upload stays in the browser', () => {
     const html = page(null);
@@ -169,5 +171,73 @@ describe('the start page', () => {
 
   it('announces an error', () => {
     expect(page('This isn’t valid JSON.')).toMatch(/role="alert"[^>]*>This isn’t valid JSON/);
+  });
+});
+
+describe('a comparison', () => {
+  const side = (name: string, data: unknown) => {
+    const outcome = parseExport(JSON.stringify(data));
+    if (!outcome.ok) throw new Error(outcome.error);
+    return { ...outcome, name };
+  };
+  const page = (older: unknown, newer: unknown, names = ['old.json', 'new.json']) => render(Compare, {
+    props: { older: side(names[0]!, older), newer: side(names[1]!, newer), fictional: false, onswap: ignore, onback: ignore },
+  }).body;
+  const { older, newer } = sampleComparison;
+
+  it('leads with what got worse, and names the policy change behind it', () => {
+    const html = page(older.data, newer.data);
+    expect(html).toContain('Protection got worse for 2 attacks and better for 2');
+    expect(html.indexOf('Worse than before')).toBeLessThan(html.indexOf('Better than before'));
+    expect(html).toContain('State: On, now Report-only');
+    for (const { name } of attacks) expect(html).toContain(name);
+    expect(html).not.toContain('Check these first');
+    // CA002's new exclusion didn't move password spray, but it still leaves more people open to it.
+    expect(html).toMatch(/Attacks affected:<\/span> Password spray, Admin account compromise, Guest access/);
+    expect(html).toContain('newly left out');
+  });
+
+  it('warns when the exports are the wrong way round, share nothing or have no policy on', () => {
+    expect(page(newer.data, older.data)).toContain('These may be the wrong way round');
+    expect(page(older.data, samples.find(({ id }) => id === 'strong')!.data)).toContain('may be from different tenants');
+    expect(page({ value: [] }, newer.data)).toContain('No policy is on in the older export');
+  });
+
+  it('passes on a warning about either export', () => {
+    expect(page({ ...older.data, '@odata.nextLink': 'x' }, newer.data)).toContain('Older export: Graph has more policies');
+  });
+
+  it('says when nothing changed, and always gives the limits', () => {
+    const html = page(older.data, older.data);
+    expect(html).toContain('No attack result changed');
+    expect(html).toContain('Every policy is the same in both exports');
+    for (const limit of ['Changes to groups and locations', 'Security defaults', 'Per-user MFA']) expect(html).toContain(limit);
+  });
+
+  it('shows hostile text from either export as plain text', () => {
+    const data = structuredClone(newer.data) as { value: Record<string, any>[] };
+    for (const policy of data.value) {
+      policy.displayName = hostile;
+      policy.conditions.users.excludeGroups = [hostile];
+      policy.sessionControls = { [hostile]: {} };
+      policy.conditions[hostile] = [hostile];
+    }
+    for (const html of [page(older.data, data, [hostile, hostile]), page(data, older.data)]) {
+      expect(html).toContain('&lt;img src=x');
+      expect(html).not.toMatch(/<img src=x|<script/);
+    }
+  });
+
+  it('needs both exports before it can start', () => {
+    const input = (loaded: boolean) => render(CompareInput, {
+      props: {
+        older: loaded ? side('old.json', older.data) : null, newer: side('new.json', newer.data), errors: { older: 'Not valid', newer: null }, fromReport: true,
+        ontext: ignore, onfile: ignore, onclear: ignore, onswap: ignore, oncompare: ignore, onback: ignore,
+      },
+    }).body;
+    expect(input(false)).toMatch(/<button[^>]*disabled[^>]*>Compare exports/);
+    expect(input(false)).toMatch(/role="alert"[^>]*>Not valid/);
+    expect(input(true)).not.toMatch(/<button[^>]*disabled/);
+    expect(input(true)).toContain('never sent anywhere');
   });
 });

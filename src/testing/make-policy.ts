@@ -10,6 +10,7 @@ interface PolicyOptions {
   id?: string;
   displayName?: string;
   state?: Policy['state'];
+  changedAt?: number;
   users?: Partial<PolicyUsers>;
   applications?: Partial<PolicyApplications>;
   /** Any other condition, such as `clientAppTypes` or `locations`. */
@@ -28,6 +29,7 @@ export function makePolicy(options: PolicyOptions = {}): Policy {
     id: options.id ?? 'policy-1',
     displayName: options.displayName ?? 'Test policy',
     state: options.state ?? 'enabled',
+    changedAt: options.changedAt ?? null,
     conditions: {
       clientAppTypes: ['all'],
       clientApplications: null,

@@ -4,7 +4,9 @@
   import { version } from '../package.json';
   import { countReport } from './count-report';
   import { parseExport, type ParseOutcome } from './model/parse-export';
-  import { samples, type Sample } from './samples/samples';
+  import { sampleComparison, samples, type Sample } from './samples/samples';
+  import Compare from './ui/Compare.svelte';
+  import CompareInput from './ui/CompareInput.svelte';
   import Results from './ui/Results.svelte';
   import Start from './ui/Start.svelte';
   import { theme } from './ui/theme.svelte';
@@ -12,9 +14,21 @@
   /** Far larger than any real export, and small enough not to freeze the page. */
   const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-  type Loaded = Extract<ParseOutcome, { ok: true }> & { name: string; sample: Sample | null };
+  type Export = Extract<ParseOutcome, { ok: true }> & { name: string };
+  type Loaded = Export & { sample: Sample | null };
+  type Side = 'older' | 'newer';
+  interface Comparing {
+    older: Export | null;
+    newer: Export | null;
+    errors: Record<Side, string | null>;
+    /** Whether to show the comparison, not the page for choosing the exports. */
+    shown: boolean;
+    fictional: boolean;
+  }
 
   let loaded = $state.raw<Loaded | null>(null);
+  /** The report being read stays in `loaded`, so leaving the comparison goes back to it. */
+  let comparing = $state.raw<Comparing | null>(null);
   let error = $state<string | null>(null);
   let countReports = $state(true);
 
@@ -36,16 +50,64 @@
     if (sample) load(JSON.stringify(sample.data), `${sample.name} sample tenant`, sample);
   }
 
-  async function loadFile(file: File) {
+  async function readFile(file: File, use: (text: string) => void, refuse: (error: string) => void) {
     if (file.size > MAX_FILE_BYTES) {
-      error = 'This file is over 20 MB, which is too large to be a policy export.';
+      refuse('This file is over 20 MB, which is too large to be a policy export.');
       return;
     }
+    let text: string;
     try {
-      load(await file.text(), file.name);
+      text = await file.text();
     } catch {
-      error = 'The browser couldn’t read this file. Try choosing it again, or paste the JSON.';
+      refuse('The browser couldn’t read this file. Try choosing it again, or paste the JSON.');
+      return;
     }
+    use(text);
+  }
+
+  const loadFile = (file: File) => readFile(file, (text) => load(text, file.name), (problem) => (error = problem));
+
+  function startComparing() {
+    comparing = { older: null, newer: loaded, errors: { older: null, newer: null }, shown: false, fictional: false };
+    window.scrollTo(0, 0);
+  }
+
+  function setSide(side: Side, value: Export | null, problem: string | null = null) {
+    // A file can finish loading after the visitor has left the page.
+    if (!comparing) return;
+    comparing = { ...comparing, [side]: value, errors: { ...comparing.errors, [side]: problem } };
+  }
+
+  function loadSide(side: Side, text: string, name: string) {
+    const outcome = parseExport(text);
+    if (outcome.ok) setSide(side, { ...outcome, name });
+    else setSide(side, null, outcome.error);
+  }
+
+  const loadSideFile = (side: Side, file: File) =>
+    readFile(file, (text) => loadSide(side, text, file.name), (problem) => setSide(side, null, problem));
+
+  function showComparison(shown: boolean) {
+    if (!comparing) return;
+    comparing = { ...comparing, shown };
+    window.scrollTo(0, 0);
+  }
+
+  function swapSides() {
+    if (!comparing) return;
+    const { older, newer, errors } = comparing;
+    comparing = { ...comparing, older: newer, newer: older, errors: { older: errors.newer, newer: errors.older } };
+  }
+
+  function compareSamples() {
+    startComparing();
+    for (const side of ['older', 'newer'] as const) loadSide(side, JSON.stringify(sampleComparison[side].data), sampleComparison[side].name);
+    if (comparing) comparing = { ...comparing, shown: true, fictional: true };
+  }
+
+  function stopComparing() {
+    comparing = null;
+    window.scrollTo(0, 0);
   }
 
   function close() {
@@ -55,13 +117,19 @@
 </script>
 
 <!-- Browsers use the title as the name of a saved PDF. -->
-<svelte:head><title>{loaded ? 'Conditional Access attack report' : 'Conditional Access policy attack checker | CA Attack View'}</title></svelte:head>
+<svelte:head><title>{comparing ? 'Compare two Conditional Access exports' : loaded ? 'Conditional Access attack report' : 'Conditional Access policy attack checker | CA Attack View'}</title></svelte:head>
 
 <header class="screen-only">
   <div class="wrap">
     <a class="brand" href="/" aria-label="CA Attack View, start page"><img src="/favicon.svg" alt="" width="30" height="30" />CA Attack View</a>
     <nav aria-label="On this page">
-      {#if loaded}
+      {#if comparing}
+        {#if comparing.shown}
+          <a href="#attacks">Attacks</a>
+          <a href="#policies">Policies</a>
+          <a href="#limits">Limits</a>
+        {/if}
+      {:else if loaded}
         <a href="#attacks">Attacks</a>
         <a href="#policies">Policies</a>
         <a href="#limits">Limits</a>
@@ -77,7 +145,31 @@
 </header>
 
 <main>
-  {#if loaded}
+  {#if comparing?.shown && comparing.older && comparing.newer}
+    <!-- Swapping starts it afresh, with nothing open. -->
+    {#key comparing}
+      <Compare
+        older={comparing.older}
+        newer={comparing.newer}
+        fictional={comparing.fictional}
+        onswap={swapSides}
+        onback={() => (comparing?.fictional ? stopComparing() : showComparison(false))}
+      />
+    {/key}
+  {:else if comparing}
+    <CompareInput
+      older={comparing.older}
+      newer={comparing.newer}
+      errors={comparing.errors}
+      fromReport={loaded !== null}
+      ontext={loadSide}
+      onfile={loadSideFile}
+      onclear={(side) => setSide(side, null)}
+      onswap={swapSides}
+      oncompare={() => showComparison(true)}
+      onback={stopComparing}
+    />
+  {:else if loaded}
     <!-- Switching sample starts the report afresh, with no filter and nothing open. -->
     {#key loaded}
       <Results
@@ -87,6 +179,7 @@
         sample={loaded.sample}
         onsample={loadSample}
         onclose={close}
+        oncompare={startComparing}
       />
     {/key}
   {:else}
@@ -96,11 +189,13 @@
       onsample={loadSample}
       ontext={(text, name) => load(text, name)}
       onfile={loadFile}
+      oncompare={startComparing}
+      onsamplecomparison={compareSamples}
     />
   {/if}
 </main>
 
-<footer class={{ 'screen-only': loaded }}>
+<footer class={{ 'screen-only': loaded || comparing }}>
   <div class="wrap">
     <div>
       <p class="name">CA Attack View</p>

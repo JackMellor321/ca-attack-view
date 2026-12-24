@@ -219,7 +219,7 @@ npx.cmd wrangler@latest deploy
 
 The first deploy also creates the database, stored in the EU. If it asks whether to create it, say yes.
 
-To see the number, sign in to Cloudflare, open **D1 SQL database**, select `ca-attack-view-reports`, then **Tables**, then `reports`. The table appears once the first report is counted. Or run this from the same folder:
+To see the number, sign in to Cloudflare, open **Storage & databases**, then **D1 SQLite Database**, select `ca-attack-view-reports`, then **Explore Data**, then `reports`. The table appears once the first report is counted. Or run this from the same folder:
 
 ```
 npx.cmd wrangler@latest d1 execute ca-attack-view-reports --remote --command "SELECT opened FROM reports"
@@ -250,7 +250,7 @@ It counts reports, not people, so someone who opens three counts as three. A scr
 
 2. Open `https://attack-view.mellorsec.co.uk/company` and send a made-up name.
 
-To see the list, sign in to Cloudflare, open **D1 SQL database**, select `ca-attack-view-companies`, then **Tables**, then `companies`. You can delete a row there too, such as your test or a name someone asks you to remove. The table appears once the first name is sent.
+To see the list, sign in to Cloudflare, open **Storage & databases**, then **D1 SQLite Database**, select `ca-attack-view-companies`, then **Explore Data**, then `companies`. You can delete a row there too, such as your test or a name someone asks you to remove. The table appears once the first name is sent.
 
 Only someone who can sign in to your Cloudflare account can read the list. The Worker has no page that shows it.
 

@@ -14,8 +14,10 @@
     onsample: (id: Sample['id']) => void;
     ontext: (text: string, name: string) => void;
     onfile: (file: File) => void;
+    oncompare: () => void;
+    onsamplecomparison: () => void;
   }
-  let { error, countReports = $bindable(), onsample, ontext, onfile }: Props = $props();
+  let { error, countReports = $bindable(), onsample, ontext, onfile, oncompare, onsamplecomparison }: Props = $props();
 </script>
 
 <div class="hero on-dark">
@@ -48,6 +50,16 @@
     <h2 id="check-title">Check your policies</h2>
     <p class="lead">You get a result for each attack, the policies behind it, and what to change.</p>
     <ExportInput {error} bind:countReports {ontext} {onfile} />
+    <div class="compare">
+      <div>
+        <h3>Changed your policies?</h3>
+        <p class="muted">Compare an older export with a newer one to see which attacks it affects, and which policy change did it.</p>
+      </div>
+      <div class="buttons">
+        <button type="button" class="button" onclick={oncompare}>Compare two exports</button>
+        <button type="button" class="button" onclick={onsamplecomparison}>See a sample comparison</button>
+      </div>
+    </div>
   </section>
 
   <section id="samples" aria-labelledby="samples-title">
@@ -102,6 +114,8 @@
   section { padding-top: 4.5rem; }
   section:last-child { padding-bottom: 5.5rem; }
   .lead { margin: 0.5rem 0 1.5rem; color: var(--muted); }
+  .compare { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 1.5rem; }
+  .compare .buttons .button { min-height: 2.75rem; padding-inline: 1.1rem; }
   .covers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 3.5rem; margin-top: 2rem; padding: 0; list-style: none; }
   .covers li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; }
   .samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }

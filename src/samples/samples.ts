@@ -1,3 +1,4 @@
+import smeLater from './sme-later.json';
 import sme from './sme.json';
 import strong from './strong.json';
 import weak from './weak.json';
@@ -31,3 +32,9 @@ export const samples: Sample[] = [
     data: strong,
   },
 ];
+
+/** The typical tenant, and the same tenant three months later. Also fictional. */
+export const sampleComparison = {
+  older: { name: 'Typical sample tenant in March', data: sme },
+  newer: { name: 'Typical sample tenant in June', data: smeLater },
+};
