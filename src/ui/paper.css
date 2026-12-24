@@ -74,7 +74,7 @@
   ul { padding-left: 4mm; }
 
   .sources { padding: 0; list-style: none; columns: 2; column-gap: 8mm; }
-  .sources li { margin-bottom: 1.8mm; break-inside: avoid; font-size: 8pt; overflow-wrap: anywhere; }
+  .sources li { margin-bottom: 1.4mm; break-inside: avoid; font-size: 8pt; overflow-wrap: anywhere; }
   .sources strong { display: block; }
   .sources a { color: var(--muted); text-decoration: none; }
   .end { margin-top: 6mm; color: var(--muted); }

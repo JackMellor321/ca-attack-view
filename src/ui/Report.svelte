@@ -13,7 +13,8 @@
   import {
     describeExclusions, describePlan, describeSuggestion, groupPolicies, listExclusions, listSettings, listSources, namePolicies, rolloutAdvice,
   } from './report-content';
-  import { effectLabels, exclusionLabels, resultLabels, resultName } from './result-labels';
+  import { effectLabels, resultLabels, resultName } from './result-labels';
+  import ExclusionName from './ExclusionName.svelte';
   import ResultBadge from './ResultBadge.svelte';
   import './paper.css';
 
@@ -149,6 +150,7 @@
           <p class="reason">{result.reason}</p>
           <dl>
             <div><dt>How it works</dt><dd>{attack.how}</dd></div>
+            <div><dt>What it could cost</dt><dd>{attack.impact}</dd></div>
             <div><dt>What to do</dt><dd>{result.fix}</dd></div>
             <div><dt>Policies involved</dt><dd>{@render policiesIn(result)}</dd></div>
             <div><dt>Exclusions</dt><dd>{describeExclusions(result, exclusions)}</dd></div>
@@ -211,8 +213,8 @@
         <table class="exclusions">
           <thead><tr><th scope="col">Ref</th><th scope="col">Left out</th><th scope="col">Policies</th></tr></thead>
           <tbody>
-            {#each exclusions as { ref, kind, value, policies: left }}
-              <tr><th scope="row">{ref}</th><td>{exclusionLabels[kind]} {#if kind === 'guest'}{value}{:else}<span class="code">{value}</span>{/if}</td><td>{namePolicies(left, policies)}</td></tr>
+            {#each exclusions as { ref, kind, value, name: known, policies: left }}
+              <tr><th scope="row">{ref}</th><td><ExclusionName exclusion={{ kind, value, name: known }} /></td><td>{namePolicies(left, policies)}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -230,7 +232,7 @@
       <h2>Sources</h2>
       {#if checkedOn}<p class="lead">Microsoft sources last checked on {longDate(checkedOn)}.</p>{/if}
       <ul class="sources">
-        {#each sources as { title, url }}<li><strong>{title}</strong> <a href={url}>{url.replace('https://', '')}</a></li>{/each}
+        {#each sources as { title, url }}<li><strong>{title}</strong> <a href={url}>{url.replace('https://', '').replace('/en-us/', '/')}</a></li>{/each}
       </ul>
       <p class="end">Made with CA Attack View {version}. Not affiliated with Microsoft or MITRE.</p>
     </section>

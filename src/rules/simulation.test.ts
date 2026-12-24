@@ -10,6 +10,7 @@ import { legacyAuthentication } from './legacy-authentication';
 import { ownDevice } from './own-device';
 import { ownMfaMethod } from './own-mfa-method';
 import { passwordSpray } from './password-spray';
+import { signInCodeTheft } from './sign-in-code-theft';
 import { stolenAppSecret } from './stolen-app-secret';
 import { unmanagedDevice } from './unmanaged-device';
 
@@ -44,7 +45,16 @@ const apps = ['a1', 'a2', 'a3'];
 const actions = ['urn:user:registersecurityinfo', 'urn:user:registerdevice'];
 const clients = ['browser', 'mobileAppsAndDesktopClients', 'exchangeActiveSync', 'other'] as const;
 
-function randomPolicy(id: number, useActions = false): Policy {
+const platforms = ['android', 'iOS', 'windows', 'macOS', 'linux', 'windowsPhone', 'something new'];
+type Platforms = Policy['conditions']['platforms'];
+
+/** Two halves that cover every platform between them, as in one policy per platform and a last one for the rest. */
+function splitPlatforms(): [Platforms, Platforms] {
+  const named = some(platforms.slice(0, 6), 0.5);
+  return [{ includePlatforms: named, excludePlatforms: [] }, { includePlatforms: ['all'], excludePlatforms: named }];
+}
+
+function randomPolicy(id: number, useActions = false, onlyOn?: Platforms): Policy {
   const everyone = chance(0.65);
   const guestTarget = (types: string[]) =>
     types.length ? { guestOrExternalUserTypes: types.join(','), externalTenants: { membershipKind: 'all' } } : null;
@@ -67,7 +77,7 @@ function randomPolicy(id: number, useActions = false): Policy {
     },
     conditions: {
       clientAppTypes: chance(0.6) ? ['all'] : some(clients, 0.6),
-      platforms: chance(0.9) ? null : { includePlatforms: ['all'], excludePlatforms: ['iOS'] },
+      platforms: onlyOn ?? (chance(0.9) ? null : pick(splitPlatforms())),
       locations: chance(0.9) ? null : { includeLocations: ['All'], excludeLocations: ['AllTrusted'] },
       signInRiskLevels: chance(0.9) ? [] : ['high'],
       authenticationFlows: chance(0.8) ? null : { transferMethods: pick(['deviceCodeFlow', 'authenticationTransfer', 'deviceCodeFlow,authenticationTransfer']) },
@@ -84,6 +94,14 @@ function randomPolicy(id: number, useActions = false): Policy {
       ]),
     },
   });
+}
+
+/** Two policies for different platforms. They often ask for the same thing, or they'd rarely cover everyone between them. */
+function randomHalves(useActions: boolean): Policy[] {
+  const [first, second] = splitPlatforms();
+  const one = randomPolicy(10, useActions, first);
+  const two = randomPolicy(11, useActions, second);
+  return [one, chance(0.3) ? two : { ...one, id: '11', conditions: { ...one.conditions, platforms: second } }];
 }
 
 function randomPerson(id: string): Person {
@@ -117,6 +135,7 @@ function applies({ state, conditions }: Policy, signIn: SignIn): boolean {
   return state === 'enabled' && included && !excluded
     && reached && !excludeApplications.includes(signIn.app)
     && (conditions.clientAppTypes.includes('all') || (conditions.clientAppTypes as string[]).includes(signIn.client))
+    && (!conditions.platforms || ['all', signIn.platform].some((id) => conditions.platforms!.includePlatforms.includes(id)))
     && !conditions.platforms?.excludePlatforms.includes(signIn.platform)
     && !(conditions.locations?.excludeLocations.length && signIn.location === 'trusted')
     && (conditions.signInRiskLevels.length === 0 || conditions.signInRiskLevels.includes(signIn.risk))
@@ -148,6 +167,7 @@ const cases = [
   { name: 'legacy authentication', rule: legacyAuthentication, can: [], main: legacy, side: [], victim: anyone },
   { name: 'phishing proxy', rule: adversaryInTheMiddle, can: ['mfa', 'password,sms'], main: modern, side: [], victim: anyone },
   { name: 'device code', rule: deviceCodePhishing, can: ['mfa', 'password,sms', 'fido2', 'compliantDevice'], main: modern, side: [], victim: anyone },
+  { name: 'sign-in code theft', rule: signInCodeTheft, can: ['mfa', 'password,sms', 'fido2', 'compliantDevice'], main: modern, side: [], victim: anyone },
   { name: 'admin', rule: adminCompromise, can: ['mfa', 'password,sms'], main: modern, side: [], victim: ({ roles }: Person) => roles.length > 0 },
   { name: 'unmanaged device', rule: unmanagedDevice, can: ['mfa', 'password,sms', 'fido2'], main: modern, side: [], victim: anyone },
   { name: 'guest', rule: guestAccess, can: [], main: modern, side: [], victim: ({ guest }: Person) => guest !== null },
@@ -157,10 +177,13 @@ const cases = [
 
 it.each(cases)('$name: no sign-in contradicts Blocked or Gets through', ({ rule, can, main, side, victim, name, action }) => {
   const seen = { blocked: 0, 'gets-through': 0, partial: 0, 'cant-tell': 0 };
+  let addedUp = 0;
   for (let round = 0; round < 1500; round += 1) {
     const policies = Array.from({ length: 1 + Math.floor(next() * 4) }, (_, i) => randomPolicy(i, action !== undefined));
+    if (chance(0.5)) policies.push(...randomHalves(action !== undefined));
     const { result } = rule(policies);
     seen[result] += 1;
+    if (result === 'blocked' && rule(policies.filter(({ conditions }) => !conditions.platforms)).result !== 'blocked') addedUp += 1;
     if (result !== 'blocked' && result !== 'gets-through') continue;
 
     for (let attempt = 0; attempt < 60; attempt += 1) {
@@ -170,7 +193,8 @@ it.each(cases)('$name: no sign-in contradicts Blocked or Gets through', ({ rule,
       if (result === 'gets-through' && person.guest !== null && person.roles.length > 0) continue;
       const signIn: SignIn = {
         person, app: pick(apps), client: pick(result === 'blocked' ? [...main, ...side] : main),
-        platform: pick(['windows', 'iOS']), location: pick(['trusted', 'elsewhere']), risk: pick(['none', 'high']),
+        // Blocking only unheard-of platforms doesn't count as stopping anything.
+        platform: pick(result === 'blocked' ? platforms : platforms.slice(0, 5)), location: pick(['trusted', 'elsewhere']), risk: pick(['none', 'high']),
         deviceCode: name === 'device code',
         action,
       };
@@ -181,6 +205,8 @@ it.each(cases)('$name: no sign-in contradicts Blocked or Gets through', ({ rule,
   // Without plenty of both, the check above would prove nothing.
   expect(seen.blocked).toBeGreaterThan(20);
   expect(seen['gets-through']).toBeGreaterThan(20);
+  // These rounds are Blocked only because policies for different platforms were added up.
+  expect(addedUp).toBeGreaterThan(2);
 });
 
 it('stolen app secret: no sign-in contradicts Blocked or Gets through', () => {

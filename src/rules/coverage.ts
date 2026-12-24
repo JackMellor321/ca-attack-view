@@ -18,6 +18,11 @@ export interface Route {
   action?: UserAction;
 }
 
+/** `rest` stands for anything else, including a device that claims to be something unheard of. */
+const COMMON_PLATFORMS = ['android', 'iOS', 'windows', 'macOS', 'linux'] as const;
+const PLATFORMS = [...COMMON_PLATFORMS, 'windowsPhone', 'rest'] as const;
+type Platform = (typeof PLATFORMS)[number];
+
 export type UserAction = 'urn:user:registersecurityinfo' | 'urn:user:registerdevice';
 
 export interface Aim {
@@ -52,7 +57,12 @@ export interface Coverage {
   unknowns: string[];
   /** Policies that apply here and would stop the attack, at least in part. */
   policies: Policy[];
+  /** They act only on platforms hardly anyone uses, so an attacker loses nothing by using another. */
+  marginal?: boolean;
 }
+
+/** What `limits` says about a policy for certain platforms. */
+export const platformLimit = 'certain device platforms';
 
 export const guestTypes = [
   'internalGuest', 'b2bCollaborationGuest', 'b2bCollaborationMember',
@@ -70,10 +80,41 @@ export const guestTypeNames = new Map([
 ]);
 
 export function measure(policies: Policy[], aim: Aim, judge: Judge): Coverage {
+  const overall = measureOn(policies, aim, judge);
+  if (overall.status === 'covered' || !policies.some(({ conditions }) => conditions.platforms)) return overall;
+
+  // Policies for different platforms can cover every sign-in between them, so look at one platform at a time.
+  const each = PLATFORMS.map((platform) => measureOn(policies, aim, judge, platform));
+  const citedPolicies = policies.filter((policy) => each.some((found) => found.policies.includes(policy)));
+  if (each.every(({ status }) => status === 'covered')) {
+    return { status: 'covered', leftOut: [], limits: [], unknowns: [], policies: citedPolicies };
+  }
+  if (overall.status !== 'excluded' && each.every(({ status }) => status === 'covered' || status === 'excluded')) {
+    const leftOut = each.flatMap((found) => found.leftOut);
+    return {
+      status: 'excluded',
+      leftOut: leftOut.filter((item, index) => leftOut.findIndex((other) => same(item, other)) === index),
+      limits: [],
+      unknowns: overall.unknowns,
+      policies: overall.policies,
+    };
+  }
+
+  // Being stopped only on an unusual platform doesn't count for anything.
+  const common = each.slice(0, COMMON_PLATFORMS.length);
+  if (overall.status !== 'none' && common.every(({ status }) => status === 'none')) return { ...overall, unknowns: [], marginal: true };
+  if (overall.status === 'limited' && !common.some(({ status }) => ['covered', 'excluded', 'limited'].includes(status))) {
+    return { ...overall, status: common.some(({ status }) => status === 'unknown') ? 'unknown' : 'at-best-limited', limits: [] };
+  }
+  return overall;
+}
+
+/** With a platform, looks only at sign-ins from it. */
+function measureOn(policies: Policy[], aim: Aim, judge: Judge, platform?: Platform): Coverage {
   const reaches: Reach[] = [];
   const cited: Policy[] = [];
   for (const policy of policies) {
-    const reach = reachOf(policy, aim, judge);
+    const reach = reachOf(policy, aim, judge, platform);
     if (reach === 'none') continue;
     cited.push(policy);
     if (reach !== 'left-out') reaches.push(reach);
@@ -91,12 +132,12 @@ export function measure(policies: Policy[], aim: Aim, judge: Judge): Coverage {
   // Every gap is checked against every other policy, so work each policy out only once.
   const known = new Map<Policy, Facts>();
   const factsOf = (policy: Policy) => {
-    const facts = known.get(policy) ?? { base: conditionsOf(policy, aim, judge), people: omittedPeople(policy) };
+    const facts = known.get(policy) ?? { base: conditionsOf(policy, aim, judge, platform), people: omittedPeople(policy) };
     known.set(policy, facts);
     return facts;
   };
   const leftOut = complete
-    .map((reach) => openGaps(reach, policies, aim, judge, factsOf))
+    .map((reach) => openGaps(reach, policies, aim, judge, factsOf, platform))
     .sort((a, b) => a.length - b.length)[0];
   const covered = leftOut?.length === 0;
 
@@ -132,7 +173,7 @@ interface Facts {
 
 /** An exclusion does no harm if other policies stop the attack for whoever or whatever it leaves out. */
 function openGaps(
-  reach: Reach, policies: Policy[], aim: Aim, judge: Judge, factsOf: (policy: Policy) => Facts,
+  reach: Reach, policies: Policy[], aim: Aim, judge: Judge, factsOf: (policy: Policy) => Facts, platform?: Platform,
 ): Omission[] {
   const others = policies.filter((policy) => policy !== reach.policy);
 
@@ -144,7 +185,7 @@ function openGaps(
   });
 
   const closesApp = (app: Omission) => others.some((other) => {
-    const base = conditionsOf(other, aim, judge, app.value);
+    const base = conditionsOf(other, aim, judge, platform, app.value);
     if (base === 'none' || base.unknowns.length || base.limits.length) return false;
     if (base.omittedApps.some(({ value }) => value === app.value)) return false;
     // People both policies leave out are dealt with above.
@@ -158,9 +199,9 @@ function openGaps(
   ];
 }
 
-function reachOf(policy: Policy, aim: Aim, judge: Judge): Reach | 'none' | 'left-out' {
+function reachOf(policy: Policy, aim: Aim, judge: Judge, platform?: Platform): Reach | 'none' | 'left-out' {
   const { target } = aim;
-  const base = conditionsOf(policy, aim, judge);
+  const base = conditionsOf(policy, aim, judge, platform);
   if (base === 'none') return 'none';
   const people = peopleOf(policy, target);
   if (people === 'none') return 'none';
@@ -178,7 +219,7 @@ function reachOf(policy: Policy, aim: Aim, judge: Judge): Reach | 'none' | 'left
 
 /** Everything except who the policy applies to. `app` asks about one app instead of all of them. */
 function conditionsOf(
-  policy: Policy, { target, route }: Aim, judge: Judge, app?: string,
+  policy: Policy, { target, route }: Aim, judge: Judge, platform?: Platform, app?: string,
 ): 'none' | Pick<Reach, 'unknowns' | 'limits' | 'onlyWhenRisky' | 'omittedApps'> {
   const { conditions, uncertainSettings } = policy;
   // Policies for service principals don't affect people, and the other way round.
@@ -211,17 +252,26 @@ function conditionsOf(
     if (some) limits.push('certain apps');
   }
 
-  limits.push(...narrowedBy(conditions));
+  if (platform && conditions.platforms && !unsure('conditions.platforms') && !includesPlatform(conditions.platforms, platform)) return 'none';
+  limits.push(...narrowedBy(conditions, platform !== undefined));
   unknowns.push(...decidedElsewhere(policy));
   return { unknowns, limits, onlyWhenRisky: appliesOnlyWhenRisky(conditions), omittedApps: omittedApps(policy) };
 }
 
-function narrowedBy({ platforms, locations }: PolicyConditions): string[] {
-  const platformLimit = platforms
+function includesPlatform(platforms: NonNullable<PolicyConditions['platforms']>, platform: Platform): boolean {
+  if (platform !== 'rest') {
+    return ['all', platform].some((id) => platforms.includePlatforms.includes(id)) && !platforms.excludePlatforms.includes(platform);
+  }
+  // An exclusion this list doesn't have could be any of the rest.
+  return platforms.includePlatforms.includes('all') && platforms.excludePlatforms.every((id) => (PLATFORMS as readonly string[]).includes(id));
+}
+
+function narrowedBy({ platforms, locations }: PolicyConditions, onePlatform: boolean): string[] {
+  const platformNarrowed = !onePlatform && platforms
     && (!platforms.includePlatforms.includes('all') || platforms.excludePlatforms.length > 0);
   const locationLimit = locations
     && (!locations.includeLocations.includes('All') || locations.excludeLocations.length > 0);
-  return [...(platformLimit ? ['certain device platforms'] : []), ...(locationLimit ? ['certain locations'] : [])];
+  return [...(platformNarrowed ? [platformLimit] : []), ...(locationLimit ? ['certain locations'] : [])];
 }
 
 /** Conditions that depend on something Microsoft works out at sign-in. */

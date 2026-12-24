@@ -7,7 +7,8 @@
     type PolicyChange, type Side,
   } from './compare-content';
   import { describeExclusions, listExclusions, listSources } from './report-content';
-  import { exclusionLabels, resultName } from './result-labels';
+  import { resultName } from './result-labels';
+  import ExclusionName from './ExclusionName.svelte';
   import ResultBadge from './ResultBadge.svelte';
   import './paper.css';
 
@@ -170,8 +171,8 @@
         <table class="exclusions">
           <thead><tr><th scope="col">Ref</th><th scope="col">Left out</th><th scope="col">Policies</th></tr></thead>
           <tbody>
-            {#each exclusions as { ref, kind, value, policies }}
-              <tr><th scope="row">{ref}</th><td>{exclusionLabels[kind]} {#if kind === 'guest'}{value}{:else}<span class="code">{value}</span>{/if}</td><td>{shortenNames(policies)}</td></tr>
+            {#each exclusions as { ref, kind, value, name, policies }}
+              <tr><th scope="row">{ref}</th><td><ExclusionName exclusion={{ kind, value, name }} /></td><td>{shortenNames(policies)}</td></tr>
             {/each}
           </tbody>
         </table>

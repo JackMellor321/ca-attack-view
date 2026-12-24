@@ -5,16 +5,13 @@ import type { Suggestion } from '../attacks/next-change';
 import type { Policy } from '../model/policy';
 import type { AttackResult, Exclusion, PolicyEvidence, Source } from '../model/result';
 import { exclusionsOf } from '../rules/coverage';
-import { groupExclusions } from './result-labels';
+import { groupExclusions, type GroupedExclusion } from './result-labels';
 
 /** Gathers what the printed report shows once at the end, so each attack can point to it. */
 
-export interface ReportExclusion {
+export interface ReportExclusion extends GroupedExclusion {
   /** A short name to point to, such as "E1". */
   ref: string;
-  kind: Exclusion['kind'];
-  value: string;
-  policies: string[];
 }
 
 /** Every exclusion in every policy, whether or not an attack involves the policy. */
