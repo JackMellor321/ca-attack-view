@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.6.0...v0.7.0) (2026-12-24)
+
+
+### Features
+
+* let search engines read the start page ([eab6d55](https://github.com/JackMellor321/ca-attack-view/commit/eab6d5590ff6c27232cad482064de80502a0bdde))
+* let search engines read the start page ([fb39ab1](https://github.com/JackMellor321/ca-attack-view/commit/fb39ab181400836c06f557f564bf5f20591e0beb))
+
 ## [0.6.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.5.0...v0.6.0) (2026-12-24)
 
 
