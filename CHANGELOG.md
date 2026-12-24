@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.14.0...v0.15.0) (2026-12-24)
+
+
+### Features
+
+* draw each attack, show every policy against every attack and split up the details ([#29](https://github.com/JackMellor321/ca-attack-view/issues/29)) ([4ec5480](https://github.com/JackMellor321/ca-attack-view/commit/4ec5480d2a0a4578f0f2d1e5789b1d8357f5e257))
+
 ## [0.14.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.13.0...v0.14.0) (2026-12-24)
 
 
