@@ -515,3 +515,38 @@ describe('stolen app secret', () => {
     expect(stolen([policy({ conditions: { clientApplications: filtered } })]).result).toBe('cant-tell');
   });
 });
+
+describe('policies that aren’t on', () => {
+  const spray = rule('password-spray');
+  const off = (over: Options = {}) => makePolicy({ ...mfa, displayName: 'P', state: 'disabled', ...over });
+  const reportOnly = { state: 'enabledForReportingButNotEnforced' } as const;
+
+  it('says so when one would stop the attack', () => {
+    expect(spray([off()]).reason).toBe('The policy that would stop this is turned off.');
+    expect(spray([off(reportOnly)]).reason).toBe('The policy that would stop this is in report-only mode.');
+    expect(spray([off(), off({ id: '2' })]).reason).toBe('The policies that would stop this aren’t turned on.');
+  });
+
+  it('mentions exclusions that would remain', () => {
+    expect(spray([off({ users: { excludeUsers: [user] } })]).reason)
+      .toBe('The policy that would stop this, apart from its exclusions, is turned off.');
+  });
+
+  it('doesn’t overstate one that covers only certain users or apps', () => {
+    const oneUser = off({ users: { includeUsers: [user] } });
+    const oneApp = off({ id: '2', ...reportOnly, applications: { includeApplications: [app] } });
+    expect(spray([oneUser]).reason).toBe('The only policy that would help is turned off, and it would help only in part.');
+    expect(spray([oneUser, oneApp]).reason).toBe('2 policies would help in part, but they aren’t turned on.');
+  });
+
+  it('says it might help when the export can’t show who it covers', () => {
+    expect(spray([off({ users: { includeUsers: [], includeGroups: [group] } })]).reason)
+      .toBe('The only policy that might help is turned off.');
+  });
+
+  it('suggests turning on only a policy that covers everyone the attack can target', () => {
+    const oneUser = off({ displayName: 'Pilot', ...reportOnly, users: { includeUsers: [user] } });
+    expect(spray([oneUser]).fix).toBe('The aim is MFA for all users and all apps.');
+    expect(spray([oneUser, off({ displayName: 'Everyone' })]).fix).toContain('Try “Everyone” in report-only mode');
+  });
+});
