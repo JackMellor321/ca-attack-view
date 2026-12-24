@@ -56,6 +56,12 @@ describe('parseExport: rejected input', () => {
     expect(expectError(text)).toContain('list of policies');
   });
 
+  it('refuses far more policies than a tenant can have', () => {
+    const many = (length: number) => JSON.stringify(Array.from({ length }, policy));
+    expect(parseExport(many(500)).ok).toBe(true);
+    expect(expectError(many(501))).toContain('501 policies');
+  });
+
   it('recognises an error response from Graph', () => {
     const text = JSON.stringify({ error: { code: 'Forbidden', message: 'Nope' } });
     expect(expectError(text)).toContain('error from Microsoft Graph');
