@@ -1,6 +1,6 @@
 # CA Attack View
 
-Reads a Microsoft Entra Conditional Access policy export and shows which common attacks the policies stop, which get through, and why. Everything runs in the browser, and the export is never sent anywhere. A visitor can choose to record their company’s name on a separate page, which has no access to the export.
+Reads a Microsoft Entra Conditional Access policy export and shows which common attacks the policies stop, which get through, and why. Everything runs in the browser, and the export is never sent anywhere. When someone opens a report on their own export, the page asks for one blank image so that it can be counted. They can turn that off. A visitor can choose to record their company’s name on a separate page, which has no access to the export.
 
 It covers password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, admin compromise, unmanaged devices, guest access, an attacker adding their own MFA method or device, and stolen app secrets. Each result shows the policies behind it, the exclusions, what to change, what the export can't prove, and a KQL query for finding the attack in sign-in logs.
 
@@ -71,7 +71,7 @@ Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.t
 | `src/samples` | Three fictional tenants |
 | `src/testing` | `makePolicy`, which builds policies for tests |
 | `src/ui` | The parts of the page |
-| `deploy` | The nginx config, the visit counter, the company name page and the hosting guide |
+| `deploy` | The nginx config, the visit and report counters, the company name page and the hosting guide |
 | `prerender.ts` | Writes the start page's text into `index.html` during the build, so search engines can read it |
 | `public` | The icon, `robots.txt` and `sitemap.xml` |
 | `src/app.css` | Colours, font and spacing for the whole page |

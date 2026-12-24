@@ -10,11 +10,12 @@
 
   interface Props {
     error: string | null;
+    countReports: boolean;
     onsample: (id: Sample['id']) => void;
     ontext: (text: string, name: string) => void;
     onfile: (file: File) => void;
   }
-  let { error, onsample, ontext, onfile }: Props = $props();
+  let { error, countReports = $bindable(), onsample, ontext, onfile }: Props = $props();
 </script>
 
 <div class="hero on-dark">
@@ -46,7 +47,7 @@
   <section id="check" aria-labelledby="check-title">
     <h2 id="check-title">Check your policies</h2>
     <p class="lead">You get a result for each attack, the policies behind it, and what to change.</p>
-    <ExportInput {error} {ontext} {onfile} />
+    <ExportInput {error} bind:countReports {ontext} {onfile} />
   </section>
 
   <section id="samples" aria-labelledby="samples-title">

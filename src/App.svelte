@@ -2,6 +2,7 @@
   import Moon from '@lucide/svelte/icons/moon';
   import Sun from '@lucide/svelte/icons/sun';
   import { version } from '../package.json';
+  import { countReport } from './count-report';
   import { parseExport, type ParseOutcome } from './model/parse-export';
   import { samples, type Sample } from './samples/samples';
   import Results from './ui/Results.svelte';
@@ -15,6 +16,7 @@
 
   let loaded = $state.raw<Loaded | null>(null);
   let error = $state<string | null>(null);
+  let countReports = $state(true);
 
   $effect(() => {
     document.documentElement.dataset.theme = theme.current;
@@ -25,6 +27,7 @@
     error = outcome.ok ? null : outcome.error;
     if (!outcome.ok) return;
     loaded = { ...outcome, name, sample };
+    if (!sample && countReports) countReport();
     window.scrollTo(0, 0);
   }
 
@@ -89,6 +92,7 @@
   {:else}
     <Start
       {error}
+      bind:countReports
       onsample={loadSample}
       ontext={(text, name) => load(text, name)}
       onfile={loadFile}
@@ -101,7 +105,7 @@
     <div>
       <p class="name">CA Attack View</p>
       <p>Version {version}. Not affiliated with Microsoft or MITRE.</p>
-      <p>Visits to this page are counted without cookies. Your export never leaves your browser.</p>
+      <p>Visits and opened reports are counted without cookies. Your export never leaves your browser.</p>
     </div>
     <ul>
       <li><a href="/company" target="_blank" rel="noopener noreferrer">Add your company name</a></li>

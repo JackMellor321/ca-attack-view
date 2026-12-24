@@ -5,10 +5,11 @@
 
   interface Props {
     error: string | null;
+    countReports: boolean;
     ontext: (text: string, name: string) => void;
     onfile: (file: File) => void;
   }
-  let { error, ontext, onfile }: Props = $props();
+  let { error, countReports = $bindable(), ontext, onfile }: Props = $props();
 
   const request = 'https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies';
 
@@ -63,6 +64,10 @@
       </form>
     {/if}
     <p class="private"><Lock size={16} aria-hidden="true" /><span>No data about your policies is collected. Your export is read in this browser and never sent anywhere.</span></p>
+    <label class="count">
+      <input type="checkbox" bind:checked={countReports} />
+      <span>Count this report. The page sends one blank request to this site, with nothing from your export.</span>
+    </label>
   </div>
 
   <div class="steps">
@@ -100,6 +105,9 @@
   textarea { width: 100%; height: 11.5rem; padding: 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--radius-small); background: var(--surface); font-family: var(--mono); font-size: 0.875rem; resize: vertical; }
   .error { margin-bottom: 1rem; padding: 0.75rem 1rem; max-width: none; color: var(--gets-through); background: var(--gets-through-tint); border-radius: var(--radius-small); font-weight: 600; }
   .private { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; color: var(--muted); }
+
+  .count { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; color: var(--muted); }
+  .count input { flex: none; width: 1rem; height: 1rem; margin: 0.25rem 0 0; accent-color: var(--action); }
 
   ol { display: grid; gap: 0.85rem; margin: 0.75rem 0 1.25rem; padding-left: 1.25rem; }
   li::marker { font-weight: 700; color: var(--action); }

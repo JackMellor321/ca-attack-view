@@ -6,7 +6,7 @@ Cloudflare (HTTPS) → Cloudflare Tunnel → nginx on the Pi, port 8085 → the 
 
 The tunnel connects outwards from the Pi, so you don't open any ports on your router. nginx listens only to the Pi itself, so nothing else on your network can reach the site directly.
 
-This guide uses `attack-view.mellorsec.co.uk`. The app needs an address of its own, not a folder of another site. To use a different one, change it in `nginx.conf` and both `wrangler.toml` files too.
+This guide uses `attack-view.mellorsec.co.uk`. The app needs an address of its own, not a folder of another site. To use a different one, change it in `nginx.conf` and all three `wrangler.toml` files too.
 
 ## First time
 
@@ -167,7 +167,7 @@ Cloudflare can add things of its own to a page:
 
 The counter on the main mellorsec.co.uk site works by the page sending a request to `/api/views`. This page isn't allowed to send requests, so it has a counter of its own.
 
-`visit-counter` is a small Cloudflare Worker. It counts each page view as the page passes through Cloudflare, so the page itself still sends nothing. It works the same with a tunnel.
+`visit-counter` is a small Cloudflare Worker. It counts each page view as the page passes through Cloudflare, so the page itself sends nothing for this. It works the same with a tunnel.
 
 | It records | It never records |
 |---|---|
@@ -197,11 +197,39 @@ $query = "SELECT toStartOfDay(timestamp) AS day, blob2 AS came_from, SUM(_sample
 
 Cloudflare keeps the numbers for [three months](https://developers.cloudflare.com/analytics/analytics-engine/limits/).
 
-If you don't use the counter, remove "Visits to this page are counted without cookies." from `src/App.svelte`.
+If you don't use the counter, take visits out of "Visits and opened reports are counted without cookies." in `src/App.svelte`.
+
+## Count opened reports
+
+`report-counter` is a small Cloudflare Worker that keeps one number: how many reports people have opened from their own export. Sample reports aren't counted.
+
+The page asks for a blank image at `/report-opened`, and the Worker adds one to the total. The address never changes, and nothing from the export or the results goes with it. To check, open the browser's developer tools, select **Network**, then load an export. Someone who doesn't want to be counted can untick the box under the upload area.
+
+| It saves | It never saves |
+|---|---|
+| One total | The date or time, IP address, browser, or anything from an export |
+
+**Deploy this before you release a version of the site that uses it.** Until then, reports still work but aren't counted.
+
+```
+cd deploy/report-counter
+npx.cmd wrangler@latest login
+npx.cmd wrangler@latest deploy
+```
+
+The first deploy also creates the database, stored in the EU. If it asks whether to create it, say yes.
+
+To see the number, sign in to Cloudflare, open **D1 SQL database**, select `ca-attack-view-reports`, then **Tables**, then `reports`. The table appears once the first report is counted. Or run this from the same folder:
+
+```
+npx.cmd wrangler@latest d1 execute ca-attack-view-reports --remote --command "SELECT opened FROM reports"
+```
+
+It counts reports, not people, so someone who opens three counts as three. A script could add to it, so treat it as a rough guide.
 
 ## See which companies use it
 
-`company-names` is a second small Cloudflare Worker. It runs one page, `/company`, where a visitor can choose to send their company's name. The report links to it, but still sends nothing itself.
+`company-names` is a second small Cloudflare Worker. It runs one page, `/company`, where a visitor can choose to send their company's name. The report links to it, but doesn't send the name or anything else itself.
 
 | It saves | It never saves |
 |---|---|
