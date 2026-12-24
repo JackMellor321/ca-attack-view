@@ -1,14 +1,11 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { attacks } from '../attacks/catalogue';
 import { parseExport } from '../model/parse-export';
 import { samples, type Sample } from '../samples/samples';
 import AttackDetail from './AttackDetail.svelte';
 import Results from './Results.svelte';
 import Start from './Start.svelte';
-
-// The theme asks the browser for its colour scheme, which doesn't exist here.
-vi.hoisted(() => vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {} })));
 
 /** Renders each page to HTML and checks what a browser would be given. */
 

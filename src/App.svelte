@@ -52,7 +52,7 @@
 </script>
 
 <!-- Browsers use the title as the name of a saved PDF. -->
-<svelte:head><title>{loaded ? 'Conditional Access attack report' : 'CA Attack View'}</title></svelte:head>
+<svelte:head><title>{loaded ? 'Conditional Access attack report' : 'Conditional Access policy attack checker | CA Attack View'}</title></svelte:head>
 
 <header class="screen-only">
   <div class="wrap">
