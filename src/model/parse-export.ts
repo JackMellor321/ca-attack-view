@@ -27,6 +27,9 @@ const BUILT_IN_CONTROLS: readonly string[] = [
   'compliantApplication', 'passwordChange', 'riskRemediation',
 ];
 
+/** Entra allows 240 policies in a tenant. Checking thousands would freeze the page. */
+const MAX_POLICIES = 500;
+
 /** Stops the whole import. Its message is shown to the person as it stands. */
 class ExportError extends Error {}
 
@@ -34,6 +37,9 @@ class ExportError extends Error {}
 export function parseExport(text: string): ParseOutcome {
   try {
     const { entries, warnings } = readList(text);
+    if (entries.length > MAX_POLICIES) {
+      throw new ExportError(`This has ${entries.length} policies. Entra allows 240 in a tenant, so this isn’t a single tenant’s export.`);
+    }
     const policies = entries.map(readPolicy);
     return { ok: true, policies, warnings: [...warnings, ...policies.flatMap(policyWarnings)] };
   } catch (error) {
