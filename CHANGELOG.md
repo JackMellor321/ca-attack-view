@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* suggest new policies for attacks that aren't stopped ([b35135b](https://github.com/JackMellor321/ca-attack-view/commit/b35135bc4683ac26e0e140aa3ef60166ecbaa785))
+* suggest the best next change and new policies ([8c1486e](https://github.com/JackMellor321/ca-attack-view/commit/8c1486e9f1c5d04360df27ddb6e5c13455fd2b8e))
+* suggest the best next policy change ([6a08d1e](https://github.com/JackMellor321/ca-attack-view/commit/6a08d1e3b9744aab3f813e3b7ac119040588d143))
+
 ## [0.4.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.3.1...v0.4.0) (2026-12-24)
 
 
