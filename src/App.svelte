@@ -104,6 +104,7 @@
       <p>Visits to this page are counted without cookies. Your export never leaves your browser.</p>
     </div>
     <ul>
+      <li><a href="/company" target="_blank" rel="noopener noreferrer">Add your company name</a></li>
       <li><a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview" target="_blank" rel="noopener noreferrer">Conditional Access on Microsoft Learn</a></li>
       <li><a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK</a></li>
     </ul>

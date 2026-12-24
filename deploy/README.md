@@ -6,7 +6,7 @@ Cloudflare (HTTPS) → Cloudflare Tunnel → nginx on the Pi, port 8085 → the 
 
 The tunnel connects outwards from the Pi, so you don't open any ports on your router. nginx listens only to the Pi itself, so nothing else on your network can reach the site directly.
 
-This guide uses `attack-view.mellorsec.co.uk`. The app needs an address of its own, not a folder of another site. To use a different one, change it in `nginx.conf` and `visit-counter/wrangler.toml` too.
+This guide uses `attack-view.mellorsec.co.uk`. The app needs an address of its own, not a folder of another site. To use a different one, change it in `nginx.conf` and both `wrangler.toml` files too.
 
 ## First time
 
@@ -198,3 +198,37 @@ $query = "SELECT toStartOfDay(timestamp) AS day, blob2 AS came_from, SUM(_sample
 Cloudflare keeps the numbers for [three months](https://developers.cloudflare.com/analytics/analytics-engine/limits/).
 
 If you don't use the counter, remove "Visits to this page are counted without cookies." from `src/App.svelte`.
+
+## See which companies use it
+
+`company-names` is a second small Cloudflare Worker. It runs one page, `/company`, where a visitor can choose to send their company's name. The report links to it, but still sends nothing itself.
+
+| It saves | It never saves |
+|---|---|
+| The company name, as typed | Anything from an export or a report |
+| The date | IP address, browser, or the time of day |
+
+**Deploy this before you release a version of the site that links to it.** Until then, the link leads to a missing page.
+
+1. On your PC, from the repository folder:
+
+   ```
+   cd deploy/company-names
+   npx.cmd wrangler@latest login
+   npx.cmd wrangler@latest deploy
+   ```
+
+   The first deploy also creates the database, stored in the EU. If it asks whether to create it, say yes.
+
+2. Open `https://attack-view.mellorsec.co.uk/company` and send a made-up name.
+
+To see the list, sign in to Cloudflare, open **D1 SQL database**, select `ca-attack-view-companies`, then **Tables**, then `companies`. You can delete a row there too, such as your test or a name someone asks you to remove. The table appears once the first name is sent.
+
+Only someone who can sign in to your Cloudflare account can read the list. The Worker has no page that shows it.
+
+- Anyone can type anything, so a name doesn't prove that the company uses the tool.
+- It accepts up to 100 names a day, so a bot can't fill the database. After that, visitors are asked to try again tomorrow.
+- Names stay until you delete them. The page says they're kept while the tool is online, so delete the database if you take the tool down.
+- The page says names may be used for marketing but won't be published. To publish them, change the wording in `pages.ts` first. It would only cover names sent after that.
+- If someone objects or asks for their name to be deleted, the law still applies, so act on it. A sole trader's name is personal data, and emailing or texting a sole trader for marketing [needs consent](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/business-to-business-marketing/) in most cases.
+- If you also run the visit counter, it doesn't count views of this page.

@@ -62,7 +62,7 @@
         <button type="submit" class="button primary">Check policies</button>
       </form>
     {/if}
-    <p class="private"><Lock size={16} aria-hidden="true" /><span>Your export is read in this browser and never sent anywhere.</span></p>
+    <p class="private"><Lock size={16} aria-hidden="true" /><span>No data about your policies is collected. Your export is read in this browser and never sent anywhere.</span></p>
   </div>
 
   <div class="steps">

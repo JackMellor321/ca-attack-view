@@ -15,6 +15,7 @@
   import type { Policy, PolicyState } from '../model/policy';
   import { samples, type Sample } from '../samples/samples';
   import AttackRow from './AttackRow.svelte';
+  import CompanyInvite from './CompanyInvite.svelte';
   import NewPolicies from './NewPolicies.svelte';
   import NextChange from './NextChange.svelte';
   import PolicyTable from './PolicyTable.svelte';
@@ -201,6 +202,8 @@
       </li>
     </ul>
   </section>
+
+  {#if !sample}<CompanyInvite />{/if}
 
   {#if changes.length}
     <TrialBar bind:this={trialBar} changes={changes.length} moved={previous.size} headline={headline(rows)} onundo={undoTrial} />
