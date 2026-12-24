@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.3.1...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* print a proper A4 report ([d1f4ae8](https://github.com/JackMellor321/ca-attack-view/commit/d1f4ae85b33626265c612d35fd40b50b11cbae41))
+
+
+### Bug Fixes
+
+* list the worst results first in a printed trial ([53c585a](https://github.com/JackMellor321/ca-attack-view/commit/53c585af8a2735df3c11318a05d5259896c804df))
+
 ## [0.3.1](https://github.com/JackMellor321/ca-attack-view/compare/v0.3.0...v0.3.1) (2026-12-24)
 
 
