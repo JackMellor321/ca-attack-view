@@ -81,7 +81,7 @@ Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.t
 | `src/samples` | Three fictional tenants, and a later export of one of them |
 | `src/testing` | `makePolicy`, which builds policies for tests |
 | `src/ui` | The parts of the page |
-| `deploy` | The nginx config, the visit and report counters, the company name page and the hosting guide |
+| `deploy` | The nginx config, the visit and report counters, the company name page, the private stats page and the hosting guide |
 | `prerender.ts` | Writes the start page's text into `index.html` during the build, so search engines can read it |
 | `design` | The source of the picture shown when someone shares a link |
 | `public` | The icon, link picture, `robots.txt` and `sitemap.xml` |

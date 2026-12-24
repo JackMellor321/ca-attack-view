@@ -1,0 +1,32 @@
+name = "mellorsec-stats"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+# The main site's counter is a Worker on the same domain. Without this, requests to it would skip Workers and miss it.
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = false
+preview_urls = false
+
+# The first deploy creates this address. If you use another one, change it here.
+[[routes]]
+pattern = "stats.mellorsec.co.uk"
+custom_domain = true
+
+# Not a secret: it's part of every address in your Cloudflare dashboard.
+# The token that goes with it is a secret, so it's never in this file. See deploy/README.md.
+[vars]
+ACCOUNT_ID = "99674a86418c351df864e95443787e9e"
+
+# These are the counters' own databases. Wrangler finds them by name, so deploy those two first.
+[[d1_databases]]
+binding = "REPORTS"
+database_name = "ca-attack-view-reports"
+jurisdiction = "eu"
+
+[[d1_databases]]
+binding = "COMPANIES"
+database_name = "ca-attack-view-companies"
+jurisdiction = "eu"
+
+# Keeps names out of Cloudflare's logs.
+[observability]
+enabled = false
