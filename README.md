@@ -72,6 +72,8 @@ Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.t
 | `src/testing` | `makePolicy`, which builds policies for tests |
 | `src/ui` | The parts of the page |
 | `deploy` | The nginx config, the visit counter, the company name page and the hosting guide |
+| `prerender.ts` | Writes the start page's text into `index.html` during the build, so search engines can read it |
+| `public` | The icon, `robots.txt` and `sitemap.xml` |
 | `src/app.css` | Colours, font and spacing for the whole page |
 
 Never commit a real tenant export.

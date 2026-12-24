@@ -11,7 +11,8 @@
     "noFallthroughCasesInSwitch": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["deploy/**/*.ts", "src/**/*.ts", "src/**/*.svelte", "vite.config.ts"]
+  "include": ["deploy/**/*.ts", "src/**/*.ts", "src/**/*.svelte", "prerender.ts", "vite.config.ts"]
 }

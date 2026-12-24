@@ -3,11 +3,12 @@
 type Theme = 'light' | 'dark';
 
 const KEY = 'ca-attack-view-theme';
-const device = matchMedia('(prefers-color-scheme: dark)');
+// The build renders the start page outside a browser, where there's no matchMedia.
+const device = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
 
 let chosen = $state<Theme | null>(readChoice());
-let deviceTheme = $state<Theme>(device.matches ? 'dark' : 'light');
-device.addEventListener('change', () => (deviceTheme = device.matches ? 'dark' : 'light'));
+let deviceTheme = $state<Theme>(device?.matches ? 'dark' : 'light');
+device?.addEventListener('change', () => (deviceTheme = device.matches ? 'dark' : 'light'));
 
 export const theme = {
   get current(): Theme {
