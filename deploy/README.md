@@ -114,7 +114,14 @@ curl -sI https://attack-view.mellorsec.co.uk/ | grep -i content-security-policy
 
 The answer should include `connect-src 'none'`. That line makes the browser refuse to send anything from the page.
 
-Cloudflare's Web Analytics, Rocket Loader and Email Obfuscation can add scripts to a page. This site's security policy refuses to run them. If any is on for your domain, add a [configuration rule](https://developers.cloudflare.com/rules/configuration-rules/settings/) that turns all three off when the hostname is this address, so your main site keeps them.
+Cloudflare can add things of its own to a page:
+
+| Feature | What it does here | What to do |
+|---|---|---|
+| Web Analytics | Adds a script. The security policy refuses to run it | Nothing. `no-transform` in `nginx.conf` [stops it being added](https://developers.cloudflare.com/web-analytics/faq/) |
+| Rocket Loader, Email Obfuscation | Change scripts and addresses in the page | If either is on, turn it off for this address with a [configuration rule](https://developers.cloudflare.com/rules/configuration-rules/settings/) |
+| Bot Fight Mode | Adds a script. The security policy refuses to run it, which shows as an error in the browser console | Nothing. The error is harmless |
+| Network Error Logging | Asks browsers to tell Cloudflare when the site fails to load. The security policy can't stop this | Turn it off for the domain under [**Network**](https://developers.cloudflare.com/network-error-logging/get-started/) |
 
 ## Count visits
 
