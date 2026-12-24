@@ -14,6 +14,7 @@
   } from './report-content';
   import { effectLabels, exclusionLabels, resultLabels, resultName } from './result-labels';
   import ResultBadge from './ResultBadge.svelte';
+  import './paper.css';
 
   /**
    * The report people print or save as a PDF. It's laid out for paper and hidden on screen.
@@ -57,7 +58,7 @@
   {/each}
 {/snippet}
 
-<article class="report">
+<article class="paper">
   <section class="first">
     <header>
       <img src="/favicon.svg" alt="" />
@@ -242,81 +243,3 @@
     </section>
   </section>
 </article>
-
-<style>
-  .report { font-size: 9pt; line-height: 1.4; color: var(--text); }
-  .whole, .notice, .verdict { break-inside: avoid; }
-  .new-page { break-before: page; }
-  p { max-width: none; }
-
-  header { display: flex; align-items: center; gap: 2mm; margin-bottom: 5mm; font-weight: 650; }
-  header img { width: 6mm; height: 6mm; }
-  h1 { font-size: 23pt; }
-  h2 { font-size: 14pt; margin-bottom: 3mm; }
-  h3 { font-size: 11.5pt; line-height: 1.3; }
-  .lead { margin: -1.5mm 0 3mm; color: var(--muted); }
-
-  .about { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 10mm; margin: 4mm 0 6mm; }
-  .about dt, .plain dt { font-weight: 650; }
-  .about dt { color: var(--muted); font-weight: 400; }
-  .about dd { overflow-wrap: anywhere; }
-
-  .verdict { padding: 5mm; background: var(--sunken); border-radius: 2mm; }
-  .verdict h2 { font-size: 17pt; margin-bottom: 1mm; }
-  .bar { display: flex; gap: 0.7mm; margin: 4mm 0; }
-  .bar span { flex: 1; height: 2mm; background: var(--tone); }
-  .counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5mm; }
-  .counts div { display: flex; flex-direction: column; }
-  .counts dt { order: 1; color: var(--tone); font-weight: 650; }
-  .counts dd { font-size: 17pt; font-weight: 700; line-height: 1.2; }
-  .counts .meaning { order: 2; font-size: 8pt; font-weight: 400; line-height: 1.4; color: var(--muted); }
-
-  .gets-through { --tone: var(--gets-through); }
-  .cant-tell { --tone: var(--cant-tell); }
-  .partial { --tone: var(--partial); }
-  .blocked { --tone: var(--blocked); }
-
-  .notice { margin-top: 4mm; padding: 3mm 4mm; background: var(--partial-tint); border-radius: 2mm; overflow-wrap: anywhere; }
-  .notice h3 { font-size: 10pt; }
-  .whole { margin-top: 8mm; }
-  .new-page > .whole:first-child { margin-top: 0; }
-
-  table { width: 100%; border-collapse: collapse; }
-  tr { break-inside: avoid; }
-  th, td { padding: 1.5mm 3mm 1.5mm 0; text-align: left; vertical-align: top; border-bottom: 0.25mm solid var(--line); overflow-wrap: anywhere; }
-  th:last-child, td:last-child { padding-right: 0; }
-  thead th { color: var(--muted); font-weight: 400; border-bottom-color: var(--line-strong); }
-  tbody th { font-weight: 650; }
-  .report :global(.badge) { font-size: 8.5pt; line-height: 1.3; white-space: nowrap; }
-  .report :global(.badge svg) { width: 3.2mm; height: 3.2mm; }
-  .first :is(th, td) { padding-block: 1.2mm; }
-  .first tbody th { width: 53mm; }
-  .first .result { width: 39mm; }
-  .plan { --tone: var(--action); }
-  .plan .whole > p { margin-bottom: 1.5mm; color: var(--muted); }
-  .plan .whole > p + .attack { margin-top: 5mm; }
-  .next h3 { margin-top: 3mm; }
-  .next th, .next td { width: 33%; }
-  .policies { table-layout: fixed; }
-  .policies thead th:first-child { width: 11mm; }
-  .policies thead th:nth-child(2) { width: 30%; }
-  .policies thead th:nth-child(3) { width: 21mm; }
-  .exclusions { table-layout: fixed; }
-  .exclusions th:first-child { width: 12mm; }
-  .exclusions thead th:nth-child(2) { width: 48%; }
-
-  .attack { padding-top: 3mm; border-top: 0.8mm solid var(--tone); }
-  .title { display: flex; justify-content: space-between; align-items: center; gap: 5mm; }
-  .reason { margin-bottom: 1.5mm; }
-  .attack dl div, .plain div { display: grid; grid-template-columns: 34mm minmax(0, 1fr); gap: 4mm; padding: 1.1mm 0; border-top: 0.25mm solid var(--line); break-inside: avoid; }
-  .attack dt { color: var(--muted); }
-  dd { overflow-wrap: anywhere; }
-  strong { font-weight: 600; }
-  ul { padding-left: 4mm; }
-
-  .sources { padding: 0; list-style: none; columns: 2; column-gap: 8mm; }
-  .sources li { margin-bottom: 1.8mm; break-inside: avoid; font-size: 8pt; overflow-wrap: anywhere; }
-  .sources strong { display: block; }
-  .sources a { color: var(--muted); text-decoration: none; }
-  .end { margin-top: 6mm; color: var(--muted); }
-</style>

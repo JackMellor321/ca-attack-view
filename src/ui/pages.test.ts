@@ -5,6 +5,7 @@ import { parseExport } from '../model/parse-export';
 import { sampleComparison, samples, type Sample } from '../samples/samples';
 import AttackDetail from './AttackDetail.svelte';
 import Compare from './Compare.svelte';
+import { shortenNames } from './compare-content';
 import CompareInput from './CompareInput.svelte';
 import Results from './Results.svelte';
 import Start from './Start.svelte';
@@ -197,6 +198,16 @@ describe('a comparison', () => {
     expect(html).toContain('newly left out');
   });
 
+  it('includes a printed report with every attack, change, exclusion and limit', () => {
+    const html = page(older.data, newer.data);
+    const report = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+    expect(report).toContain('Protection got worse for 2 attacks and better for 2');
+    for (const { name } of attacks) expect(report).toContain(`>${name}</th>`);
+    for (const name of ['CA002', 'CA003', 'CA004', 'CA007']) expect(report).toMatch(new RegExp(`<th scope="row"[^>]*>${name}`));
+    expect(report).toContain('Newly left out: E2');
+    for (const limit of ['Changes to groups and locations', 'Security defaults', 'Per-user MFA']) expect(report).toContain(limit);
+  });
+
   it('warns when the exports are the wrong way round, share nothing or have no policy on', () => {
     expect(page(newer.data, older.data)).toContain('These may be the wrong way round');
     expect(page(older.data, samples.find(({ id }) => id === 'strong')!.data)).toContain('may be from different tenants');
@@ -226,6 +237,12 @@ describe('a comparison', () => {
       expect(html).toContain('&lt;img src=x');
       expect(html).not.toMatch(/<img src=x|<script/);
     }
+  });
+
+  it('shortens a long list of policies in print, and says how many it left out', () => {
+    const names = Array.from({ length: 60 }, (_, index) => `Policy ${index + 1}`);
+    expect(shortenNames(names)).toBe('Policy 1, Policy 2, Policy 3 and 57 more policies');
+    expect(shortenNames(names.slice(0, 5))).toBe('Policy 1, Policy 2, Policy 3, Policy 4, Policy 5');
   });
 
   it('needs both exports before it can start', () => {

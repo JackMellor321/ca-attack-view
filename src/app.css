@@ -136,6 +136,11 @@ h1:focus { outline: none; }
   @bottom-right { content: counter(page) ' of ' counter(pages); font: 8pt 'Hanken Grotesk Variable', sans-serif; color: #565f7b; }
 }
 
+/* The comparison's own footer. The rest comes from the rule above. */
+@page comparison {
+  @bottom-left { content: 'Conditional Access comparison'; }
+}
+
 @media print {
   body { background: none; }
   .screen-only { display: none !important; }
