@@ -1,5 +1,6 @@
 import type { Assessment } from '../attacks/assess';
 import type { NewPolicy, NewPolicyPlan } from '../attacks/new-policies';
+import { listPolicySettings } from '../attacks/policy-setup';
 import type { Suggestion } from '../attacks/next-change';
 import type { Policy } from '../model/policy';
 import type { AttackResult, Exclusion, PolicyEvidence, Source } from '../model/result';
@@ -104,16 +105,12 @@ export function describePlan({ turnOn }: NewPolicyPlan, policies: Policy[]): str
 
 export const rolloutAdvice = 'Create each policy in report-only mode with your emergency access accounts left out, and check in the sign-in logs who it would affect before you turn it on. Report-only mode can’t test policies for user actions, so try those with a small pilot group.';
 
-/** How to set a new policy up, as terms and values. */
-export function listSettings({ who, leavesOut, apps, condition, does, licence, before }: NewPolicy): [term: string, value: string][] {
+/** How to set a new policy up, for the printed report. */
+export function listSettings(suggestion: NewPolicy): [term: string, values: string[]][] {
   return [
-    ['Applies to', who],
-    ['Leave out', leavesOut],
-    ['Apps or actions', apps],
-    ...(condition ? [['Only when', condition] as [string, string]] : []),
-    ['What it does', does],
-    ['Licence', licence],
-    ['Beforehand', before],
+    ['Licence', [suggestion.licence]],
+    ['Beforehand', [suggestion.before]],
+    ...listPolicySettings(suggestion).map(({ where, set }): [string, string[]] => [where, set]),
   ];
 }
 
