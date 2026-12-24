@@ -178,7 +178,7 @@
                 <dt>What it adds</dt>
                 <dd>{#each moves as { attack, from, to }}<p>{attack.name}: {resultName(from)}, then <strong>{resultName(to)}</strong></p>{/each}</dd>
               </div>
-              {#each listSettings(added) as [term, value]}<div><dt>{term}</dt><dd>{value}</dd></div>{/each}
+              {#each listSettings(added) as [term, values]}<div><dt>{term}</dt><dd>{#each values as value}<p>{value}</p>{/each}</dd></div>{/each}
             </dl>
           </section>
         </div>

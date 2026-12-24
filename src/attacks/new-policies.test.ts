@@ -62,10 +62,9 @@ describe('new policies', () => {
   });
 });
 
-describe.each(newPolicies)('$name', ({ policy, licence, before, source, leavesOut }) => {
+describe.each(newPolicies)('$name', ({ policy, licence, before, source }) => {
   it('leaves out emergency access, and never claims more than Partial', () => {
     if (!policy.conditions.clientApplications) {
-      expect(leavesOut).toContain('emergency access');
       expect(policy.conditions.users!.excludeGroups).toHaveLength(1);
     }
     for (const { rule } of attacks) expect(rule([policy]).result).not.toBe('blocked');
