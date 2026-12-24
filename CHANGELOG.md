@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1](https://github.com/JackMellor321/ca-attack-view/compare/v0.3.0...v0.3.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deploy:** stop Cloudflare adding its analytics script ([704896b](https://github.com/JackMellor321/ca-attack-view/commit/704896b2090f704e6be7e199b00d83518fa1d68d))
+* print a light report with every attack, whatever the browser does ([c10bac9](https://github.com/JackMellor321/ca-attack-view/commit/c10bac98d5cc3ff5ab65da5e2a46b6cad2e931a1))
+* say how much a policy that isn't on would really help ([9aae403](https://github.com/JackMellor321/ca-attack-view/commit/9aae4038b756cdf5c1a1da17d153afadeb80cf90))
+
 ## [0.3.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.2.0...v0.3.0) (2026-12-23)
 
 
