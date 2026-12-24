@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.11.0...v0.12.0) (2026-12-24)
+
+
+### Features
+
+* print a comparison as a proper A4 report ([#22](https://github.com/JackMellor321/ca-attack-view/issues/22)) ([6445880](https://github.com/JackMellor321/ca-attack-view/commit/6445880a12ed928e209c45930cff60aca6cc05fc))
+
 ## [0.11.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.10.0...v0.11.0) (2026-12-24)
 
 
