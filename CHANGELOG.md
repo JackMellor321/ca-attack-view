@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.1](https://github.com/JackMellor321/ca-attack-view/compare/v0.7.0...v0.7.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* refuse files with far more policies than a tenant can have ([a0c6dee](https://github.com/JackMellor321/ca-attack-view/commit/a0c6dee1b32dd6c9f528810b01b700e43a22abb4))
+* refuse releases that contain links ([cb68b13](https://github.com/JackMellor321/ca-attack-view/commit/cb68b13661f9b758e26dc3a6b46ffd8d5ddfa2df))
+* tighten releases and refuse oversized exports ([8f3fc9b](https://github.com/JackMellor321/ca-attack-view/commit/8f3fc9b34abeccbcea3e183dbcffb5ac3a0ce034))
+
 ## [0.7.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.6.0...v0.7.0) (2026-12-24)
 
 
