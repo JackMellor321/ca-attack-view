@@ -13,18 +13,18 @@
     result: AttackResult;
     /** The real result, when a trial has changed it. */
     previous?: AttackResult;
-    expanded: boolean;
+    /** Hidden by the filter. A printed report still includes it. */
+    filtered: boolean;
     trialFor?: TrialFor;
   }
-  let { row, result, previous, expanded, trialFor }: Props = $props();
+  let { row, result, previous, filtered, trialFor }: Props = $props();
   let open = $state(false);
-  const visible = $derived(open || expanded);
   const detailId = $derived(`detail-${row.attack.id}`);
   const Icon = $derived(attackIcon(row.attack.id));
 </script>
 
-<li>
-  <button type="button" class="row" aria-expanded={visible} aria-controls={detailId} onclick={() => (open = !open)}>
+<li class={{ filtered }}>
+  <button type="button" class="row" aria-expanded={open} aria-controls={detailId} onclick={() => (open = !open)}>
     <span class="icon"><Icon size={20} aria-hidden="true" /></span>
     <span class="text">
       <span class="name">{row.attack.name}</span>
@@ -35,15 +35,15 @@
       <ResultBadge kind={result.result} label={resultName(result)} />
       {#if previous}<span class="was">Really: {resultName(previous)}</span>{/if}
     </span>
-    <span class={['chevron', { open: visible }]}><ChevronDown size={20} aria-hidden="true" /></span>
+    <span class={['chevron', { open }]}><ChevronDown size={20} aria-hidden="true" /></span>
   </button>
-  <div id={detailId} hidden={!visible}>
-    {#if visible}<AttackDetail attack={row.attack} {result} {trialFor} />{/if}
-  </div>
+  <!-- Always here, so a printed report includes it whether or not it's open. -->
+  <div id={detailId} class={{ closed: !open }}><AttackDetail attack={row.attack} {result} {trialFor} /></div>
 </li>
 
 <style>
   li { border-top: 1px solid var(--line); }
+  @media screen { .filtered, .closed { display: none; } }
   .row {
     display: grid;
     grid-template-columns: 2.25rem minmax(0, 1fr) var(--path-column) var(--result-column) 1.25rem;

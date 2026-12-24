@@ -61,8 +61,6 @@
   select { width: 100%; max-width: 9.5rem; min-height: 2.25rem; padding: 0 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--radius-small); background: var(--surface); color: var(--text); font: inherit; }
   select.on { border-color: var(--blocked); }
   .really { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.875rem; }
-  .print-only { display: none; }
-  @media print { .print-only { display: inline; } }
   .inactive td, .inactive th { color: var(--muted); }
 
   @media screen and (max-width: 52rem) {

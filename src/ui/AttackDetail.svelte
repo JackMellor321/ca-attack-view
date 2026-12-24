@@ -99,7 +99,7 @@
     </section>
   </div>
 
-  <DetectionQuery detection={attack.detection} attackName={attack.name} />
+  <div class="wide screen-only"><DetectionQuery detection={attack.detection} attackName={attack.name} /></div>
 </div>
 
 <style>
@@ -112,6 +112,7 @@
     border-top: 1px solid var(--line);
   }
   .main, .side { display: grid; gap: 1.5rem; align-content: start; min-width: 0; }
+  .wide { grid-column: 1 / -1; min-width: 0; }
   h3 { margin-bottom: 0.3rem; }
   ul { padding: 0; list-style: none; display: grid; gap: 0.75rem; }
   .bullets { padding-left: 1.1rem; list-style: disc; gap: 0.35rem; }

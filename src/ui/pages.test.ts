@@ -47,6 +47,11 @@ describe('an uploaded export', () => {
     expect(html).not.toContain('This tenant is fictional');
   });
 
+  it('includes every attack’s detail, so a browser can print it without running any code', () => {
+    const html = resultsPage(sme.data);
+    expect(html.match(/How the attack works/g)).toHaveLength(attacks.length);
+  });
+
   it('shows no trial until a state is changed', () => {
     const html = resultsPage(sme.data);
     expect(html).toContain('aria-label="State of CA004 Block device code flow"');

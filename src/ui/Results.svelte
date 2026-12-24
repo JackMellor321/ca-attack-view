@@ -5,7 +5,7 @@
   import ShieldOff from '@lucide/svelte/icons/shield-off';
   import Smartphone from '@lucide/svelte/icons/smartphone';
   import UsersRound from '@lucide/svelte/icons/users-round';
-  import { flushSync, onMount, tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { assess, countResults, headline, type ResultKind } from '../attacks/assess';
   import { attacks } from '../attacks/catalogue';
   import { changedResults, listChanges, withTrial, type Trial } from '../attacks/trial';
@@ -14,11 +14,11 @@
   import { samples, type Sample } from '../samples/samples';
   import AttackRow from './AttackRow.svelte';
   import PolicyTable from './PolicyTable.svelte';
-  import { resultLabels } from './result-labels';
+  import ResultBadge from './ResultBadge.svelte';
+  import { resultLabels, resultName } from './result-labels';
   import SamplePicker from './SamplePicker.svelte';
   import Summary from './Summary.svelte';
   import TrialBar from './TrialBar.svelte';
-  import { theme } from './theme.svelte';
 
   interface Props {
     name: string;
@@ -32,7 +32,6 @@
   let { name, policies, warnings, sample, onsample, onclose }: Props = $props();
 
   let filter = $state<ResultKind | 'all'>('all');
-  let printing = $state(false);
   let title: HTMLHeadingElement;
   onMount(() => title.focus());
 
@@ -75,20 +74,13 @@
   }
   const counts = $derived(countResults(rows));
   const answered = $derived(rows.flatMap((row) => (row.result ? [{ row, result: row.result }] : [])));
-  const shown = $derived(answered.filter(({ result }) => printing || filter === 'all' || result.result === filter));
+  const inFilter = (kind: ResultKind) => filter === 'all' || kind === filter;
+  const shown = $derived(answered.filter(({ result }) => inFilter(result.result)));
   const failed = $derived(rows.filter((row) => row.status === 'failed'));
 
   const inState = (state: Policy['state']) => tried.filter((policy) => policy.state === state).length;
   const enabled = $derived(inState('enabled'));
-
-  /** A printed report is always light, with every attack opened. */
-  function setPrinting(value: boolean) {
-    flushSync(() => (printing = value));
-    document.documentElement.dataset.theme = value ? 'light' : theme.current;
-  }
 </script>
-
-<svelte:window onbeforeprint={() => setPrinting(true)} onafterprint={() => setPrinting(false)} />
 
 <div class="wrap page">
   <div class="actions screen-only">
@@ -146,16 +138,25 @@
       <div class="heading">
         <h2 id="attacks-title">Attacks</h2>
         {#if filter !== 'all'}
-          <p class="muted">
+          <p class="muted screen-only">
             Showing {shown.length} of {answered.length}: {resultLabels[filter].name.toLowerCase()}.
             <button type="button" class="link" onclick={() => (filter = 'all')}>Show all</button>
           </p>
         {/if}
       </div>
+      <!-- The first page of a printed report. The detail follows on the next. -->
+      <table class="panel print-only overview">
+        <thead><tr><th scope="col">Attack</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          {#each answered as { row, result } (row.attack.id)}
+            <tr><th scope="row">{row.attack.name}<span class="muted">{result.reason}</span></th><td><ResultBadge kind={result.result} label={resultName(result)} /></td></tr>
+          {/each}
+        </tbody>
+      </table>
       <div class="panel board">
         <div class="columns" aria-hidden="true"><span>Attack</span><span>Your policies</span><span>Result</span></div>
         <ul>
-          {#each shown as { row, result } (row.attack.id)}<AttackRow {row} {result} previous={previous.get(row.attack.id)} expanded={printing} {trialFor} />{/each}
+          {#each answered as { row, result } (row.attack.id)}<AttackRow {row} {result} previous={previous.get(row.attack.id)} filtered={!inFilter(result.result)} {trialFor} />{/each}
         </ul>
       </div>
     </section>
@@ -223,7 +224,15 @@
   .board { --path-column: 11rem; --result-column: 14rem; overflow: hidden; }
   .board ul { padding: 0; list-style: none; }
   .columns { display: grid; grid-template-columns: minmax(0, 1fr) var(--path-column) var(--result-column) 1.25rem; column-gap: 1rem; padding: 0.65rem 1.5rem; background: var(--sunken); color: var(--muted); font-size: 0.875rem; font-weight: 600; }
-  @media print { .page { padding-bottom: 1rem; } .board { --path-column: 8rem; } section + section { margin-top: 2rem; } }
+  
+  .overview { width: 100%; border-collapse: collapse; }
+  .overview th, .overview td { padding: 0.55rem 1.5rem; text-align: left; border-top: 1px solid var(--line); }
+  .overview thead th { border-top: 0; color: var(--muted); font-size: 0.875rem; }
+  .overview tbody th { font-weight: 650; }
+  .overview tbody th span { display: block; font-weight: 400; }
+  .overview td { width: 15rem; }
+
+  @media print { .overview { display: table; } .columns { display: none; } .board { break-before: page; } .page { padding-bottom: 1rem; } .board { --path-column: 8rem; } section + section { margin-top: 2rem; } }
   .columns span:nth-child(2) { text-align: center; }
 
   .warnings { margin-top: 1.5rem; padding: 1.25rem 1.5rem; background: var(--partial-tint); border: 1px solid var(--partial); border-radius: var(--radius); }

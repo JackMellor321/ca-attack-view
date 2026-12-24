@@ -38,7 +38,7 @@
 <style>
   .bar { display: flex; gap: 3px; height: 0.625rem; border-radius: 5px; overflow: hidden; }
   .bar span { flex: 1; background: var(--tone); transition: opacity 160ms; }
-  .bar .dim { opacity: 0.25; }
+  @media screen { .bar .dim { opacity: 0.25; } }
   .gets-through { --tone: var(--gets-through); --tint: var(--gets-through-tint); }
   .partial { --tone: var(--partial); --tint: var(--partial-tint); }
   .cant-tell { --tone: var(--cant-tell); --tint: var(--cant-tell-tint); }
@@ -47,7 +47,7 @@
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1rem; }
   button { display: grid; gap: 0.1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); text-align: left; }
   button:hover:not(:disabled) { border-color: var(--tone); }
-  button[aria-pressed='true'] { border-color: var(--tone); background: var(--tint); box-shadow: inset 0 0 0 1px var(--tone); }
+  @media screen { button[aria-pressed='true'] { border-color: var(--tone); background: var(--tint); box-shadow: inset 0 0 0 1px var(--tone); } }
   button:disabled { cursor: default; background: transparent; }
   .count { font-size: 1.75rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
   .label { display: flex; align-items: center; gap: 0.375rem; color: var(--tone); font-weight: 600; font-size: 0.9375rem; }
