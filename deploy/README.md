@@ -152,7 +152,7 @@ nginx doesn't need a reload for either.
 curl -sI https://attack-view.mellorsec.co.uk/ | grep -i content-security-policy
 ```
 
-The answer should include `connect-src 'none'`. That line makes the browser refuse to send anything from the page.
+The answer should include `connect-src 'none'`. That line makes the browser refuse background uploads from the page. It can still ask this site for a file, which is how reports are counted.
 
 Cloudflare can add things of its own to a page:
 
