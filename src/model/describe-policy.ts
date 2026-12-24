@@ -1,4 +1,5 @@
 import { nameOf } from './entra-names';
+import { describeLocations } from './describe-locations';
 import type { Policy, PolicyState } from './policy';
 
 /** Short, plain descriptions for the policy table. Not used by the rules. */
@@ -51,6 +52,13 @@ export function describeWho(policy: Policy): string {
     ...(users.excludeGuestsOrExternalUsers ? ['some guest or external users'] : []),
   ];
   return withExceptions(included.length ? join(included) : 'No users', excluded);
+}
+
+/** Null unless the policy depends on location and the optional named locations file is there to explain it. */
+export function describeWhere({ conditions: { locations } }: Policy): string | null {
+  if (!locations?.named) return null;
+  const text = describeLocations(locations, locations.named);
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function describeApps(policy: Policy): string {

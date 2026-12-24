@@ -48,6 +48,8 @@ ATT&CK mappings are my judgement. IDs and names were checked against MITRE's pub
 
 **The export never shows:** group members, who holds a role, what a named location contains, per-user MFA, or which MFA methods people have registered.
 
+**Optional extra files (agreed 24 December 2026):** the report can also read [named locations](https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-namedlocations?view=graph-rest-1.0) and [authentication strengths](https://learn.microsoft.com/en-us/graph/api/authenticationstrengthroot-list-policies?view=graph-rest-1.0). Without them, every result stays as the policy export alone gives it. The rules never guess how two places relate: an IP range isn't matched to a country, GPS countries aren't matched to IP ones, and "All trusted locations" may include MFA trusted IPs that the file doesn't list.
+
 Sources: [policy](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccesspolicy?view=graph-rest-1.0), [conditions](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessconditionset?view=graph-rest-1.0), [users](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessusers?view=graph-rest-1.0), [apps](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessapplications?view=graph-rest-1.0), [grant controls](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessgrantcontrols?view=graph-rest-1.0)
 
 ### The eight attacks

@@ -1,6 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { attacks } from '../attacks/catalogue';
+import { noExtraFiles, parseExtraFile } from '../model/extra-files';
 import { parseExport } from '../model/parse-export';
 import { sampleComparison, samples, type Sample } from '../samples/samples';
 import AttackDetail from './AttackDetail.svelte';
@@ -23,7 +24,62 @@ function resultsPage(data: unknown, sample: Sample | null = null, name = 'export
   }).body;
 }
 
+/** A report on an export whose policies block sign-ins outside one place and ask for MFA inside it. */
+function pageWithLocations(name: string, added = true): string {
+  const data = structuredClone(sme.data) as { value: Record<string, any>[] };
+  const [block, mfa] = [data.value[0]!, structuredClone(data.value[0]!)];
+  for (const [policy, id, control, locations] of [
+    [block, 'outside', 'block', { includeLocations: ['All'], excludeLocations: ['uk'] }],
+    [mfa, 'inside', 'mfa', { includeLocations: ['uk'], excludeLocations: [] }],
+  ] as const) {
+    Object.assign(policy, { id, displayName: id, state: 'enabled' });
+    Object.assign(policy.conditions, { clientAppTypes: ['all'], locations });
+    Object.assign(policy.conditions.users, { includeUsers: ['All'], excludeUsers: [], excludeGroups: [], excludeRoles: [] });
+    Object.assign(policy.conditions.applications, { includeApplications: ['All'], excludeApplications: [] });
+    policy.grantControls.builtInControls = [control];
+  }
+  const outcome = parseExport(JSON.stringify({ value: [block, mfa] }));
+  if (!outcome.ok) throw new Error(outcome.error);
+  const extra = parseExtraFile(JSON.stringify({ value: [{ id: 'uk', displayName: name, countriesAndRegions: ['GB'] }] }), outcome.policies);
+  if (!extra.ok) throw new Error(extra.error);
+  return render(Results, {
+    props: {
+      name: 'export.json', policies: outcome.policies, warnings: [], sample: null, onsample: ignore, onclose: ignore, oncompare: ignore,
+      extras: added ? { ...noExtraFiles, ...extra.extra } : noExtraFiles, onextratext: ignore, onextrafile: ignore, onremoveextra: ignore,
+    },
+  }).body;
+}
+
 const sme = samples.find((sample) => sample.id === 'sme')!;
+
+describe('the optional extra files', () => {
+  it('say whether they would help before any is added', () => {
+    const html = pageWithLocations('UK', false);
+    expect(html).toContain('Optional');
+    expect(html).toContain('Your policies use 1 named location');
+    expect(html).toContain('None of your policies uses one.');
+    expect(html).not.toContain('What changed');
+  });
+
+  it('show what changed, and where each policy applies, on the page and in print', () => {
+    const html = pageWithLocations('UK');
+    expect(html).toContain('What changed');
+    expect(html).toContain('1 location read. Your policies use 1 of them.');
+    const end = html.indexOf('</article>');
+    for (const part of [html.slice(0, end), html.slice(end)]) expect(part).toContain('Sign-ins from outside “UK” (United Kingdom)');
+    expect(html.slice(0, end)).toContain('Extra files');
+  });
+
+  it('show a hostile location name as plain text', () => {
+    const html = pageWithLocations(hostile);
+    expect(html).toContain('&lt;img src=x');
+    expect(html).not.toMatch(/<img src=x|<script/);
+  });
+
+  it('aren’t offered on a sample', () => {
+    expect(resultsPage(sme.data, sme)).not.toContain('Add extra files');
+  });
+});
 
 describe('an uploaded export', () => {
   it('shows hostile text from the export as plain text', () => {

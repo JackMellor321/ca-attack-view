@@ -1,6 +1,8 @@
 import type { Exclusion } from '../model/result';
 import type { ClientAppType, Policy, PolicyConditions } from '../model/policy';
 import type { Verdict } from './controls';
+import { describeLocations } from '../model/describe-locations';
+import { policiesByRegion } from './regions';
 
 /**
  * Works out how much of an attack a set of policies stops. The rules decide what counts
@@ -22,6 +24,15 @@ export interface Route {
 const COMMON_PLATFORMS = ['android', 'iOS', 'windows', 'macOS', 'linux'] as const;
 const PLATFORMS = [...COMMON_PLATFORMS, 'windowsPhone', 'rest'] as const;
 type Platform = (typeof PLATFORMS)[number];
+
+/** Narrows a check to sign-ins from one platform, one region or both. */
+interface Slice {
+  platform?: Platform;
+  /** Set when every policy being checked applies throughout the region, so locations no longer matter. */
+  oneRegion?: boolean;
+  /** Shared between regions, because a policy's own reach is the same in all of them. */
+  known?: { reaches: Map<Policy, ReturnType<typeof reachOf>>; facts: Map<Policy, Facts> };
+}
 
 export type UserAction = 'urn:user:registersecurityinfo' | 'urn:user:registerdevice';
 
@@ -80,24 +91,48 @@ export const guestTypeNames = new Map([
 ]);
 
 export function measure(policies: Policy[], aim: Aim, judge: Judge): Coverage {
+  const overall = measurePlatforms(policies, aim, judge);
+  if (overall.status === 'covered' || overall.status === 'none') return overall;
+  const regions = policiesByRegion(policies);
+  if (!regions.length) return overall;
+
+  const platforms = policies.some(({ conditions }) => conditions.platforms) ? PLATFORMS : [undefined];
+  const slices = platforms.map((platform): Slice => ({ platform, oneRegion: true, known: { reaches: new Map(), facts: new Map() } }));
+  const each: Coverage[] = [];
+  for (const inRegion of regions) {
+    for (const slice of slices) {
+      const found = measureOn(inRegion, aim, judge, slice);
+      // One open region is enough to leave the answer as it was.
+      if (found.status !== 'covered' && (found.status !== 'excluded' || overall.status === 'excluded')) return overall;
+      each.push(found);
+    }
+  }
+  return addUp(each, policies, overall.unknowns);
+}
+
+/** For when every slice is covered, apart from exclusions. */
+function addUp(each: Coverage[], policies: Policy[], unknowns: string[]): Coverage {
+  const cited = policies.filter((policy) => each.some((found) => found.policies.includes(policy)));
+  if (each.every(({ status }) => status === 'covered')) return { status: 'covered', leftOut: [], limits: [], unknowns: [], policies: cited };
+  const leftOut = each.flatMap((found) => found.leftOut);
+  return {
+    status: 'excluded',
+    leftOut: leftOut.filter((item, index) => leftOut.findIndex((other) => same(item, other)) === index),
+    limits: [],
+    unknowns,
+    policies: cited,
+  };
+}
+
+function measurePlatforms(policies: Policy[], aim: Aim, judge: Judge): Coverage {
   const overall = measureOn(policies, aim, judge);
   if (overall.status === 'covered' || !policies.some(({ conditions }) => conditions.platforms)) return overall;
 
   // Policies for different platforms can cover every sign-in between them, so look at one platform at a time.
-  const each = PLATFORMS.map((platform) => measureOn(policies, aim, judge, platform));
-  const citedPolicies = policies.filter((policy) => each.some((found) => found.policies.includes(policy)));
-  if (each.every(({ status }) => status === 'covered')) {
-    return { status: 'covered', leftOut: [], limits: [], unknowns: [], policies: citedPolicies };
-  }
-  if (overall.status !== 'excluded' && each.every(({ status }) => status === 'covered' || status === 'excluded')) {
-    const leftOut = each.flatMap((found) => found.leftOut);
-    return {
-      status: 'excluded',
-      leftOut: leftOut.filter((item, index) => leftOut.findIndex((other) => same(item, other)) === index),
-      limits: [],
-      unknowns: overall.unknowns,
-      policies: overall.policies,
-    };
+  const each = PLATFORMS.map((platform) => measureOn(policies, aim, judge, { platform }));
+  if (each.every(({ status }) => status === 'covered')
+    || (overall.status !== 'excluded' && each.every(({ status }) => status === 'covered' || status === 'excluded'))) {
+    return addUp(each, policies, overall.unknowns);
   }
 
   // Being stopped only on an unusual platform doesn't count for anything.
@@ -109,12 +144,13 @@ export function measure(policies: Policy[], aim: Aim, judge: Judge): Coverage {
   return overall;
 }
 
-/** With a platform, looks only at sign-ins from it. */
-function measureOn(policies: Policy[], aim: Aim, judge: Judge, platform?: Platform): Coverage {
+/** With a slice, looks only at sign-ins in it. */
+function measureOn(policies: Policy[], aim: Aim, judge: Judge, slice: Slice = {}): Coverage {
   const reaches: Reach[] = [];
   const cited: Policy[] = [];
   for (const policy of policies) {
-    const reach = reachOf(policy, aim, judge, platform);
+    const reach = slice.known?.reaches.get(policy) ?? reachOf(policy, aim, judge, slice);
+    slice.known?.reaches.set(policy, reach);
     if (reach === 'none') continue;
     cited.push(policy);
     if (reach !== 'left-out') reaches.push(reach);
@@ -130,14 +166,16 @@ function measureOn(policies: Policy[], aim: Aim, judge: Judge, platform?: Platfo
   if (block) return { status: 'covered', leftOut: [], limits: [], unknowns: [], policies: [block.policy] };
 
   // Every gap is checked against every other policy, so work each policy out only once.
-  const known = new Map<Policy, Facts>();
+  const known = slice.known?.facts ?? new Map<Policy, Facts>();
   const factsOf = (policy: Policy) => {
-    const facts = known.get(policy) ?? { base: conditionsOf(policy, aim, judge, platform), people: omittedPeople(policy) };
+    const facts = known.get(policy) ?? { base: conditionsOf(policy, aim, judge, slice), people: omittedPeople(policy) };
     known.set(policy, facts);
     return facts;
   };
-  const leftOut = complete
-    .map((reach) => openGaps(reach, policies, aim, judge, factsOf, platform))
+  // A policy can't close its own gaps, so policies that leave out the same things have the same gaps open.
+  const distinct = new Map(complete.map((reach) => [JSON.stringify([reach.omittedPeople, reach.omittedApps]), reach]));
+  const leftOut = [...distinct.values()]
+    .map((reach) => openGaps(reach, policies, aim, judge, factsOf, slice))
     .sort((a, b) => a.length - b.length)[0];
   const covered = leftOut?.length === 0;
 
@@ -173,7 +211,7 @@ interface Facts {
 
 /** An exclusion does no harm if other policies stop the attack for whoever or whatever it leaves out. */
 function openGaps(
-  reach: Reach, policies: Policy[], aim: Aim, judge: Judge, factsOf: (policy: Policy) => Facts, platform?: Platform,
+  reach: Reach, policies: Policy[], aim: Aim, judge: Judge, factsOf: (policy: Policy) => Facts, slice: Slice = {},
 ): Omission[] {
   const others = policies.filter((policy) => policy !== reach.policy);
 
@@ -185,7 +223,7 @@ function openGaps(
   });
 
   const closesApp = (app: Omission) => others.some((other) => {
-    const base = conditionsOf(other, aim, judge, platform, app.value);
+    const base = conditionsOf(other, aim, judge, slice, app.value);
     if (base === 'none' || base.unknowns.length || base.limits.length) return false;
     if (base.omittedApps.some(({ value }) => value === app.value)) return false;
     // People both policies leave out are dealt with above.
@@ -199,9 +237,9 @@ function openGaps(
   ];
 }
 
-function reachOf(policy: Policy, aim: Aim, judge: Judge, platform?: Platform): Reach | 'none' | 'left-out' {
+function reachOf(policy: Policy, aim: Aim, judge: Judge, slice: Slice = {}): Reach | 'none' | 'left-out' {
   const { target } = aim;
-  const base = conditionsOf(policy, aim, judge, platform);
+  const base = conditionsOf(policy, aim, judge, slice);
   if (base === 'none') return 'none';
   const people = peopleOf(policy, target);
   if (people === 'none') return 'none';
@@ -219,7 +257,7 @@ function reachOf(policy: Policy, aim: Aim, judge: Judge, platform?: Platform): R
 
 /** Everything except who the policy applies to. `app` asks about one app instead of all of them. */
 function conditionsOf(
-  policy: Policy, { target, route }: Aim, judge: Judge, platform?: Platform, app?: string,
+  policy: Policy, { target, route }: Aim, judge: Judge, { platform, oneRegion = false }: Slice, app?: string,
 ): 'none' | Pick<Reach, 'unknowns' | 'limits' | 'onlyWhenRisky' | 'omittedApps'> {
   const { conditions, uncertainSettings } = policy;
   // Policies for service principals don't affect people, and the other way round.
@@ -253,7 +291,7 @@ function conditionsOf(
   }
 
   if (platform && conditions.platforms && !unsure('conditions.platforms') && !includesPlatform(conditions.platforms, platform)) return 'none';
-  limits.push(...narrowedBy(conditions, platform !== undefined));
+  limits.push(...narrowedBy(conditions, { platform: platform !== undefined, region: oneRegion }));
   unknowns.push(...decidedElsewhere(policy));
   return { unknowns, limits, onlyWhenRisky: appliesOnlyWhenRisky(conditions), omittedApps: omittedApps(policy) };
 }
@@ -266,12 +304,12 @@ function includesPlatform(platforms: NonNullable<PolicyConditions['platforms']>,
   return platforms.includePlatforms.includes('all') && platforms.excludePlatforms.every((id) => (PLATFORMS as readonly string[]).includes(id));
 }
 
-function narrowedBy({ platforms, locations }: PolicyConditions, onePlatform: boolean): string[] {
-  const platformNarrowed = !onePlatform && platforms
+function narrowedBy({ platforms, locations }: PolicyConditions, settled: { platform: boolean; region: boolean }): string[] {
+  const platformNarrowed = !settled.platform && platforms
     && (!platforms.includePlatforms.includes('all') || platforms.excludePlatforms.length > 0);
-  const locationLimit = locations
+  const locationNarrowed = !settled.region && locations
     && (!locations.includeLocations.includes('All') || locations.excludeLocations.length > 0);
-  return [...(platformNarrowed ? [platformLimit] : []), ...(locationLimit ? ['certain locations'] : [])];
+  return [...(platformNarrowed ? [platformLimit] : []), ...(locationNarrowed ? [locations.named ? describeLocations(locations, locations.named) : 'certain locations'] : [])];
 }
 
 /** Conditions that depend on something Microsoft works out at sign-in. */

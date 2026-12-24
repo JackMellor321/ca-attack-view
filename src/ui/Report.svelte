@@ -5,11 +5,13 @@
   import type { PolicyGrid } from '../attacks/policy-grid';
   import { suggestionSources, type Suggestion } from '../attacks/next-change';
   import type { TrialChange } from '../attacks/trial';
-  import { describeApps, describeDemand, describeWho, stateLabels } from '../model/describe-policy';
+  import type { ExtraFiles } from '../model/extra-files';
+  import { describeApps, describeDemand, describeWhere, describeWho, stateLabels } from '../model/describe-policy';
   import type { Policy } from '../model/policy';
   import type { AttackResult } from '../model/result';
   import { securityDefaults } from '../rules/attack-rule';
   import type { Sample } from '../samples/samples';
+  import { describeAdded } from './extra-content';
   import { exportLimits, policyPlans } from './limits';
   import {
     describeExclusions, describePlan, describeSuggestion, groupPolicies, listExclusions, listSettings, listSources, namePolicies, rolloutAdvice,
@@ -35,10 +37,12 @@
     suggestion: Suggestion | null;
     plan: NewPolicyPlan | null;
     grid: PolicyGrid;
+    extras: ExtraFiles;
   }
-  let { name, policies, rows, warnings, sample, changes, suggestion, plan, grid }: Props = $props();
+  let { extras, name, policies, rows, warnings, sample, changes, suggestion, plan, grid }: Props = $props();
 
   const today = new Date().toLocaleDateString('en-GB', { dateStyle: 'long' });
+  const added = $derived(describeAdded(extras, policies));
   const counts = $derived(countResults(rows));
   // Worst first. On screen, a trial keeps the real order.
   const answered = $derived(resultKinds.flatMap((kind) =>
@@ -79,6 +83,7 @@
         <dt>Policies</dt>
         <dd>{policies.length} in total: {inState('enabled')} on, {inState('enabledForReportingButNotEnforced')} report-only, {inState('disabled')} off</dd>
       </div>
+      {#if added.length}<div><dt>Extra files</dt><dd>{added.map(({ title }) => title).join(' and ')}</dd></div>{/if}
     </dl>
 
     <div class="verdict">
@@ -230,7 +235,7 @@
           <thead><tr><th scope="col">Ref</th><th scope="col">Policy</th><th scope="col">State</th><th scope="col">Applies to</th><th scope="col">Apps or actions</th><th scope="col">What it does</th></tr></thead>
           <tbody>
             {#each policies as policy, index}
-              <tr><td>P{index + 1}</td><th scope="row">{policy.displayName}</th><td>{stateLabels[policy.state]}</td><td>{describeWho(policy)}</td><td>{describeApps(policy)}</td><td>{describeDemand(policy)}</td></tr>
+              <tr><td>P{index + 1}</td><th scope="row">{policy.displayName}</th><td>{stateLabels[policy.state]}</td><td>{describeWho(policy)}{#if describeWhere(policy)}. {describeWhere(policy)}{/if}</td><td>{describeApps(policy)}</td><td>{describeDemand(policy)}</td></tr>
             {/each}
           </tbody>
         </table>
