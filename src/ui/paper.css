@@ -51,6 +51,18 @@
   .first :is(th, td) { padding-block: 1.2mm; }
   .first tbody th { width: 53mm; }
   .first .result { width: 39mm; }
+  .grid { table-layout: fixed; }
+  .grid :is(th, td) { padding: 1mm 0; text-align: center; vertical-align: middle; }
+  .grid th:first-child { width: 58mm; padding-right: 3mm; text-align: left; }
+  .grid thead th { height: 25mm; vertical-align: bottom; }
+  .grid thead th span { display: inline-block; writing-mode: vertical-rl; text-orientation: sideways; rotate: 180deg; white-space: nowrap; }
+  .grid td { border-left: 0.25mm solid var(--line); }
+  .grid em { display: block; color: var(--muted); font-style: normal; font-weight: 400; }
+  .grid .badge { padding: 0.8mm; gap: 0; }
+  .grid .mark { width: 2.6mm; height: 5.5mm; }
+  .key { display: flex; flex-wrap: wrap; gap: 1.5mm 5mm; margin-top: 3mm; padding: 0; list-style: none; font-size: 8pt; }
+  .key li { display: flex; align-items: center; gap: 1.5mm; }
+  .key .mark { width: 2.2mm; height: 4.5mm; }
   .plan { --tone: var(--action); }
   .plan .whole > p { margin-bottom: 1.5mm; color: var(--muted); }
   .plan .whole > p + .attack { margin-top: 5mm; }

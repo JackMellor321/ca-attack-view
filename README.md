@@ -4,6 +4,10 @@ Reads a Microsoft Entra Conditional Access policy export and shows which common 
 
 It covers password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, sign-in code theft (ConsentFix), admin compromise, unmanaged devices, guest access, an attacker adding their own MFA method or device, and stolen app secrets. Each result shows the policies behind it, the exclusions, what to change, what the export can't prove, and a KQL query for finding the attack in sign-in logs.
 
+Opening an attack shows a small diagram of its steps, with the point where Conditional Access can step in and what your policies do there. The details are split into **Overview**, **How to fix it** and **Find it in your logs**.
+
+A grid under the attacks shows every policy against every attack. Each square is what that policy does by itself, found by running the attack's own rule on it alone. A policy that isn't on is only ever drawn as an outline.
+
 At the top, the report picks the best next change: the one policy that isn't on which would stop the most attacks if it were, with what to check first. It counts only what the export can prove, and never suggests one that would block nearly every sign-in.
 
 It then suggests new policies. Each one has to improve an attack that this export doesn't show as stopped, on top of the policies already on and the suggestions before it. If a policy that isn't on already does the job, it says to turn that on instead. Each suggestion gives the licence, first step, Microsoft Learn source and every setting in the order Entra shows them. You can also copy or download it as JSON for Entra's **Upload policy file** or Microsoft Graph. It's always set to report-only, and it has an obvious placeholder until you add your emergency access group's ID, which stays in the page. Stolen token replay never gets one, because the export can't show whether token protection is already on.
@@ -65,13 +69,13 @@ GitHub keeps a release pull request up to date. Merging it updates `CHANGELOG.md
 
 ## Add an attack
 
-Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.ts` and `src/attacks/detections.ts`. Most rules only describe who is targeted, how they sign in and what stops it. `coverage.ts` does the rest.
+Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.ts`, `src/attacks/detections.ts` and `src/attacks/steps.ts`, which holds the diagram. Most rules only describe who is targeted, how they sign in and what stops it. `coverage.ts` does the rest.
 
 ## Where things are
 
 | Folder | Contents |
 |---|---|
-| `src/attacks` | The list of attacks, their log queries, and the code that runs each rule |
+| `src/attacks` | The list of attacks, their diagrams and log queries, and the code that runs each rule |
 | `src/model` | The shape of a policy and of a result, and the check on uploaded JSON |
 | `src/rules` | One attack rule per file, the shared coverage check, and the tests |
 | `src/samples` | Three fictional tenants, and a later export of one of them |
