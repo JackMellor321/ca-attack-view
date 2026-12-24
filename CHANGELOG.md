@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.10.0...v0.11.0) (2026-12-24)
+
+
+### Features
+
+* show a preview picture when a link is shared ([#21](https://github.com/JackMellor321/ca-attack-view/issues/21)) ([6c1ed09](https://github.com/JackMellor321/ca-attack-view/commit/6c1ed0919c993f90f23f1c525e62b7db6f2ee332))
+
 ## [0.10.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.9.0...v0.10.0) (2026-12-24)
 
 
