@@ -1,7 +1,6 @@
 <script lang="ts">
   import { describeApps, describeDemand, describeWho, stateLabels } from '../model/describe-policy';
   import type { Policy, PolicyState } from '../model/policy';
-  import StateBadge from './StateBadge.svelte';
 
   interface Props {
     /** As shown, with any trial applied. */
@@ -26,9 +25,8 @@
           <th scope="row">{policy.displayName}</th>
           <td data-label="State">
             <div>
-              <span class="print-only"><StateBadge label={stateLabels[policy.state]} on={policy.state === 'enabled'} /></span>
               <select
-                class={['screen-only', { on: policy.state === 'enabled' }]}
+                class={{ on: policy.state === 'enabled' }}
                 aria-label="State of {policy.displayName}"
                 value={policy.state}
                 onchange={(event) => ontry(index, event.currentTarget.value as PolicyState)}
@@ -56,7 +54,7 @@
   thead th { padding-block: 0.65rem; color: var(--muted); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
   thead th:first-child { width: 32%; }
   thead th:nth-child(2) { width: 10.5rem; }
-  tbody tr { border-top: 1px solid var(--line); break-inside: avoid; }
+  tbody tr { border-top: 1px solid var(--line); }
   tbody th { font-weight: 600; }
   select { width: 100%; max-width: 9.5rem; min-height: 2.25rem; padding: 0 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--radius-small); background: var(--surface); color: var(--text); font: inherit; }
   select.on { border-color: var(--blocked); }

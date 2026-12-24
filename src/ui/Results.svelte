@@ -14,8 +14,8 @@
   import { samples, type Sample } from '../samples/samples';
   import AttackRow from './AttackRow.svelte';
   import PolicyTable from './PolicyTable.svelte';
-  import ResultBadge from './ResultBadge.svelte';
-  import { resultLabels, resultName } from './result-labels';
+  import Report from './Report.svelte';
+  import { resultLabels } from './result-labels';
   import SamplePicker from './SamplePicker.svelte';
   import Summary from './Summary.svelte';
   import TrialBar from './TrialBar.svelte';
@@ -74,16 +74,17 @@
   }
   const counts = $derived(countResults(rows));
   const answered = $derived(rows.flatMap((row) => (row.result ? [{ row, result: row.result }] : [])));
-  const inFilter = (kind: ResultKind) => filter === 'all' || kind === filter;
-  const shown = $derived(answered.filter(({ result }) => inFilter(result.result)));
+  const shown = $derived(answered.filter(({ result }) => filter === 'all' || result.result === filter));
   const failed = $derived(rows.filter((row) => row.status === 'failed'));
 
   const inState = (state: Policy['state']) => tried.filter((policy) => policy.state === state).length;
   const enabled = $derived(inState('enabled'));
 </script>
 
-<div class="wrap page">
-  <div class="actions screen-only">
+<div class="print-only"><Report {name} policies={tried} {rows} {warnings} {sample} {changes} /></div>
+
+<div class="wrap page screen-only">
+  <div class="actions">
     <button type="button" class="button" onclick={onclose}><ArrowLeft size={18} aria-hidden="true" />{sample ? 'Check your own export' : 'Check another export'}</button>
     {#if sample}<SamplePicker {samples} current={sample.id} onpick={onsample} />{/if}
     {#if answered.length}
@@ -138,25 +139,16 @@
       <div class="heading">
         <h2 id="attacks-title">Attacks</h2>
         {#if filter !== 'all'}
-          <p class="muted screen-only">
+          <p class="muted">
             Showing {shown.length} of {answered.length}: {resultLabels[filter].name.toLowerCase()}.
             <button type="button" class="link" onclick={() => (filter = 'all')}>Show all</button>
           </p>
         {/if}
       </div>
-      <!-- The first page of a printed report. The detail follows on the next. -->
-      <table class="panel print-only overview">
-        <thead><tr><th scope="col">Attack</th><th scope="col">Result</th></tr></thead>
-        <tbody>
-          {#each answered as { row, result } (row.attack.id)}
-            <tr><th scope="row">{row.attack.name}<span class="muted">{result.reason}</span></th><td><ResultBadge kind={result.result} label={resultName(result)} /></td></tr>
-          {/each}
-        </tbody>
-      </table>
       <div class="panel board">
         <div class="columns" aria-hidden="true"><span>Attack</span><span>Your policies</span><span>Result</span></div>
         <ul>
-          {#each answered as { row, result } (row.attack.id)}<AttackRow {row} {result} previous={previous.get(row.attack.id)} filtered={!inFilter(result.result)} {trialFor} />{/each}
+          {#each shown as { row, result } (row.attack.id)}<AttackRow {row} {result} previous={previous.get(row.attack.id)} {trialFor} />{/each}
         </ul>
       </div>
     </section>
@@ -165,7 +157,7 @@
   <section id="policies" aria-labelledby="policies-title">
     <div class="heading"><h2 id="policies-title">Policies in this export</h2></div>
     {#if policies.length}
-      <p class="hint muted screen-only">Change a state to see how the results would change. This doesn’t touch your tenant.</p>
+      <p class="hint muted">Change a state to see how the results would change. This doesn’t touch your tenant.</p>
       <PolicyTable policies={tried} real={policies} ontry={tryState} />
     {:else}<p>The export contains no policies.</p>{/if}
   </section>
@@ -224,15 +216,6 @@
   .board { --path-column: 11rem; --result-column: 14rem; overflow: hidden; }
   .board ul { padding: 0; list-style: none; }
   .columns { display: grid; grid-template-columns: minmax(0, 1fr) var(--path-column) var(--result-column) 1.25rem; column-gap: 1rem; padding: 0.65rem 1.5rem; background: var(--sunken); color: var(--muted); font-size: 0.875rem; font-weight: 600; }
-  
-  .overview { width: 100%; border-collapse: collapse; }
-  .overview th, .overview td { padding: 0.55rem 1.5rem; text-align: left; border-top: 1px solid var(--line); }
-  .overview thead th { border-top: 0; color: var(--muted); font-size: 0.875rem; }
-  .overview tbody th { font-weight: 650; }
-  .overview tbody th span { display: block; font-weight: 400; }
-  .overview td { width: 15rem; }
-
-  @media print { .overview { display: table; } .columns { display: none; } .board { break-before: page; } .page { padding-bottom: 1rem; } .board { --path-column: 8rem; } section + section { margin-top: 2rem; } }
   .columns span:nth-child(2) { text-align: center; }
 
   .warnings { margin-top: 1.5rem; padding: 1.25rem 1.5rem; background: var(--partial-tint); border: 1px solid var(--partial); border-radius: var(--radius); }

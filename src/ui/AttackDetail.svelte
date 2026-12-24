@@ -8,6 +8,7 @@
   import type { Attack } from '../attacks/catalogue';
   import type { AttackResult } from '../model/result';
   import DetectionQuery from './DetectionQuery.svelte';
+  import { techniqueUrl } from './report-content';
   import { effectLabels, exclusionLabels, groupExclusions } from './result-labels';
   import StateBadge from './StateBadge.svelte';
 
@@ -54,7 +55,7 @@
                 <StateBadge label={effectLabels[policy.effect]} on={policy.effect === 'blocks' || policy.effect === 'requires-control'} />
               </span>
               {#if trial}
-                <button type="button" class="try screen-only" onclick={trial.toggle} aria-label="{trial.on ? 'Undo this change' : 'Try turning it on'}: {policy.name}">
+                <button type="button" class="try" onclick={trial.toggle} aria-label="{trial.on ? 'Undo this change' : 'Try turning it on'}: {policy.name}">
                   {trial.on ? 'Undo this change' : 'Try turning it on'}
                 </button>
               {/if}
@@ -91,7 +92,7 @@
         {/each}
         {#each attack.techniques as technique}
           <li>
-            <a href="https://attack.mitre.org/techniques/{technique.id.replace('.', '/')}/" target="_blank" rel="noopener noreferrer">{technique.id} {technique.name}</a>, MITRE ATT&amp;CK
+            <a href={techniqueUrl(technique.id)} target="_blank" rel="noopener noreferrer">{technique.id} {technique.name}</a>, MITRE ATT&amp;CK
           </li>
         {/each}
       </ul>
@@ -99,7 +100,7 @@
     </section>
   </div>
 
-  <div class="wide screen-only"><DetectionQuery detection={attack.detection} attackName={attack.name} /></div>
+  <DetectionQuery detection={attack.detection} attackName={attack.name} />
 </div>
 
 <style>
@@ -112,7 +113,6 @@
     border-top: 1px solid var(--line);
   }
   .main, .side { display: grid; gap: 1.5rem; align-content: start; min-width: 0; }
-  .wide { grid-column: 1 / -1; min-width: 0; }
   h3 { margin-bottom: 0.3rem; }
   ul { padding: 0; list-style: none; display: grid; gap: 0.75rem; }
   .bullets { padding-left: 1.1rem; list-style: disc; gap: 0.35rem; }
@@ -121,7 +121,6 @@
   .fix > :global(svg) { color: var(--action); margin-top: 0.1rem; }
   .name { display: block; overflow-wrap: anywhere; }
   .note { color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
-  @media print { section { break-inside: avoid; } }
   .try { display: block; min-height: 2.25rem; margin-top: 0.35rem; padding: 0 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--radius-small); background: var(--surface); font-size: 0.9375rem; font-weight: 600; }
   .try:hover { border-color: var(--action); color: var(--action); }
   .checked { margin-top: 0.6rem; }

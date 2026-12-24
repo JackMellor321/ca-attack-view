@@ -13,17 +13,15 @@
     result: AttackResult;
     /** The real result, when a trial has changed it. */
     previous?: AttackResult;
-    /** Hidden by the filter. A printed report still includes it. */
-    filtered: boolean;
     trialFor?: TrialFor;
   }
-  let { row, result, previous, filtered, trialFor }: Props = $props();
+  let { row, result, previous, trialFor }: Props = $props();
   let open = $state(false);
   const detailId = $derived(`detail-${row.attack.id}`);
   const Icon = $derived(attackIcon(row.attack.id));
 </script>
 
-<li class={{ filtered }}>
+<li>
   <button type="button" class="row" aria-expanded={open} aria-controls={detailId} onclick={() => (open = !open)}>
     <span class="icon"><Icon size={20} aria-hidden="true" /></span>
     <span class="text">
@@ -37,13 +35,13 @@
     </span>
     <span class={['chevron', { open }]}><ChevronDown size={20} aria-hidden="true" /></span>
   </button>
-  <!-- Always here, so a printed report includes it whether or not it's open. -->
-  <div id={detailId} class={{ closed: !open }}><AttackDetail attack={row.attack} {result} {trialFor} /></div>
+  <div id={detailId} hidden={!open}>
+    {#if open}<AttackDetail attack={row.attack} {result} {trialFor} />{/if}
+  </div>
 </li>
 
 <style>
   li { border-top: 1px solid var(--line); }
-  @media screen { .filtered, .closed { display: none; } }
   .row {
     display: grid;
     grid-template-columns: 2.25rem minmax(0, 1fr) var(--path-column) var(--result-column) 1.25rem;
@@ -76,8 +74,4 @@
     .chevron { grid-area: 1 / 3 / 3 / 4; }
   }
   @media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
-  @media print {
-    .row { break-inside: avoid; break-after: avoid; }
-    .chevron { display: none; }
-  }
 </style>

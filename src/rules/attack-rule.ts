@@ -43,7 +43,7 @@ const clientNames: Partial<Record<ClientAppType, string>> = {
 };
 
 export const groupMembers = 'Who is in the excluded groups. The export lists group IDs, not members.';
-const securityDefaults =
+export const securityDefaults =
   'Whether security defaults are on. No Conditional Access policy is, so they may be protecting this tenant.';
 
 export function attackRule(attack: AttackDefinition): AttackRule {

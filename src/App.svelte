@@ -51,6 +51,9 @@
   }
 </script>
 
+<!-- Browsers use the title as the name of a saved PDF. -->
+<svelte:head><title>{loaded ? 'Conditional Access attack report' : 'CA Attack View'}</title></svelte:head>
+
 <header class="screen-only">
   <div class="wrap">
     <a class="brand" href="/" aria-label="CA Attack View, start page"><img src="/favicon.svg" alt="" width="30" height="30" />CA Attack View</a>
@@ -93,7 +96,7 @@
   {/if}
 </main>
 
-<footer>
+<footer class={{ 'screen-only': loaded }}>
   <div class="wrap">
     <div>
       <p class="name">CA Attack View</p>

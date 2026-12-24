@@ -37,7 +37,7 @@ describe('an uploaded export', () => {
 
     const html = resultsPage(data, null, hostile);
     expect(html).toContain('&lt;img src=x');
-    expect(html).not.toMatch(/<img|<script/);
+    expect(html).not.toMatch(/<img src=x|<script/);
   });
 
   it('gets a result for every attack', () => {
@@ -47,9 +47,12 @@ describe('an uploaded export', () => {
     expect(html).not.toContain('This tenant is fictional');
   });
 
-  it('includes every attack’s detail, so a browser can print it without running any code', () => {
+  it('includes a printed report with every attack, policy and limit', () => {
     const html = resultsPage(sme.data);
-    expect(html.match(/How the attack works/g)).toHaveLength(attacks.length);
+    const report = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+    for (const { how } of attacks) expect(report).toContain(how);
+    for (const { displayName } of (sme.data as { value: Record<string, any>[] }).value) expect(report).toContain(`>${displayName}</th>`);
+    for (const limit of ['Who is covered', 'Security defaults', 'Per-user MFA']) expect(report).toContain(limit);
   });
 
   it('shows no trial until a state is changed', () => {
