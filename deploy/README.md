@@ -97,12 +97,52 @@ Cloudflare's [setup page](https://developers.cloudflare.com/tunnel/get-started/)
 
 Cloudflare's [configuration file page](https://developers.cloudflare.com/tunnel/advanced/local-management/configuration-file/) covers the format.
 
-## Update or go back
+## Update automatically
+
+GitHub can't push to the Pi, because nothing on the Pi is open to the internet. Instead, the Pi checks for a new release every hour and puts it online. It checks the download against GitHub's checksum first. If anything goes wrong, the current version stays up.
+
+1. Create a [GitHub token](https://github.com/settings/personal-access-tokens/new?name=ca-attack-view-pi&expires_in=366&contents=read) that can only read this repository. Under **Repository access**, choose **Only select repositories** and pick `ca-attack-view`. The Pi needs it because the repository is private.
+
+2. On your PC, from the repository folder:
+
+   ```
+   scp -r deploy/auto-update pi@your-pi:/tmp/
+   ```
+
+3. On the Pi, install it:
+
+   ```
+   sudo apt install -y jq
+   sudo install -m 755 /tmp/auto-update/ca-attack-view-update /usr/local/sbin/
+   sudo install -m 644 /tmp/auto-update/ca-attack-view-update.service /tmp/auto-update/ca-attack-view-update.timer /etc/systemd/system/
+   sudo install -d -m 700 /etc/ca-attack-view
+   ```
+
+4. Save the token. Run this line by itself, paste the token and press Enter. Nothing shows as you paste:
+
+   ```
+   read -rsp 'Token: ' T && echo "$T" | sudo tee /etc/ca-attack-view/github-token > /dev/null; unset T
+   ```
+
+5. Turn it on and try it:
+
+   ```
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now ca-attack-view-update.timer
+   sudo systemctl start ca-attack-view-update
+   journalctl -u ca-attack-view-update -n 5 --no-pager
+   ```
+
+   The log should say that the version is online.
+
+To update straight away, run `sudo systemctl start ca-attack-view-update`. The token lasts a year. When it runs out, the site stays up but stops updating, and the log says so. Create a new one and repeat step 4.
+
+## Update or go back by hand
 
 | To | Do this |
 |---|---|
-| Update | Repeat steps 1 and 2 with the new version number |
-| Go back | Run the `ln -sfn` line with the older version number |
+| Update | Repeat steps 1 and 2 of "First time" with the new version number |
+| Go back | Run the `ln -sfn` line with the older version number. If automatic updates are on, first run `sudo systemctl disable --now ca-attack-view-update.timer`, or the next check puts the latest version back |
 
 nginx doesn't need a reload for either.
 

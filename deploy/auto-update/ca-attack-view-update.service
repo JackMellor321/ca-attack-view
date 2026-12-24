@@ -1,0 +1,24 @@
+[Unit]
+Description=Put the latest CA Attack View release online
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ca-attack-view-update
+LoadCredential=github-token:/etc/ca-attack-view/github-token
+UMask=0022
+
+# It can change the site's folder and nothing else on the Pi.
+ProtectSystem=strict
+ReadWritePaths=/var/www/ca-attack-view
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes

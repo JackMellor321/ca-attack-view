@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Puts the latest CA Attack View release online, if it isn't already. See deploy/README.md.
+# The current version stays online if anything here fails.
+set -euo pipefail
+
+repo=JackMellor321/ca-attack-view
+file=ca-attack-view.tar.gz
+site=${SITE:-/var/www/ca-attack-view}
+api=${API:-https://api.github.com}
+token=${CREDENTIALS_DIRECTORY:-/nonexistent}/github-token
+
+fail() { echo "$*" >&2; exit 1; }
+
+work=$(mktemp -d "$site/.update-XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# The token goes in a file, because other users can see a command's arguments.
+: > "$work/auth"
+if [[ -s $token ]]; then
+  printf 'Authorization: Bearer %s\n' "$(tr -d '[:space:]' < "$token")" > "$work/auth"
+fi
+fetch() { curl -fsSL --retry 3 --max-time 120 -H "@$work/auth" -H "Accept: $1" -o "$3" "$2"; }
+
+fetch application/vnd.github+json "$api/repos/$repo/releases/latest" "$work/release.json" \
+  || fail "Couldn't read the latest release. If GitHub answered 401 or 404, the token is missing, wrong or has expired."
+
+tag=$(jq -r .tag_name "$work/release.json")
+[[ $tag =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || fail "The release has an unexpected version: $tag"
+version=${BASH_REMATCH[1]}
+
+if [[ $(readlink "$site/current" || true) == "$site/$version" ]]; then
+  echo "Version $version is already online."
+  exit 0
+fi
+
+if [[ ! -f $site/$version/index.html ]]; then
+  read -r id digest < <(jq -r --arg file "$file" '.assets[] | select(.name == $file and .state == "uploaded") | "\(.id) \(.digest)"' "$work/release.json") || true
+  if [[ -z ${id:-} ]]; then
+    echo "Version $version isn't ready to download yet."
+    exit 0
+  fi
+  [[ $id =~ ^[0-9]+$ && $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail "The release has no usable checksum."
+
+  fetch application/octet-stream "$api/repos/$repo/releases/assets/$id" "$work/$file" || fail "Couldn't download version $version."
+  echo "${digest#sha256:}  $work/$file" | sha256sum --check --quiet || fail "The download doesn't match GitHub's checksum."
+
+  mkdir "$work/site"
+  tar -xzf "$work/$file" --no-same-owner --no-same-permissions -C "$work/site"
+  [[ -f $work/site/index.html ]] || fail "The download has no index.html."
+  chmod -R u=rwX,go=rX "$work/site"
+  rm -rf "${site:?}/$version"
+  mv "$work/site" "$site/$version"
+fi
+
+# Swapping the link is a single step, so visitors never see half an update.
+ln -s "$site/$version" "$work/current"
+mv -T "$work/current" "$site/current"
+echo "Version $version is now online."
