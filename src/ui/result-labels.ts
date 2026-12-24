@@ -1,5 +1,6 @@
 import type { ResultKind } from '../attacks/assess';
 import { guestTypeNames, guestTypes } from '../rules/coverage';
+import { nameOf } from '../model/entra-names';
 import type { AttackResult, Exclusion, PolicyEvidence } from '../model/result';
 
 export const resultLabels: Record<ResultKind, { name: string; meaning: string }> = {
@@ -31,12 +32,21 @@ export function resultName(result: AttackResult): string {
   return result.partialReason === 'exclusions-only' ? 'Partial: exclusions only' : 'Partial: coverage gap';
 }
 
+export interface GroupedExclusion {
+  kind: Exclusion['kind'];
+  value: string;
+  /** Set for built-in roles and Microsoft's own apps, which have the same ID in every tenant. */
+  name?: string;
+  policies: string[];
+}
+
 /** Lists each exclusion once, with every policy that has it. Guest types get readable names. */
-export function groupExclusions(exclusions: Exclusion[]): (Pick<Exclusion, 'kind' | 'value'> & { policies: string[] })[] {
-  const groups = new Map<string, { kind: Exclusion['kind']; value: string; policies: string[] }>();
+export function groupExclusions(exclusions: Exclusion[]): GroupedExclusion[] {
+  const groups = new Map<string, GroupedExclusion>();
   for (const { kind, value, policyName } of exclusions) {
     const key = `${kind} ${value}`;
-    const group = groups.get(key) ?? { kind, value: kind === 'guest' ? nameGuests(value) : value, policies: [] };
+    const name = kind === 'role' || kind === 'application' ? nameOf(kind, value) : undefined;
+    const group = groups.get(key) ?? { kind, value: kind === 'guest' ? nameGuests(value) : value, ...(name && { name }), policies: [] };
     if (!group.policies.includes(policyName)) group.policies.push(policyName);
     groups.set(key, group);
   }

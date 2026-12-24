@@ -1,7 +1,7 @@
 import type { ClientAppType, Policy } from '../model/policy';
 import type { AttackResult, AttackRule, Exclusion, PolicyEvidence, Source } from '../model/result';
 import { stopsStolenPassword } from './controls';
-import { exclusionsOf, guestTypeNames, measure, type Coverage, type Judge, type Omission, type Route, type Target } from './coverage';
+import { exclusionsOf, guestTypeNames, measure, platformLimit, type Coverage, type Judge, type Omission, type Route, type Target } from './coverage';
 
 /** What's special about one attack. `attackRule` turns it into a rule. */
 export interface AttackDefinition {
@@ -61,16 +61,19 @@ export function attackRule(attack: AttackDefinition): AttackRule {
     const outcome = decide(main, all, hindered, maybe.length > 0);
     const blocked = outcome.result === 'blocked';
 
-    const helping = policiesIn([...all, ...hindered]);
+    const findings = [...all, ...hindered];
+    const helping = policiesIn(findings.filter(({ marginal }) => !marginal));
+    const marginal = policiesIn(findings);
     const inactive = blocked ? [] : inactivePolicies(attack, policies);
     // What the result would be if every one of those were on.
     const potential = outcome.result === 'gets-through' && inactive.length
       ? rule(policies.map((policy) => (inactive.includes(policy) ? { ...policy, state: 'enabled' } : policy))) : null;
-    const notEnough = blocked ? [] : enabled.filter((policy) => !helping.has(policy) && fallsShort(attack, policy));
+    const others = blocked ? [] : enabled.filter((policy) => !helping.has(policy));
+    const notEnough = others.filter((policy) => fallsShort(attack, policy));
     const evidence: { policy: Policy; effect: PolicyEvidence['effect'] }[] = [
       ...enabled.filter((policy) => helping.has(policy)).map((policy) => ({ policy, effect: effectOf(policy) })),
       ...maybe.filter(({ policy }) => !helping.has(policy)).map(({ policy }) => ({ policy, effect: 'requires-control' as const })),
-      ...notEnough.map((policy) => ({ policy, effect: 'not-enough' as const })),
+      ...others.filter((policy) => notEnough.includes(policy) || marginal.has(policy)).map((policy) => ({ policy, effect: 'not-enough' as const })),
       ...inactive.map((policy) => ({ policy, effect: inactiveEffect(policy) })),
     ];
     const exclusions = evidence.flatMap(({ policy }) => exclusionsOf(policy));
@@ -105,7 +108,10 @@ type Finding = Coverage & { target: Target; route: Route };
 
 function survey({ targets }: AttackDefinition, policies: Policy[], routes: Route[], judge: Judge): Finding[] {
   return routes.flatMap((route) =>
-    targets.map((target) => ({ target, route, ...measure(policies, { target, route }, judge) })));
+    targets.map((target) => {
+      const coverage = measure(policies, { target, route }, judge);
+      return { target, route, ...coverage, status: coverage.marginal ? 'none' : coverage.status };
+    }));
 }
 
 function decide(main: Finding[], all: Finding[], hindered: Finding[], maybe: boolean): Outcome {
@@ -227,10 +233,15 @@ function suggest({ fixes }: AttackDefinition, outcome: Outcome, worthTrying: Pol
 }
 
 function limitsNote(outcome: Outcome, findings: Finding[]): string[] {
-  const limited = policiesIn(findings.filter(({ status }) => status === 'limited'));
-  return outcome.result === 'partial' && limited.size > 1
-    ? ['Whether these policies fill each other’s gaps. This check doesn’t add up policies that each cover different apps, locations, platforms or people.']
-    : [];
+  if (outcome.result !== 'partial') return [];
+  const found = findings.filter(({ status }) => status === 'limited');
+  const narrow = (limit: string) => found.some(({ limits }) => limits.includes(limit));
+  return [
+    ...(policiesIn(found).size > 1 && found.some(({ limits }) => limits.some((limit) => limit !== platformLimit))
+      ? ['Whether these policies fill each other’s gaps. This check doesn’t add up policies that each cover different apps, locations or people.'] : []),
+    ...(narrow(platformLimit)
+      ? ['Which platform a device really is. Microsoft goes by what the device says and doesn’t check it, so an attacker can claim to be one your policies leave out.'] : []),
+  ];
 }
 
 function excludedGroupsNote(exclusions: Exclusion[]): string[] {

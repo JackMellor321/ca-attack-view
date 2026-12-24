@@ -31,6 +31,16 @@ describe('the best next change', () => {
     expect(found.outOf).toBe(2);
   });
 
+  it('sees that a policy for the last few platforms completes a set, though it does little alone', () => {
+    const on = (includePlatforms: string[], excludePlatforms: string[] = []) => ({ conditions: { platforms: { includePlatforms, excludePlatforms } } });
+    const common = ['android', 'iOS', 'windows', 'macOS', 'linux'];
+    const found = best(
+      ...common.map((platform) => makePolicy({ ...mfa, ...on([platform]) })),
+      makePolicy({ ...block, ...on(['all'], common), state: reportOnly }),
+    );
+    expect(ids(found.stopped)).toEqual(['guest-access', 'legacy-authentication', 'password-spray']);
+  });
+
   it('ranks stopping one attack above helping in part with several', () => {
     const someApps = makePolicy({
       state: reportOnly, grant: { builtInControls: ['compliantDevice'] }, applications: { includeApplications: ['Office365'] },

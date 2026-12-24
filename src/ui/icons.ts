@@ -1,4 +1,5 @@
 import Braces from '@lucide/svelte/icons/braces';
+import ClipboardPaste from '@lucide/svelte/icons/clipboard-paste';
 import Cookie from '@lucide/svelte/icons/cookie';
 import Crown from '@lucide/svelte/icons/crown';
 import KeyRound from '@lucide/svelte/icons/key-round';
@@ -21,6 +22,7 @@ const attackIcons = new Map([
   ['adversary-in-the-middle', Waypoints],
   ['token-replay', Cookie],
   ['device-code-phishing', MonitorSmartphone],
+  ['sign-in-code-theft', ClipboardPaste],
   ['admin-compromise', Crown],
   ['unmanaged-device', Laptop],
   ['guest-access', Users],

@@ -25,6 +25,8 @@
   import Report from './Report.svelte';
   import { resultLabels } from './result-labels';
   import SamplePicker from './SamplePicker.svelte';
+  import { plainSummary } from './plain-summary';
+  import ShareSummary from './ShareSummary.svelte';
   import Summary from './Summary.svelte';
   import TrialBar from './TrialBar.svelte';
 
@@ -90,6 +92,11 @@
   }
   const counts = $derived(countResults(rows));
   const answered = $derived(rows.flatMap((row) => (row.result ? [{ row, result: row.result }] : [])));
+  /** Left out during a trial, so results that aren't real can't be passed on as if they were. */
+  const summary = $derived(changes.length || !answered.length ? null : plainSummary({
+    name, policies, rows, suggestion, plan, fictional: sample !== null,
+    date: new Date().toLocaleDateString('en-GB', { dateStyle: 'long' }),
+  }));
   const shown = $derived(answered.filter(({ result }) => filter === 'all' || result.result === filter));
   const failed = $derived(rows.filter((row) => row.status === 'failed'));
 
@@ -176,6 +183,8 @@
   {/if}
 
   {#if plan}<NewPolicies {plan} {policies} />{/if}
+
+  {#if summary}<ShareSummary text={summary} />{/if}
 
   <section id="policies" aria-labelledby="policies-title">
     <div class="heading"><h2 id="policies-title">Policies in this export</h2></div>

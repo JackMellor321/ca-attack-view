@@ -43,7 +43,7 @@ describe('an uploaded export', () => {
   it('gets a result for every attack', () => {
     const html = resultsPage(sme.data);
     for (const attack of attacks) expect(html).toContain(attack.name);
-    expect(html).toContain('6 of 11 attacks get through');
+    expect(html).toContain('7 of 12 attacks get through');
     expect(html).not.toContain('This tenant is fictional');
   });
 
@@ -53,6 +53,14 @@ describe('an uploaded export', () => {
     for (const { how } of attacks) expect(report).toContain(how);
     for (const { displayName } of (sme.data as { value: Record<string, any>[] }).value) expect(report).toContain(`>${displayName}</th>`);
     for (const limit of ['Who is covered', 'Policy plans', 'Security defaults', 'Per-user MFA']) expect(report).toContain(limit);
+  });
+
+  it('offers a plain summary on the page, with what each open attack could cost', () => {
+    const html = resultsPage(sme.data);
+    const summary = html.slice(html.indexOf('id="summary"'), html.indexOf('id="policies"'));
+    expect(summary).toContain('Summary to share');
+    for (const { name } of attacks) expect(summary).toContain(name);
+    expect(summary).toContain('One convincing message could give an attacker lasting access');
   });
 
   it('offers the company name page as a plain link that carries nothing', () => {

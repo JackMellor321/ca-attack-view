@@ -116,6 +116,34 @@ export const deviceCodePhishing: Detection = {
   ],
 };
 
+export const signInCodeTheft: Detection = {
+  finds: 'A command-line tool used by one person from more than one IP address in the same session.',
+  query: `let Tools = dynamic([
+    "04b07795-8ddb-461a-bbee-02f9e1bf7b46", // Microsoft Azure CLI
+    "1950a258-227b-4e31-a9cf-717495945fc2", // Microsoft Azure PowerShell
+    "14d82eec-204b-4c2f-b7e8-296a70dab67e", // Microsoft Graph Command Line Tools
+    "aebc6443-996d-45c2-90f0-388ff96faa56"  // Visual Studio Code
+]);
+union SigninLogs, AADNonInteractiveUserSignInLogs
+| where TimeGenerated > ago(7d)
+| where ResultType == "0"
+| where AppId in (Tools)
+| where isnotempty(SessionId)
+| summarize
+    Addresses = make_set(IPAddress, 20),
+    Resources = make_set(ResourceDisplayName, 20),
+    FirstSeen = min(TimeGenerated)
+    by UserPrincipalName, AppDisplayName, SessionId
+| where array_length(Addresses) > 1`,
+  watchFor: 'VPNs and changing networks cause harmless matches, so start with people who have no reason to use these tools. Other Microsoft apps can be abused in the same way and won’t show up.',
+  needs: needsBothSignIns,
+  sources: [
+    signInLogs,
+    nonInteractiveLogs,
+    { title: 'Defender alerts, including ConsentFix', url: 'https://learn.microsoft.com/en-us/defender-for-identity/alerts-xdr' },
+  ],
+};
+
 export const adminCompromise: Detection = {
   finds: 'Admins signing in from an IP address they haven’t used in the previous two weeks.',
   query: `let Admins = IdentityInfo

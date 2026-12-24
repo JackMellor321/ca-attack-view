@@ -1,4 +1,5 @@
 import { describeApps, describeDemand, describeWho, stateLabels } from './describe-policy';
+import { nameOf } from './entra-names';
 import { stable } from './stable';
 import type { GuestsOrExternalUsers, Policy, PolicyFilter } from './policy';
 
@@ -69,7 +70,10 @@ function value(label: string, before: string, after: string): SettingChange[] {
 }
 
 function list(label: string, before: string[] = [], after: string[] = []): SettingChange[] {
-  const name = (item: string) => special.get(item) ?? item;
+  const name = (item: string) => {
+    const known = nameOf('role', item) ?? nameOf('application', item);
+    return special.get(item) ?? (known ? `${known} (${item})` : item);
+  };
   const added = after.filter((item) => !before.includes(item)).map(name);
   const removed = before.filter((item) => !after.includes(item)).map(name);
   const parts = [

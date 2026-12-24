@@ -9,7 +9,8 @@
   import type { AttackResult } from '../model/result';
   import DetectionQuery from './DetectionQuery.svelte';
   import { techniqueUrl } from './report-content';
-  import { effectLabels, exclusionLabels, groupExclusions } from './result-labels';
+  import ExclusionName from './ExclusionName.svelte';
+  import { effectLabels, groupExclusions } from './result-labels';
   import StateBadge from './StateBadge.svelte';
 
   let { attack, result, trialFor }: { attack: Attack; result: AttackResult; trialFor?: TrialFor } = $props();
@@ -24,6 +25,10 @@
     <section>
       <h3>How the attack works</h3>
       <p>{attack.how}</p>
+    </section>
+    <section>
+      <h3>What it could cost</h3>
+      <p>{attack.impact}</p>
     </section>
     <section class="fix">
       <Lightbulb size={20} aria-hidden="true" />
@@ -73,8 +78,7 @@
           {#each groupExclusions(result.exclusions) as exclusion}
             <li>
               <span class="name">
-                {exclusionLabels[exclusion.kind]}
-                {#if exclusion.kind === 'guest'}{exclusion.value}{:else}<span class="code">{exclusion.value}</span>{/if}
+                <ExclusionName {exclusion} />
               </span>
               <span class="note">Left out of {exclusion.policies.join(', ')}</span>
             </li>

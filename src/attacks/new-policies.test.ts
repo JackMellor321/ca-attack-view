@@ -22,10 +22,10 @@ describe('new policies', () => {
     for (const { moves } of add) expect(moves.length).toBeGreaterThan(0);
   });
 
-  it('would leave only token replay and app secrets open if all were added', () => {
+  it('would leave open only what policies can’t fully stop if all were added', () => {
     const all = newPolicies.map(({ policy }) => policy);
     const left = attacks.filter(({ rule }) => !['blocked', 'exclusions-only'].includes(kind(rule(all)))).map(({ id }) => id);
-    expect(left.sort()).toEqual(['stolen-app-secret', 'token-replay']);
+    expect(left.sort()).toEqual(['sign-in-code-theft', 'stolen-app-secret', 'token-replay']);
   });
 
   it('suggests nothing for an attack that’s already stopped', () => {

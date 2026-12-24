@@ -14,7 +14,8 @@
   } from './compare-content';
   import CompareReport from './CompareReport.svelte';
   import { attackIcon } from './icons';
-  import { exclusionLabels, groupExclusions, resultName } from './result-labels';
+  import { groupExclusions, resultName } from './result-labels';
+  import ExclusionName from './ExclusionName.svelte';
   import ResultBadge from './ResultBadge.svelte';
 
   interface Props {
@@ -82,8 +83,8 @@
           <dt>Left out now</dt>
           <dd>
             <ul>
-              {#each groupExclusions(exclusionsNow(row)) as { kind, value, policies }}
-                <li>{exclusionLabels[kind]} {#if kind === 'guest'}{value}{:else}<span class="code">{value}</span>{/if} <span class="muted">by {policies.join(', ')}{#if isNewlyLeftOut(row, value)}, <strong>newly left out</strong>{/if}</span></li>
+              {#each groupExclusions(exclusionsNow(row)) as { kind, value, name, policies }}
+                <li><ExclusionName exclusion={{ kind, value, name }} /> <span class="muted">by {policies.join(', ')}{#if isNewlyLeftOut(row, value)}, <strong>newly left out</strong>{/if}</span></li>
               {/each}
             </ul>
           </dd>

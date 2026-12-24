@@ -1,3 +1,4 @@
+import { nameOf } from './entra-names';
 import type { Policy, PolicyState } from './policy';
 
 /** Short, plain descriptions for the policy table. Not used by the rules. */
@@ -7,12 +8,6 @@ export const stateLabels: Record<PolicyState, string> = {
   enabledForReportingButNotEnforced: 'Report-only',
   disabled: 'Off',
 };
-
-const APP_NAMES = new Map([
-  ['All', 'All apps'],
-  ['Office365', 'Office 365'],
-  ['MicrosoftAdminPortals', 'Microsoft admin portals'],
-]);
 
 const ACTION_NAMES = new Map([
   ['urn:user:registersecurityinfo', 'Registering security info'],
@@ -45,14 +40,14 @@ export function describeWho(policy: Policy): string {
         ...(users.includeUsers.includes('GuestsOrExternalUsers') ? ['All guest or external users'] : []),
         ...count(users.includeUsers.filter(isId), 'user'),
         ...count(users.includeGroups, 'group'),
-        ...count(users.includeRoles, 'role'),
+        ...nameSome('role', users.includeRoles),
         ...(users.includeGuestsOrExternalUsers ? ['Some guest or external users'] : []),
       ];
   const excluded = [
     ...(users.excludeUsers.includes('GuestsOrExternalUsers') ? ['all guest or external users'] : []),
     ...count(users.excludeUsers.filter(isId), 'user'),
     ...count(users.excludeGroups, 'group'),
-    ...count(users.excludeRoles, 'role'),
+    ...nameSome('role', users.excludeRoles),
     ...(users.excludeGuestsOrExternalUsers ? ['some guest or external users'] : []),
   ];
   return withExceptions(included.length ? join(included) : 'No users', excluded);
@@ -61,13 +56,13 @@ export function describeWho(policy: Policy): string {
 export function describeApps(policy: Policy): string {
   const apps = policy.conditions.applications;
   const included = [
-    ...nameApps(apps.includeApplications),
+    ...nameSome('application', apps.includeApplications),
     ...apps.includeUserActions.map((action) => ACTION_NAMES.get(action) ?? action),
     ...count(apps.includeAuthenticationContextClassReferences, 'authentication context'),
     ...(apps.applicationFilter?.mode === 'include' ? ['apps matching a filter'] : []),
   ];
   const excluded = [
-    ...nameApps(apps.excludeApplications),
+    ...nameSome('application', apps.excludeApplications),
     ...(apps.applicationFilter?.mode === 'exclude' ? ['apps matching a filter'] : []),
   ];
   return withExceptions(included.length ? join(included) : 'No apps', excluded);
@@ -88,9 +83,15 @@ export function describeDemand(policy: Policy): string {
   return `Requires ${join(demands, grant.operator === 'AND' ? 'and' : 'or')}`;
 }
 
-function nameApps(apps: string[]): string[] {
-  const named = apps.flatMap((app) => APP_NAMES.get(app) ?? []);
-  return [...named, ...count(apps.filter((app) => app !== 'None' && !APP_NAMES.has(app)), 'app')];
+/** A longer list would swamp the table, so it's only counted. */
+const MOST_NAMES = 3;
+
+function nameSome(kind: 'role' | 'application', all: string[]): string[] {
+  const ids = all.filter((id) => id !== 'None');
+  const noun = kind === 'role' ? 'role' : 'app';
+  const named = ids.flatMap((id) => nameOf(kind, id) ?? []);
+  if (named.length > MOST_NAMES) return count(ids, noun);
+  return [...named.map((name) => (kind === 'role' ? `the ${name} role` : name)), ...count(ids.filter((id) => !nameOf(kind, id)), noun)];
 }
 
 function isId(user: string): boolean {

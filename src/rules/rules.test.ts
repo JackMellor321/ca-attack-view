@@ -39,6 +39,7 @@ const recommended: [string, Options][] = [
   ['admin-compromise', { ...resistant, users: { includeUsers: [], includeRoles: recommendedAdminRoles } }],
   ['unmanaged-device', device],
   ['guest-access', mfa],
+  ['sign-in-code-theft', block],
 ];
 
 describe.each(recommended)('%s', (id, options) => {
@@ -235,6 +236,124 @@ describe('password spray', () => {
 
   it("is Can't tell with a third-party control", () => {
     expect(spray([makePolicy({ grant: { customAuthenticationFactors: ['Duo'] } })]).result).toBe('cant-tell');
+  });
+});
+
+describe('methods in an authentication strength', () => {
+  const spray = rule('password-spray');
+  const aitm = rule('adversary-in-the-middle');
+  const requires = (...methods: string[]) => [makePolicy({ grant: strength(...methods) })];
+
+  it('counts every method in Microsoft’s own MFA strength', () => {
+    expect(spray(requires(
+      'windowsHelloForBusiness', 'fido2', 'x509CertificateMultiFactor', 'deviceBasedPush', 'temporaryAccessPassOneTime', 'temporaryAccessPassMultiUse',
+      'password,microsoftAuthenticatorPush', 'password,softwareOath', 'password,hardwareOath', 'password,sms', 'password,voice',
+      'federatedMultiFactor', 'federatedSingleFactor,sms', 'microsoftAuthenticatorPush,federatedSingleFactor',
+    )).result).toBe('blocked');
+  });
+
+  it.each(['password', 'sms', 'email', 'qrCodePin', 'federatedSingleFactor', 'x509CertificateSingleFactor'])('doesn’t count %s alone', (method) => {
+    expect(spray(requires('fido2', method)).result).toBe('gets-through');
+  });
+
+  it.each(['unknownFutureValue', 'password,palmReader'])("is Can't tell when the strength allows a method it doesn’t know: %s", (method) => {
+    expect(spray(requires('fido2', method)).result).toBe('cant-tell');
+    expect(aitm(requires('fido2', method)).result).toBe('cant-tell');
+  });
+
+  it('settles it when a weak method is allowed too', () => {
+    expect(spray(requires('unknownFutureValue', 'password')).result).toBe('gets-through');
+    expect(aitm(requires('unknownFutureValue', 'password,sms')).result).toBe('gets-through');
+  });
+});
+
+describe('one policy per platform', () => {
+  const spray = rule('password-spray');
+  const supported = ['android', 'iOS', 'windows', 'macOS', 'linux'];
+  const on = (includePlatforms: string[], excludePlatforms: string[] = [], over: Options = {}) =>
+    makePolicy({ displayName: includePlatforms.join(), ...mfa, ...over, conditions: { platforms: { includePlatforms, excludePlatforms } } });
+  const each = (over: Options = {}) => supported.map((platform) => on([platform], [], over));
+  const blockTheRest = on(['all'], supported, block);
+
+  it('is Blocked when a policy covers each platform and the rest are blocked', () => {
+    const result = spray([...each(), blockTheRest]);
+    expect(result.result).toBe('blocked');
+    expect(result.policies).toHaveLength(6);
+  });
+
+  it('is Partial without a policy for the rest, and says a device can lie about its platform', () => {
+    const result = spray(each());
+    expect(result).toMatchObject({ result: 'partial', partialReason: 'coverage-gap' });
+    expect(result.cannotVerify.join(' ')).toContain('platform');
+  });
+
+  it.each(['disabled', 'enabledForReportingButNotEnforced'] as const)('is Partial when the policy for the rest is %s', (state) => {
+    expect(spray([...each(), { ...blockTheRest, state }])).toMatchObject({ result: 'partial', partialReason: 'coverage-gap' });
+  });
+
+  it('is Partial when one platform isn’t covered, or its policy asks for too little', () => {
+    expect(spray([...each().slice(1), blockTheRest]).result).toBe('partial');
+    expect(spray([...each().slice(1), on(['android'], [], { grant: { termsOfUse: ['t'] } }), blockTheRest]).result).toBe('partial');
+  });
+
+  it('is Partial when a group is excluded on one platform only, and shows it', () => {
+    const [android, ...others] = each();
+    const result = spray([{ ...android!, conditions: { ...android!.conditions, users: { ...android!.conditions.users!, excludeGroups: [group] } } }, ...others, blockTheRest]);
+    expect(result).toMatchObject({ result: 'partial', partialReason: 'exclusions-only', exclusions: [{ kind: 'group', value: group }] });
+    expect(result.reason).toContain('1 excluded group');
+  });
+
+  it('lets platform policies cover a group that the main policy leaves out', () => {
+    const main = makePolicy({ ...mfa, users: { excludeGroups: [group] } });
+    expect(spray([main]).result).toBe('partial');
+    expect(spray([main, ...each(), blockTheRest]).result).toBe('blocked');
+  });
+
+  it('gives no credit for blocking only platforms hardly anyone uses, but names the policy', () => {
+    const named = { policies: [{ name: 'all', effect: 'not-enough' }] };
+    expect(spray([blockTheRest])).toMatchObject({ result: 'gets-through', ...named });
+    expect(rule('device-code-phishing')([blockTheRest])).toMatchObject({ result: 'gets-through', ...named });
+  });
+
+  it("is still Can't tell when the only certain help is on those platforms", () => {
+    expect(rule('sign-in-code-theft')([blockTheRest, makePolicy({ ...device, id: '2' })]).result).toBe('cant-tell');
+    expect(rule('own-device')([blockTheRest])).toMatchObject({ result: 'gets-through' });
+    expect(rule('own-device')([blockTheRest]).cannotVerify.join(' ')).not.toContain('Whether the control');
+  });
+
+  it('doesn’t assume a platform it can’t name is covered', () => {
+    expect(spray([on(['windows']), on(['all'], ['windows', 'unknownFutureValue'])]).result).toBe('partial');
+  });
+});
+
+describe('sign-in code theft', () => {
+  const theft = rule('sign-in-code-theft');
+
+  it('gets past MFA, even phishing-resistant MFA, and names the policies that fall short', () => {
+    expect(theft([makePolicy({ ...mfa, displayName: 'MFA' }), makePolicy({ ...resistant, id: '2', displayName: 'Passkeys' })])).toMatchObject({
+      result: 'gets-through', policies: [{ name: 'MFA', effect: 'not-enough' }, { name: 'Passkeys', effect: 'not-enough' }],
+    });
+  });
+
+  it('gets past a block on device code flow', () => {
+    expect(theft([makePolicy(blockDeviceCode)]).result).toBe('gets-through');
+  });
+
+  it("is Can't tell when a managed device is required, because the victim may be using one", () => {
+    const result = theft([makePolicy(device)]);
+    expect(result.result).toBe('cant-tell');
+    expect(result.cannotVerify.join(' ')).toContain('managed device');
+  });
+
+  it("is Can't tell with token protection, and gives it no credit when it’s off", () => {
+    const protection = (state: 'enabled' | 'disabled') => makePolicy({ state, sessionControls: { secureSignInSession: { isEnabled: true } } });
+    expect(theft([protection('enabled')]).result).toBe('cant-tell');
+    expect(theft([protection('disabled')]).result).toBe('gets-through');
+  });
+
+  it('is Partial when sign-ins are blocked outside trusted locations', () => {
+    const locations = { includeLocations: ['All'], excludeLocations: ['AllTrusted'] };
+    expect(theft([makePolicy({ ...block, conditions: { locations } })])).toMatchObject({ result: 'partial', partialReason: 'coverage-gap' });
   });
 });
 

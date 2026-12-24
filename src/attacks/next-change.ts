@@ -104,9 +104,11 @@ export function suggestChange(attacks: Attack[], policies: Policy[]): Suggestion
 
 /**
  * A quick check that saves most of the work in a large export. A policy that plays no part
- * in an attack on its own can't change that attack's result alongside others either.
+ * in an attack on its own can't change that attack's result alongside others either. One for
+ * certain platforms might, because it can cover the last ones the others leave open.
  */
 export function couldAffect(policy: Policy, attack: Attack): boolean {
+  if (policy.conditions.platforms) return true;
   const [alone] = assess([attack], [{ ...policy, state: 'enabled' }]);
   return alone?.result?.result !== 'gets-through' || alone.result.policies.some(({ effect }) => effect !== 'not-enough');
 }

@@ -11,7 +11,12 @@ type StrengthJudge = (strength: AuthenticationStrength) => Verdict;
 /** Methods that check the real site's address, so a fake page can't pass them on. */
 const PHISHING_RESISTANT = ['fido2', 'windowsHelloForBusiness', 'x509CertificateMultiFactor'];
 /** Combinations that a password, or a single other factor, can meet. */
-const SINGLE_FACTOR = ['password', 'sms', 'federatedSingleFactor', 'x509CertificateSingleFactor', 'qrCodePin'];
+const SINGLE_FACTOR = ['password', 'sms', 'email', 'federatedSingleFactor', 'x509CertificateSingleFactor', 'qrCodePin'];
+/** Every method Microsoft documents. Graph sends `unknownFutureValue` in place of a newer one. */
+const KNOWN_METHODS = [
+  ...PHISHING_RESISTANT, ...SINGLE_FACTOR, 'voice', 'hardwareOath', 'softwareOath', 'microsoftAuthenticatorPush', 'deviceBasedPush',
+  'temporaryAccessPassOneTime', 'temporaryAccessPassMultiUse', 'federatedMultiFactor',
+];
 /** These controls depend on settings or products the export says nothing about. */
 const DEPENDS_ON_MORE = ['approvedApplication', 'compliantApplication', 'passwordChange', 'riskRemediation'];
 
@@ -55,6 +60,12 @@ export const stopsDeviceCode = judge(
 );
 
 /**
+ * The victim signs in on their own device, so MFA is met and a managed device may be too.
+ * Microsoft doesn't say whether the device is checked again when the attacker uses the code.
+ */
+export const stopsSignInCodeTheft = stopsDeviceCode;
+
+/**
  * The attacker has a password for someone with no MFA method yet. A policy that names the
  * action asks for proof first. MFA on all apps doesn't, because it sends the attacker to
  * the page where a method is added. Device and block controls apply either way.
@@ -92,9 +103,12 @@ function judgeGrant(grant: GrantControls, control: ControlJudge, strength: Stren
   return verdicts.includes('unknown') ? 'unknown' : otherwise!;
 }
 
-function judgeMethods(strength: AuthenticationStrength, accepts: (method: string) => boolean): Verdict {
-  if (strength.allowedCombinations.length === 0) return 'unknown';
-  return strength.allowedCombinations.every(accepts) ? 'yes' : 'no';
+/** The attacker picks the easiest combination. One that includes an unfamiliar method might be easy too. */
+function judgeMethods({ allowedCombinations }: AuthenticationStrength, accepts: (combination: string) => boolean): Verdict {
+  if (allowedCombinations.length === 0) return 'unknown';
+  const isKnown = (combination: string) => combination.split(',').every((method) => KNOWN_METHODS.includes(method.trim()));
+  if (allowedCombinations.some((combination) => isKnown(combination) && !accepts(combination))) return 'no';
+  return allowedCombinations.every(isKnown) ? 'yes' : 'unknown';
 }
 
 /** Session controls differ between API versions, so nothing about their shape is assumed. */

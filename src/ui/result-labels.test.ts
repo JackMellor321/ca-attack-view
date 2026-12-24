@@ -21,3 +21,19 @@ it('gives guest types readable names, and keeps unknown ones', () => {
   expect(some?.value).toBe('service provider users, newType');
   expect(all?.value).toBe('every type of guest or external user');
 });
+
+it('names built-in roles and Microsoft’s own apps, and keeps the ID', () => {
+  const role = 'd29b2b05-8046-44ba-8758-1e26182fcf32';
+  const app = '01CB2876-7EBD-4AA4-9CC9-D28BD4D359A9';
+  expect(groupExclusions([
+    { policyName: 'A', kind: 'role', value: role },
+    { policyName: 'A', kind: 'application', value: app },
+    { policyName: 'A', kind: 'group', value: role },
+    { policyName: 'A', kind: 'application', value: 'constructor' },
+  ])).toEqual([
+    { kind: 'role', value: role, name: 'Directory Synchronization Accounts', policies: ['A'] },
+    { kind: 'application', value: app, name: 'Device Registration Service', policies: ['A'] },
+    { kind: 'group', value: role, policies: ['A'] },
+    { kind: 'application', value: 'constructor', policies: ['A'] },
+  ]);
+});
