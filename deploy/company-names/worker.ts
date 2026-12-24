@@ -33,8 +33,6 @@ const addName = `INSERT INTO companies (recorded_on, name)
   ON CONFLICT DO UPDATE SET name = name
   RETURNING name`;
 
-const deleteOldNames = `DELETE FROM companies WHERE recorded_on < date('now', '-12 months')`;
-
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
@@ -49,10 +47,6 @@ export default {
     return html(pathname === '/company'
       ? formPage()
       : messagePage('Thank you', 'Your company’s name has been recorded. You can close this tab.'));
-  },
-
-  async scheduled(_: unknown, env: Env): Promise<void> {
-    await env.DB.batch([env.DB.prepare(createTable), env.DB.prepare(deleteOldNames)]);
   },
 };
 

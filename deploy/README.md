@@ -228,5 +228,7 @@ Only someone who can sign in to your Cloudflare account can read the list. The W
 
 - Anyone can type anything, so a name doesn't prove that the company uses the tool.
 - It accepts up to 100 names a day, so a bot can't fill the database. After that, visitors are asked to try again tomorrow.
-- Names are deleted after 12 months. The page promises that, and says that you won't publish the names or use them for marketing. If you want to do either, change the wording in `pages.ts` first. It would only cover names sent after that.
+- Names stay until you delete them. The page says they're kept while the tool is online, so delete the database if you take the tool down.
+- The page says names may be used for marketing but won't be published. To publish them, change the wording in `pages.ts` first. It would only cover names sent after that.
+- If someone objects or asks for their name to be deleted, the law still applies, so act on it. A sole trader's name is personal data, and emailing or texting a sole trader for marketing [needs consent](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/business-to-business-marketing/) in most cases.
 - If you also run the visit counter, it doesn't count views of this page.

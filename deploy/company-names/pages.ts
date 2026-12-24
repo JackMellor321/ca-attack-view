@@ -75,10 +75,10 @@ ${error ? `<p class="error" id="error" role="alert">${escapeHtml(error)}</p>` : 
 <h2>What happens to the name</h2>
 <ul>
 <li>Only the name and today’s date are saved. If you trade under your own name, that counts as personal data.</li>
-<li>It’s used to see which companies use this tool, which is the legitimate interest it’s kept under. It won’t be published or used for marketing.</li>
+<li>It’s used to see which companies use this tool, and it may be used for marketing. Those are the legitimate interests it’s kept under. It won’t be published.</li>
 <li>Cloudflare runs this page and stores the list in the EU. It handles your IP address to deliver the page, but the address isn’t saved with the name.</li>
-<li>Names are deleted after 12 months. Cloudflare’s backups can last up to 30 days longer.</li>
-<li><strong>You can object at any time</strong>, or ask to see, correct, restrict or delete what’s held. Jack Mellor is responsible for the list. Email <!--email_off--><a href="mailto:info@mellorsec.co.uk">info@mellorsec.co.uk</a><!--/email_off-->. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</li>
+<li>Names are kept for as long as this tool is online, unless you ask for yours to be deleted.</li>
+<li><strong>You can object at any time</strong>, including to marketing, or ask to see, correct, restrict or delete what’s held. Jack Mellor is responsible for the list. Email <!--email_off--><a href="mailto:info@mellorsec.co.uk">info@mellorsec.co.uk</a><!--/email_off-->. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</li>
 </ul>
 </section>`);
 }

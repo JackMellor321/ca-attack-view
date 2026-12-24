@@ -19,7 +19,10 @@ beforeEach(() => {
   env = { DB: { prepare, batch: async (statements: any[]) => statements.map((statement) => statement.run()) } };
 });
 
-const saved = () => sqlite.prepare('SELECT * FROM companies ORDER BY recorded_on, name').all().map((row: object) => ({ ...row }));
+/** The first name creates the table, so no table means nothing was saved. */
+const saved = () => (sqlite.prepare("SELECT 1 FROM sqlite_master WHERE name = 'companies'").get()
+  ? sqlite.prepare('SELECT * FROM companies ORDER BY recorded_on, name').all() : [])
+ .map((row: object) => ({ ...row }));
 const names = () => saved().map((row: { name: string }) => row.name);
 const today = new Date().toISOString().slice(0, 10);
 
@@ -35,8 +38,6 @@ function send(fields: Record<string, string>, headers: Record<string, string> = 
     },
   }), env);
 }
-/** Creates the table, as the first real name would. */
-const start = () => worker.scheduled(null, env);
 
 describe('recording a name', () => {
   it('saves the name and the date, and nothing else', async () => {
@@ -78,7 +79,6 @@ describe('refusing a name', () => {
     ['a web address', 'Buy at https://spam.example'],
     ['an email address', 'jo@contoso.com'],
   ])('refuses %s', async (_, company) => {
-    await start();
     const response = await send({ company });
     expect(response.status).toBe(400);
     expect(await response.text()).toContain('role="alert"');
@@ -97,7 +97,6 @@ describe('refusing a name', () => {
     ['a very long body', { 'Content-Length': '5000' }, 413],
     ['a body of a different type', { 'Content-Type': 'application/json' }, 400],
   ])('refuses %s', async (_, headers, status) => {
-    await start();
     expect((await send({ company: 'Contoso' }, headers as Record<string, string>)).status).toBe(status);
     expect(saved()).toEqual([]);
   });
@@ -108,7 +107,6 @@ describe('refusing a name', () => {
   });
 
   it('thanks a bot that fills in the hidden box, but saves nothing', async () => {
-    await start();
     expect((await send({ company: 'Contoso', leave_empty: 'x' })).status).toBe(303);
     expect(saved()).toEqual([]);
   });
@@ -131,10 +129,12 @@ describe('refusing a name', () => {
 describe('the pages', () => {
   const get = (url: string, method = 'GET') => worker.fetch(new Request(url, { method }), env);
 
-  it('says no policy data is sent, and allows no scripts', async () => {
+  it('says what’s sent and how it’s used, and allows no scripts', async () => {
     const response = await get(page);
     const html = await response.text();
     expect(html).toContain('No data about your Conditional Access policies is sent');
+    expect(html).toContain('may be used for marketing');
+    expect(html).toContain('You can object at any time');
     expect(html).not.toContain('<script');
     expect(response.headers.get('Content-Security-Policy')).toMatch(/^default-src 'none'; style-src/);
   });
@@ -150,13 +150,4 @@ describe('the pages', () => {
     expect((await get(`${page}-list`)).status).toBe(404);
     expect((await get(page, 'DELETE')).status).toBe(405);
   });
-});
-
-it('deletes names after 12 months', async () => {
-  await start();
-  const add = (age: string) => sqlite.prepare(`INSERT INTO companies VALUES (date('now', ?), ?)`).run(age, age);
-  add('-11 months');
-  add('-13 months');
-  await start();
-  expect(names()).toEqual(['-11 months']);
 });

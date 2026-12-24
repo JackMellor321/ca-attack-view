@@ -4,10 +4,6 @@ compatibility_date = "2026-12-01"
 workers_dev = false
 preview_urls = false
 
-# Runs once a day, to delete names that are over 12 months old.
-[triggers]
-crons = ["17 3 * * *"]
-
 # If you use another address, change both names. Cloudflare picks the most specific route,
 # so this page never reaches the Pi or the visit counter.
 [[routes]]
