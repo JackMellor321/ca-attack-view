@@ -1,6 +1,6 @@
-import type { AttackComparison, Comparison, Direction } from '../attacks/compare';
-import { looksReversed, looksUnrelated } from '../attacks/compare';
+import { isChanged, looksReversed, looksUnrelated, type AttackComparison, type Comparison, type Direction, type PolicyPair } from '../attacks/compare';
 import type { Policy } from '../model/policy';
+import type { Exclusion } from '../model/result';
 
 /** The wording of a comparison, kept apart from the page so it can be tested. */
 
@@ -45,4 +45,53 @@ export function compareWarnings({ pairs, failed }: Comparison, older: Side, newe
 export function causeTitle({ cause }: AttackComparison): string {
   if (!cause || cause.pairs.length < 2) return 'What caused it';
   return cause.kind === 'each' ? 'What caused it: any one of these was enough' : 'What caused it: these changes together';
+}
+
+export interface PolicyChange {
+  /** A short name to point to in print, such as "C1". */
+  ref: string;
+  /** Its place in the comparison's pairs. */
+  index: number;
+  pair: PolicyPair;
+  name: string;
+  kind: 'Added' | 'Removed' | 'Changed';
+  /** The attacks it had a part in, by moving the result or by changing who is left out. */
+  affects: string[];
+}
+
+export function listPolicyChanges({ pairs, attacks }: Comparison): PolicyChange[] {
+  return pairs
+    .flatMap((pair, index) => (isChanged(pair) ? [{ pair, index }] : []))
+    .map(({ pair, index }, place) => ({
+      ref: `C${place + 1}`,
+      index,
+      pair,
+      name: (pair.after ?? pair.before)!.displayName,
+      kind: !pair.before ? 'Added' : !pair.after ? 'Removed' : 'Changed',
+      affects: attacks
+        .filter(({ cause, exclusions }) => cause?.pairs.includes(index) || exclusions.some((change) => change.pair === index))
+        .map(({ attack }) => attack.name),
+    }));
+}
+
+/** Who and what the policies that help against the attack leave out in the newer export. */
+export function exclusionsNow({ after }: AttackComparison): Exclusion[] {
+  const helping = after.policies.filter(({ effect }) => effect === 'blocks' || effect === 'requires-control').map(({ name }) => name);
+  return after.exclusions.filter(({ policyName }) => helping.includes(policyName));
+}
+
+export function isNewlyLeftOut({ exclusions }: AttackComparison, value: string): boolean {
+  return exclusions.some(({ change, exclusion }) => change === 'added' && exclusion.value === value);
+}
+
+export const compareLimits: [title: string, text: string][] = [
+  ['Changes to groups and locations', 'Someone can join an excluded group, or a named location can grow, without either export changing.'],
+  ['Security defaults', 'They aren’t in either export, so turning them on or off doesn’t show here.'],
+  ['Per-user MFA', 'This older setting isn’t in either export and may add protection.'],
+];
+
+/** Keeps a break-glass group that every policy leaves out from filling a page. Unchanged policies have no reference to use instead. */
+export function shortenNames(names: string[]): string {
+  const inFull = names.join(', ');
+  return inFull.length <= 240 || names.length <= 4 ? inFull : `${names.slice(0, 3).join(', ')} and ${names.length - 3} more policies`;
 }

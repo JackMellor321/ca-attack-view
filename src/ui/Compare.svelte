@@ -3,11 +3,16 @@
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import FlaskConical from '@lucide/svelte/icons/flask-conical';
+  import Printer from '@lucide/svelte/icons/printer';
   import { onMount } from 'svelte';
   import { attacks } from '../attacks/catalogue';
-  import { comparePolicies, isChanged, type AttackComparison, type PolicyPair } from '../attacks/compare';
+  import { comparePolicies, type AttackComparison } from '../attacks/compare';
   import { describeChange, describeWhole } from '../model/describe-change';
-  import { causeTitle, compareHeadline, compareWarnings, groupTitles, type Side } from './compare-content';
+  import {
+    causeTitle, compareHeadline, compareLimits, compareWarnings, exclusionsNow, groupTitles, isNewlyLeftOut, listPolicyChanges,
+    type PolicyChange, type Side,
+  } from './compare-content';
+  import CompareReport from './CompareReport.svelte';
   import { attackIcon } from './icons';
   import { exclusionLabels, groupExclusions, resultName } from './result-labels';
   import ResultBadge from './ResultBadge.svelte';
@@ -34,23 +39,12 @@
   }));
   const detail = $derived(rows.filter(({ detailChanged }) => detailChanged));
   const same = $derived(rows.filter(({ direction, detailChanged }) => direction === 'same' && !detailChanged));
-  const changed = $derived(comparison.pairs.flatMap((pair, index) => (isChanged(pair) ? [{ pair, index }] : [])));
-  /** The attacks each policy change had a part in, by moving the result or by changing who is left out. */
-  const effects = (index: number) => rows.filter(({ cause, exclusions }) =>
-    cause?.pairs.includes(index) || exclusions.some(({ pair }) => pair === index)).map(({ attack }) => attack.name);
-
-  const nameOf = ({ before, after }: PolicyPair) => (after ?? before)!.displayName;
-  const kindOf = ({ before, after }: PolicyPair) => (!before ? 'Added' : !after ? 'Removed' : 'Changed');
-  const isNew = ({ exclusions }: AttackComparison, value: string) =>
-    exclusions.some(({ change, exclusion }) => change === 'added' && exclusion.value === value);
-  const leftOut = ({ after }: AttackComparison) => {
-    const helping = after.policies.filter(({ effect }) => effect === 'blocks' || effect === 'requires-control').map(({ name }) => name);
-    return groupExclusions(after.exclusions.filter(({ policyName }) => helping.includes(policyName)));
-  };
+  const changed = $derived(listPolicyChanges(comparison));
+  const changeAt = (index: number) => changed.find((change) => change.index === index)!;
 </script>
 
-{#snippet changeTo(pair: PolicyPair)}
-  <p class="policy"><strong>{nameOf(pair)}</strong> <span class="kind">{kindOf(pair)}</span></p>
+{#snippet changeTo({ pair, name, kind }: PolicyChange)}
+  <p class="policy"><strong>{name}</strong> <span class="kind">{kind}</span></p>
   {#if pair.before && pair.after}
     <ul class="settings">{#each describeChange(pair.before, pair.after) as { label, text }}<li>{label}: {text}</li>{/each}</ul>
   {:else}
@@ -80,16 +74,16 @@
       {#if row.cause}
         <div>
           <dt>{causeTitle(row)}</dt>
-          <dd class="stack">{#each row.cause.pairs as index}<div>{@render changeTo(comparison.pairs[index]!)}</div>{/each}</dd>
+          <dd class="stack">{#each row.cause.pairs as index}<div>{@render changeTo(changeAt(index))}</div>{/each}</dd>
         </div>
       {/if}
-      {#if leftOut(row).length}
+      {#if exclusionsNow(row).length}
         <div>
           <dt>Left out now</dt>
           <dd>
             <ul>
-              {#each leftOut(row) as { kind, value, policies }}
-                <li>{exclusionLabels[kind]} {#if kind === 'guest'}{value}{:else}<span class="code">{value}</span>{/if} <span class="muted">by {policies.join(', ')}{#if isNew(row, value)}, <strong>newly left out</strong>{/if}</span></li>
+              {#each groupExclusions(exclusionsNow(row)) as { kind, value, policies }}
+                <li>{exclusionLabels[kind]} {#if kind === 'guest'}{value}{:else}<span class="code">{value}</span>{/if} <span class="muted">by {policies.join(', ')}{#if isNewlyLeftOut(row, value)}, <strong>newly left out</strong>{/if}</span></li>
               {/each}
             </ul>
           </dd>
@@ -102,10 +96,13 @@
   </li>
 {/snippet}
 
-<div class="wrap page">
-  <div class="actions screen-only">
+<div class="print-only"><CompareReport {comparison} {older} {newer} {fictional} /></div>
+
+<div class="wrap page screen-only">
+  <div class="actions">
     <button type="button" class="button" onclick={onback}><ArrowLeft size={18} aria-hidden="true" />{fictional ? 'Back to the start' : 'Change the exports'}</button>
     {#if !fictional}<button type="button" class="button" onclick={onswap}><ArrowLeftRight size={18} aria-hidden="true" />Swap older and newer</button>{/if}
+    <button type="button" class="button" onclick={() => window.print()}><Printer size={18} aria-hidden="true" />Print or save as PDF</button>
   </div>
 
   <section class="panel report">
@@ -161,10 +158,10 @@
     {#if changed.length}
       <p class="muted">A policy counts as removed if the newer export doesn’t list it.</p>
       <ul class="panel board">
-        {#each changed as { pair, index }}
+        {#each changed as change}
           <li class="attack change">
-            <div>{@render changeTo(pair)}</div>
-            <p><span class="muted">Attacks affected:</span> {effects(index).join(', ') || 'none'}</p>
+            <div>{@render changeTo(change)}</div>
+            <p><span class="muted">Attacks affected:</span> {change.affects.join(', ') || 'none'}</p>
           </li>
         {/each}
       </ul>
@@ -174,9 +171,7 @@
   <section id="limits" aria-labelledby="limits-title">
     <h2 id="limits-title">What two exports can’t show</h2>
     <ul class="limits">
-      <li><h3>Changes to groups and locations</h3><p class="muted">Someone can join an excluded group, or a named location can grow, without either export changing.</p></li>
-      <li><h3>Security defaults</h3><p class="muted">They aren’t in either export, so turning them on or off doesn’t show here.</p></li>
-      <li><h3>Per-user MFA</h3><p class="muted">This older setting isn’t in either export and may add protection.</p></li>
+      {#each compareLimits as [title, text]}<li><h3>{title}</h3><p class="muted">{text}</p></li>{/each}
     </ul>
   </section>
 </div>
@@ -229,10 +224,5 @@
     .move { grid-column: 1 / -1; }
     dl { margin-left: 0; }
     dl > div, .change, .limits { grid-template-columns: minmax(0, 1fr); }
-  }
-  @media print {
-    .attack { break-inside: avoid; }
-    h2, h3, #attacks > p, #policies > p { break-after: avoid; }
-    .panel { box-shadow: none; }
   }
 </style>
