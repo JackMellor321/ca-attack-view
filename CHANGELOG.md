@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.15.0...v0.16.0) (2026-12-24)
+
+
+### Features
+
+* read named locations and authentication strengths as optional extra files ([#32](https://github.com/JackMellor321/ca-attack-view/issues/32)) ([45f689a](https://github.com/JackMellor321/ca-attack-view/commit/45f689a915e66c35c3e77e3ab2f6b61c5d73090d))
+
 ## [0.15.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.14.0...v0.15.0) (2026-12-24)
 
 
