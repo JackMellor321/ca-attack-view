@@ -105,6 +105,7 @@ class PolicyReader {
       id: this.text(entry, 'id', 'id'),
       displayName: this.text(entry, 'displayName', 'displayName'),
       state: state as PolicyState,
+      changedAt: readTime(entry.modifiedDateTime) ?? readTime(entry.createdDateTime),
       conditions: this.conditions(conditions),
       grantControls: this.grantControls(entry),
       sessionControls: this.object(entry, 'sessionControls', 'sessionControls'),
@@ -298,6 +299,12 @@ class PolicyReader {
   private fail(path: string): never {
     throw new ExportError(`${this.where} has a missing or unexpected value for ${path}. Nothing was loaded.`);
   }
+}
+
+/** Only used to spot two exports given in the wrong order, so a bad date is no reason to refuse the file. */
+function readTime(value: unknown): number | null {
+  const time = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isNaN(time) ? null : time;
 }
 
 function isObject(value: unknown): value is Json {

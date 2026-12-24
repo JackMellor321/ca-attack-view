@@ -94,6 +94,8 @@ export interface Policy {
   /** Untrusted text from the upload. Never render it as HTML. */
   displayName: string;
   state: PolicyState;
+  /** When it was last changed or created, in milliseconds. Null if the export doesn't say. */
+  changedAt: number | null;
   conditions: PolicyConditions;
   /** Null when the policy only sets session controls. */
   grantControls: GrantControls | null;

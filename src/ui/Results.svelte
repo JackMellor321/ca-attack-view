@@ -1,5 +1,6 @@
 <script lang="ts">
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+  import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
   import FlaskConical from '@lucide/svelte/icons/flask-conical';
   import Printer from '@lucide/svelte/icons/printer';
   import ShieldOff from '@lucide/svelte/icons/shield-off';
@@ -33,8 +34,9 @@
     sample: Sample | null;
     onsample: (id: Sample['id']) => void;
     onclose: () => void;
+    oncompare: () => void;
   }
-  let { name, policies, warnings, sample, onsample, onclose }: Props = $props();
+  let { name, policies, warnings, sample, onsample, onclose, oncompare }: Props = $props();
 
   let filter = $state<ResultKind | 'all'>('all');
   let title: HTMLHeadingElement;
@@ -97,6 +99,7 @@
   <div class="actions">
     <button type="button" class="button" onclick={onclose}><ArrowLeft size={18} aria-hidden="true" />{sample ? 'Check your own export' : 'Check another export'}</button>
     {#if sample}<SamplePicker {samples} current={sample.id} onpick={onsample} />{/if}
+    {#if !sample}<button type="button" class="button" onclick={oncompare}><ArrowLeftRight size={18} aria-hidden="true" />Compare with an older export</button>{/if}
     {#if answered.length}
       <button type="button" class="button" onclick={() => window.print()}><Printer size={18} aria-hidden="true" />Print or save as PDF</button>
     {/if}

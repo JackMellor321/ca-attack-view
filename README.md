@@ -10,6 +10,8 @@ It then suggests new policies. Each one has to improve an attack that this expor
 
 You can also switch any policy on, off or to report-only in the report and see which results would change. That only happens on the page, and a trial is always labelled as one.
 
+You can also compare an older export with a newer one. The page shows which attack results changed, and works out which policy changes caused each one by running the same rules on different mixes of the two. It also points out results that stayed the same while their exclusions changed. Both exports stay in the browser, and a comparison isn't counted.
+
 `build-plan.md` has the research and decisions. `deploy/README.md` explains how to put it online.
 
 ## What the results mean
@@ -68,7 +70,7 @@ Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.t
 | `src/attacks` | The list of attacks, their log queries, and the code that runs each rule |
 | `src/model` | The shape of a policy and of a result, and the check on uploaded JSON |
 | `src/rules` | One attack rule per file, the shared coverage check, and the tests |
-| `src/samples` | Three fictional tenants |
+| `src/samples` | Three fictional tenants, and a later export of one of them |
 | `src/testing` | `makePolicy`, which builds policies for tests |
 | `src/ui` | The parts of the page |
 | `deploy` | The nginx config, the visit and report counters, the company name page and the hosting guide |

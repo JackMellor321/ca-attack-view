@@ -178,6 +178,7 @@ function build({ users, action, conditions, controls = [], grant }: Settings): P
     },
     grantControls: { operator: 'OR', builtInControls: controls, customAuthenticationFactors: [], termsOfUse: [], authenticationStrength: null, ...grant },
     sessionControls: null,
+    changedAt: null,
     uncertainSettings: [],
   };
 }
