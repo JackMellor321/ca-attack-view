@@ -6,7 +6,7 @@
 <aside class="panel">
   <div>
     <h2>Does your company use this?</h2>
-    <p class="muted">You can tell the person who made it, if you’d like to. It asks only for a company name. No data about your policies or results is sent.</p>
+    <p class="muted">You can add its name if you’d like to. No data about your policies or results is sent.</p>
   </div>
   <a class="button" href="/company" target="_blank" rel="noopener noreferrer"><Building2 size={18} aria-hidden="true" />Add your company name</a>
 </aside>
