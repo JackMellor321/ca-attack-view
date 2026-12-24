@@ -171,31 +171,27 @@ The counter on the main mellorsec.co.uk site works by the page sending a request
 
 | It records | It never records |
 |---|---|
-| The date and time | IP address |
-| The page address, without anything after `?` | Browser or device |
-| The name of the site that linked here | Cookies, or anything that links two visits |
+| A total for each day | The time of day, or the IP address |
+| The name of the site that linked here | Browser or device |
+| | Cookies, or anything that links two visits |
 
 It counts page views, not people, so one person who visits twice counts as two. It skips clients that say they are bots.
 
-1. On your PC, open the `deploy/visit-counter` folder, then sign in and deploy:
+1. On your PC, from the repository folder:
 
    ```
-   npx.cmd wrangler login
-   npx.cmd wrangler deploy
+   cd deploy/visit-counter
+   npx.cmd wrangler@latest login
+   npx.cmd wrangler@latest deploy
    ```
 
-2. In Cloudflare, open the Worker's route and set its failure mode to **Fail open**. The free plan covers [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) across all your Workers. After that, fail open keeps the site up and only stops the counting.
+   The first deploy also creates the database, stored in the EU. If it asks whether to create it, say yes.
 
-The easiest way to see the numbers is [the stats page](#see-all-the-stats-together). To read them without it, create an API token with **Account Analytics: Read**, then run this in PowerShell with your account ID:
+2. In Cloudflare, open the Worker's route and set its failure mode to **Fail open**. The free plan covers [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) across all your Workers. After that, fail open keeps the site up and only stops the counting. Check this again each time you deploy.
 
-```powershell
-$account = 'your-account-id'
-$token = Read-Host 'API token'
-$query = "SELECT toStartOfDay(timestamp) AS day, blob2 AS came_from, SUM(_sample_interval) AS views FROM ca_attack_view_visits GROUP BY day, came_from ORDER BY day DESC"
-(Invoke-RestMethod -Method Post -Uri "https://api.cloudflare.com/client/v4/accounts/$account/analytics_engine/sql" -Headers @{ Authorization = "Bearer $token" } -Body $query).data | Format-Table
-```
+The easiest way to see the numbers is [the stats page](#see-all-the-stats-together). You can also sign in to Cloudflare, open **Storage & databases**, then **D1 SQLite Database**, select `ca-attack-view-visits`, then **Explore Data**, then `visits`. The table appears once the first visit is counted.
 
-Cloudflare keeps the numbers for [three months](https://developers.cloudflare.com/analytics/analytics-engine/limits/).
+The totals never expire. They stay until you delete them.
 
 If you don't use the counter, take visits out of "Visits and opened reports are counted without cookies." in `src/App.svelte`.
 
@@ -268,13 +264,13 @@ Only someone who can sign in to your Cloudflare account, or to [the stats page](
 | It shows | Where that comes from |
 |---|---|
 | Main site and blog views | The total from `/api/views`, the same one as in the main site's footer |
-| Attack View visits, by day and by the site that linked here | The visit counter, for the last three months |
+| Attack View visits, by day and by the site that linked here | The visit counter, all-time |
 | Reports opened | The report counter |
 | Company names, with dates | The company name page |
 
 It opens only for someone who has signed in through Cloudflare Access. Until Access is on, or if it's ever turned off, it shows "Sign-in needed." and reads nothing.
 
-Deploy the report counter and the company name page first.
+Deploy the visit counter, the report counter and the company name page first.
 
 1. On your PC, from the repository folder:
 
@@ -284,18 +280,10 @@ Deploy the report counter and the company name page first.
    npx.cmd wrangler@latest deploy
    ```
 
-   It should find the two databases that already exist. If it asks to create a new one, say no and check their names in `wrangler.toml`.
+   It should find the three databases that already exist. If it asks to create a new one, say no and check their names in `wrangler.toml`.
 
 2. In Cloudflare, go to **Workers & Pages**, select `mellorsec-stats`, then **Access**, then **Protect this Worker behind Access**. Choose **All traffic**, and a policy that allows only you. Then select **Apply Access**. Cloudflare's [Access page](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#protect-one-worker) shows the same steps. Anyone the policy allows can read the company names.
 
-3. Create an [API token](https://dash.cloudflare.com/profile/api-tokens): **Create Token**, then **Create Custom Token**, with the permission **Account**, **Account Analytics**, **Read** and nothing else. Then, from the same folder, run this and paste the token when it asks:
+3. Open `https://stats.mellorsec.co.uk` in a private window. It should ask you to sign in before it shows anything.
 
-   ```
-   npx.cmd wrangler@latest secret put ANALYTICS_TOKEN
-   ```
-
-   Cloudflare stores it encrypted, and it's never in the page or this repository. Without it, the page still shows everything except Attack View visits.
-
-4. Open `https://stats.mellorsec.co.uk` in a private window. It should ask you to sign in before it shows anything.
-
-If a number says "Not available", its source couldn't be read. That isn't the same as zero. For Attack View visits, check whether the token has run out.
+If a number says "Not available", its source couldn't be read. That isn't the same as zero.

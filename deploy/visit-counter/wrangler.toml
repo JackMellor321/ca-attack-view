@@ -8,6 +8,8 @@ workers_dev = false
 pattern = "attack-view.mellorsec.co.uk/*"
 zone_name = "mellorsec.co.uk"
 
-[[analytics_engine_datasets]]
-binding = "VISITS"
-dataset = "ca_attack_view_visits"
+# The first deploy creates this database. It holds one total for each day and linking site, and nothing in it expires.
+[[d1_databases]]
+binding = "DB"
+database_name = "ca-attack-view-visits"
+jurisdiction = "eu"
