@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { assess } from '../attacks/assess';
 import { attacks } from '../attacks/catalogue';
+import { suggestChange } from '../attacks/next-change';
 import { makePolicy } from '../testing/make-policy';
-import { describeExclusions, groupPolicies, listExclusions, listSources, namePolicies } from './report-content';
+import { describeExclusions, describeSuggestion, groupPolicies, listExclusions, listSources, namePolicies } from './report-content';
 
 const mfa = { builtInControls: ['mfa'] };
 const policies = [
@@ -46,5 +47,29 @@ describe('the printed report', () => {
     const urls = listSources(rows).map(({ url }) => url);
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls).toContain('https://attack.mitre.org/techniques/T1110/003/');
+  });
+});
+
+describe('the suggestion in words', () => {
+  const describeFor = (...given: ReturnType<typeof makePolicy>[]) => describeSuggestion(suggestChange(attacks, given)!, given);
+  const deviceCode = { grant: { builtInControls: ['block'] }, conditions: { authenticationFlows: { transferMethods: 'deviceCodeFlow' } } };
+  const off = { state: 'disabled' as const };
+
+  it('counts what it would stop and compares it with the other policies', () => {
+    const all = makePolicy({ ...off, displayName: 'MFA', grant: mfa });
+    expect(describeFor(all)).toBe('If it were on, “MFA” would stop 3 more attacks, and help in part with 1. It’s the only policy that isn’t on.');
+    expect(describeFor(all, makePolicy({ ...off, ...deviceCode }))).toContain('The other policy that isn’t on would do less.');
+    expect(describeFor(all, all)).toContain('“MFA” would do as much.');
+  });
+
+  it('says when it would only help in part', () => {
+    expect(describeFor(makePolicy({ ...off, displayName: 'Mail', grant: mfa, applications: { includeApplications: ['Office365'] } })))
+      .toContain('but only in part');
+  });
+
+  it('explains why there’s nothing to turn on', () => {
+    expect(describeFor(makePolicy({ grant: mfa }))).toContain('already on');
+    expect(describeFor(makePolicy({ ...off, displayName: 'Lockdown', grant: { builtInControls: ['block'] } })))
+      .toContain('“Lockdown” would block nearly every sign-in');
   });
 });

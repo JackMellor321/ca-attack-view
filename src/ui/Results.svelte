@@ -8,11 +8,13 @@
   import { onMount, tick } from 'svelte';
   import { assess, countResults, headline, type ResultKind } from '../attacks/assess';
   import { attacks } from '../attacks/catalogue';
+  import { suggestChange } from '../attacks/next-change';
   import { changedResults, listChanges, withTrial, type Trial } from '../attacks/trial';
   import { stateLabels } from '../model/describe-policy';
   import type { Policy, PolicyState } from '../model/policy';
   import { samples, type Sample } from '../samples/samples';
   import AttackRow from './AttackRow.svelte';
+  import NextChange from './NextChange.svelte';
   import PolicyTable from './PolicyTable.svelte';
   import Report from './Report.svelte';
   import { resultLabels } from './result-labels';
@@ -48,6 +50,9 @@
     return real.map((row) => after.get(row.attack.id) ?? row);
   });
   const previous = $derived(changedResults(real, rows));
+  /** Based on the real policies, so it's hidden during a trial, when it wouldn't match the results shown. */
+  const suggested = $derived(suggestChange(attacks, policies));
+  const suggestion = $derived(changes.length ? null : suggested);
 
   async function tryState(index: number, state: PolicyState) {
     trial = { ...trial, [index]: state };
@@ -81,7 +86,7 @@
   const enabled = $derived(inState('enabled'));
 </script>
 
-<div class="print-only"><Report {name} policies={tried} {rows} {warnings} {sample} {changes} /></div>
+<div class="print-only"><Report {name} policies={tried} {rows} {warnings} {sample} {changes} {suggestion} /></div>
 
 <div class="wrap page screen-only">
   <div class="actions">
@@ -132,6 +137,10 @@
         {#each failed as row}<li>The check for {row.attack.name} stopped with an error, so it has no result.</li>{/each}
       </ul>
     </section>
+  {/if}
+
+  {#if suggestion}
+    <NextChange {suggestion} {policies} ontry={(index) => tryState(index, 'enabled')} />
   {/if}
 
   {#if answered.length}
@@ -209,7 +218,7 @@
   .trial li { overflow-wrap: anywhere; }
   .hint { margin: -0.5rem 0 1rem; }
 
-  section + section { margin-top: 3.5rem; }
+  section + section, #attacks { margin-top: 3.5rem; }
   .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1.5rem; margin-bottom: 1rem; }
   .link { padding: 0; border: 0; background: none; color: var(--action); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 
