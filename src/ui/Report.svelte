@@ -27,7 +27,9 @@
 
   const today = new Date().toLocaleDateString('en-GB', { dateStyle: 'long' });
   const counts = $derived(countResults(rows));
-  const answered = $derived(rows.flatMap((row) => (row.result ? [{ attack: row.attack, result: row.result }] : [])));
+  // Worst first. On screen, a trial keeps the real order.
+  const answered = $derived(resultKinds.flatMap((kind) =>
+    rows.flatMap(({ attack, result }) => (result?.result === kind ? [{ attack, result }] : []))));
   const failed = $derived(rows.filter(({ status }) => status === 'failed'));
   const exclusions = $derived(listExclusions(policies));
   const sources = $derived(listSources(rows));
@@ -54,7 +56,7 @@
     </header>
     <h1>Conditional Access attack report</h1>
     <dl class="about">
-      <div><dt>Export</dt><dd>{name}</dd></div>
+      <div><dt>Export</dt><dd>{name}{#if sample}{' '}(fictional){/if}</dd></div>
       <div><dt>Report date</dt><dd>{today}</dd></div>
       <div>
         <dt>Policies</dt>
@@ -83,7 +85,6 @@
         <ul>{#each changes as { name, from, to }}<li>{name}: {stateLabels[from]}, tried as {stateLabels[to]}</li>{/each}</ul>
       </div>
     {/if}
-    {#if sample}<div class="notice"><p>This tenant is fictional.</p></div>{/if}
     {#if warnings.length || failed.length}
       <div class="notice">
         <h3>Check these first</h3>
