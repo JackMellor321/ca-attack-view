@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assess } from '../attacks/assess';
 import { attacks } from '../attacks/catalogue';
-import { suggestChange } from '../attacks/next-change';
+import { suggestChange, type Suggestion } from '../attacks/next-change';
 import { makePolicy } from '../testing/make-policy';
 import { describeExclusions, describeSuggestion, groupPolicies, listExclusions, listSources, namePolicies } from './report-content';
 
@@ -65,6 +65,12 @@ describe('the suggestion in words', () => {
   it('says when it would only help in part', () => {
     expect(describeFor(makePolicy({ ...off, displayName: 'Mail', grant: mfa, applications: { includeApplications: ['Office365'] } })))
       .toContain('but only in part');
+  });
+
+  it('points to the new policies only when there are some', () => {
+    const none: Suggestion = { kind: 'none', mayHelp: [], tooBroad: [] };
+    expect(describeSuggestion(none, [], true)).toContain('New policies to consider');
+    expect(describeSuggestion(none, [])).not.toContain('New policies to consider');
   });
 
   it('explains why there’s nothing to turn on', () => {

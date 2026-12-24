@@ -1,4 +1,5 @@
 import type { Assessment } from '../attacks/assess';
+import type { NewPolicy, NewPolicyPlan } from '../attacks/new-policies';
 import type { Suggestion } from '../attacks/next-change';
 import type { Policy } from '../model/policy';
 import type { AttackResult, Exclusion, PolicyEvidence, Source } from '../model/result';
@@ -62,7 +63,7 @@ export function namePolicies(names: string[], policies: Policy[]): string {
 }
 
 /** What the suggestion comes to, for the page and the printed report. */
-export function describeSuggestion(suggestion: Suggestion, policies: Policy[]): string {
+export function describeSuggestion(suggestion: Suggestion, policies: Policy[], hasNewPolicies = false): string {
   if (suggestion.kind === 'none') {
     const off = policies.some(({ state }) => state !== 'enabled');
     return [
@@ -70,7 +71,8 @@ export function describeSuggestion(suggestion: Suggestion, policies: Policy[]): 
         : policies.length ? 'Every policy in this export is already on.' : 'There’s no policy here to turn on.',
       suggestion.mayHelp.length ? `The export can’t prove whether ${quote(suggestion.mayHelp)} would help.` : '',
       suggestion.tooBroad.length ? `${quote(suggestion.tooBroad)} would block nearly every sign-in, so turning on a policy like that isn’t suggested.` : '',
-      'The next step is a new policy or a change to one that’s on. Open an attack that isn’t stopped to see what it needs.',
+      hasNewPolicies ? 'The next step is a new policy. This report suggests some under “New policies to consider”.'
+        : 'The next step is a change to a policy that’s on. Check the attacks that aren’t stopped to see what they need.',
     ].filter(Boolean).join(' ');
   }
   const { index, stopped, partly, equals, outOf } = suggestion;
@@ -86,6 +88,33 @@ export function describeSuggestion(suggestion: Suggestion, policies: Policy[]): 
         : outOf === 2 ? 'The other policy that isn’t on would do less.'
         : `The other ${outOf - 1} policies that aren’t on would do less.`,
   ].join(' ');
+}
+
+/** Introduces the new policies, and says what the list takes for granted. */
+export function describePlan({ turnOn }: NewPolicyPlan, policies: Policy[]): string[] {
+  return [
+    'Each of these would help with an attack this export doesn’t show as stopped. They’re in the order to add them, and each shows what it adds to the ones above it. These aren’t real results.',
+    ...(turnOn.length
+      ? [`The list assumes you also turn on ${quote(turnOn)}, so ${turnOn.length === 1 ? 'it doesn’t suggest a new policy that does the same job' : 'it doesn’t suggest new policies that do the same jobs'}.`] : []),
+    'If a policy you have is close to one of these, change that one instead of adding another.',
+    ...(policies.some(({ state }) => state === 'enabled') ? []
+      : ['No policy is on, so security defaults may be protecting this tenant. Have policies ready to replace all they do before you turn them off.']),
+  ];
+}
+
+export const rolloutAdvice = 'Create each policy in report-only mode with your emergency access accounts left out, and check in the sign-in logs who it would affect before you turn it on. Report-only mode can’t test policies for user actions, so try those with a small pilot group.';
+
+/** How to set a new policy up, as terms and values. */
+export function listSettings({ who, leavesOut, apps, condition, does, licence, before }: NewPolicy): [term: string, value: string][] {
+  return [
+    ['Applies to', who],
+    ['Leave out', leavesOut],
+    ['Apps or actions', apps],
+    ...(condition ? [['Only when', condition] as [string, string]] : []),
+    ['What it does', does],
+    ['Licence', licence],
+    ['Beforehand', before],
+  ];
 }
 
 function quote(names: string[]): string {

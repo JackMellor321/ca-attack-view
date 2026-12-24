@@ -11,15 +11,16 @@
     suggestion: Suggestion;
     /** As exported, because the suggestion points to a place in the list. */
     policies: Policy[];
+    hasNewPolicies: boolean;
     ontry: (index: number) => void;
   }
-  let { suggestion, policies, ontry }: Props = $props();
+  let { suggestion, policies, hasNewPolicies, ontry }: Props = $props();
   const policy = $derived(suggestion.kind === 'turn-on' ? policies[suggestion.index] : undefined);
 </script>
 
 <section class="panel" aria-labelledby="next-title">
   <h2 id="next-title">Best next change</h2>
-  <p class="lead">{describeSuggestion(suggestion, policies)}</p>
+  <p class="lead">{describeSuggestion(suggestion, policies, hasNewPolicies)}</p>
 
   {#if suggestion.kind === 'turn-on' && policy}
     {let { index, stopped, partly, checks } = $derived(suggestion)}

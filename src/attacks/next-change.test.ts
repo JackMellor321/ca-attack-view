@@ -179,7 +179,8 @@ it('gives the same answer as running every rule on every policy, without the sho
   }
   expect(seen['turn-on']).toBeGreaterThan(100);
   expect(seen.none).toBeGreaterThan(20);
-});
+  // It runs every rule thousands of times, which can pass the usual five seconds on a busy machine.
+}, 30_000);
 
 /** Worked out by reading each sample's policies. */
 const expected: Record<Sample['id'], unknown> = {

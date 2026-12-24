@@ -106,7 +106,7 @@ export function suggestChange(attacks: Attack[], policies: Policy[]): Suggestion
  * A quick check that saves most of the work in a large export. A policy that plays no part
  * in an attack on its own can't change that attack's result alongside others either.
  */
-function couldAffect(policy: Policy, attack: Attack): boolean {
+export function couldAffect(policy: Policy, attack: Attack): boolean {
   const [alone] = assess([attack], [{ ...policy, state: 'enabled' }]);
   return alone?.result?.result !== 'gets-through' || alone.result.policies.some(({ effect }) => effect !== 'not-enough');
 }
@@ -114,7 +114,7 @@ function couldAffect(policy: Policy, attack: Attack): boolean {
 const STOPPED = 2;
 
 /** Can't tell scores nothing, so an unproven result never counts as an improvement. */
-function progress(result: AttackResult): number {
+export function progress(result: AttackResult): number {
   if (result.result === 'blocked') return STOPPED;
   if (result.result === 'partial') return result.partialReason === 'exclusions-only' ? STOPPED : 1;
   return 0;
@@ -124,7 +124,7 @@ function progress(result: AttackResult): number {
  * Blocking all sign-ins stops nearly every attack, along with everyone's work. Such a policy
  * is most likely kept for an emergency, so it would be terrible advice.
  */
-function blocksOrdinaryUse(policy: Policy): boolean {
+export function blocksOrdinaryUse(policy: Policy): boolean {
   const aims: Aim[] = [
     ...modernClients.map((route): Aim => ({ target: { kind: 'everyone' }, route })),
     { target: { kind: 'own-apps' }, route: { client: 'mobileAppsAndDesktopClients' } },

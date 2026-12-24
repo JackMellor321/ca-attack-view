@@ -74,6 +74,20 @@ describe('an uploaded export', () => {
     expect(page).toContain('Try it in this report');
   });
 
+  it('suggests new policies on the page and in print, with a licence, a source and what to do first', () => {
+    const html = resultsPage(sme.data);
+    const end = html.indexOf('</article>');
+    for (const part of [html.slice(0, end), html.slice(end)]) {
+      expect(part).toContain('New policies to consider');
+      expect(part).toContain('The list assumes you also turn on “CA004 Block device code flow”');
+      expect(part).toContain('Require MFA to register or join a device');
+      expect(part).toContain('Microsoft Entra Workload ID Premium');
+      expect(part).toContain('policy-all-users-device-registration');
+      expect(part).toContain('emergency access accounts left out');
+      expect(part).toContain('These aren’t real results.');
+    }
+  });
+
   it('says when no policy in the export would help', () => {
     const html = resultsPage({ value: [] });
     expect(html).toContain('There’s no policy here to turn on.');
