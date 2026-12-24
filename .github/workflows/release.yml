@@ -32,13 +32,17 @@ jobs:
         with:
           node-version: 24
       - if: steps.release.outputs.release_created
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.release.outputs.tag_name }}
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run check
           npm test
           npm run build
           tar -czf ca-attack-view.tar.gz -C dist .
+      # The token can change the repository, so the npm packages above aren't handed it.
+      - if: steps.release.outputs.release_created
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
           gh release upload "$TAG" ca-attack-view.tar.gz
