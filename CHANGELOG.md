@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.5.0...v0.6.0) (2026-12-24)
+
+
+### Features
+
+* let visitors record their company's name ([226e3a9](https://github.com/JackMellor321/ca-attack-view/commit/226e3a97e7ac85c16930048a5e687f2180d029d4))
+
 ## [0.5.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
