@@ -55,6 +55,14 @@ describe('an uploaded export', () => {
     for (const limit of ['Who is covered', 'Security defaults', 'Per-user MFA']) expect(report).toContain(limit);
   });
 
+  it('offers the company name page as a plain link that carries nothing', () => {
+    const html = resultsPage(sme.data);
+    expect(html).toContain('href="/company"');
+    expect(html).toContain('No data about your policies or results is sent');
+    expect(html).not.toContain('<form');
+    expect(resultsPage(sme.data, sme)).not.toContain('/company');
+  });
+
   it('shows no trial until a state is changed', () => {
     const html = resultsPage(sme.data);
     expect(html).toContain('aria-label="State of CA004 Block device code flow"');

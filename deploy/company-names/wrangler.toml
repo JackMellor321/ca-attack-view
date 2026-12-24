@@ -1,0 +1,25 @@
+name = "ca-attack-view-companies"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+# Runs once a day, to delete names that are over 12 months old.
+[triggers]
+crons = ["17 3 * * *"]
+
+# If you use another address, change both names. Cloudflare picks the most specific route,
+# so this page never reaches the Pi or the visit counter.
+[[routes]]
+pattern = "attack-view.mellorsec.co.uk/company*"
+zone_name = "mellorsec.co.uk"
+
+# The first deploy creates this database, stored in the EU. It has no public address.
+[[d1_databases]]
+binding = "DB"
+database_name = "ca-attack-view-companies"
+jurisdiction = "eu"
+
+# Keeps names out of Cloudflare's logs.
+[observability]
+enabled = false
