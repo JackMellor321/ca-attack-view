@@ -88,8 +88,15 @@ export function measure(policies: Policy[], aim: Aim, judge: Judge): Coverage {
     policy.grantControls?.builtInControls.includes('block') && !omittedPeople.length && !omittedApps.length);
   if (block) return { status: 'covered', leftOut: [], limits: [], unknowns: [], policies: [block.policy] };
 
+  // Every gap is checked against every other policy, so work each policy out only once.
+  const known = new Map<Policy, Facts>();
+  const factsOf = (policy: Policy) => {
+    const facts = known.get(policy) ?? { base: conditionsOf(policy, aim, judge), people: omittedPeople(policy) };
+    known.set(policy, facts);
+    return facts;
+  };
   const leftOut = complete
-    .map((reach) => openGaps(reach, policies, aim, judge))
+    .map((reach) => openGaps(reach, policies, aim, judge, factsOf))
     .sort((a, b) => a.length - b.length)[0];
   const covered = leftOut?.length === 0;
 
@@ -117,15 +124,23 @@ export function exclusionsOf(policy: Policy): Exclusion[] {
   ].map((omission) => ({ policyName: policy.displayName, ...omission }));
 }
 
+/** What closing a gap needs to know about each other policy. */
+interface Facts {
+  base: ReturnType<typeof conditionsOf>;
+  people: Omission[];
+}
+
 /** An exclusion does no harm if other policies stop the attack for whoever or whatever it leaves out. */
-function openGaps(reach: Reach, policies: Policy[], aim: Aim, judge: Judge): Omission[] {
+function openGaps(
+  reach: Reach, policies: Policy[], aim: Aim, judge: Judge, factsOf: (policy: Policy) => Facts,
+): Omission[] {
   const others = policies.filter((policy) => policy !== reach.policy);
 
   const closesPerson = (person: Omission) => others.some((other) => {
-    const base = conditionsOf(other, aim, judge);
+    const { base, people } = factsOf(other);
     if (base === 'none' || base.unknowns.length || base.limits.length || base.omittedApps.length) return false;
     const included = includesPerson(other, person) || peopleOf(other, aim.target) === 'all';
-    return included && omittedPeople(other).every((omitted) => cannotOverlap(omitted, person));
+    return included && people.every((omitted) => cannotOverlap(omitted, person));
   });
 
   const closesApp = (app: Omission) => others.some((other) => {

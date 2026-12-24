@@ -22,7 +22,7 @@ beforeEach(() => {
 /** The first name creates the table, so no table means nothing was saved. */
 const saved = () => (sqlite.prepare("SELECT 1 FROM sqlite_master WHERE name = 'companies'").get()
   ? sqlite.prepare('SELECT * FROM companies ORDER BY recorded_on, name').all() : [])
- .map((row: object) => ({ ...row }));
+  .map((row: object) => ({ ...row }));
 const names = () => saved().map((row: { name: string }) => row.name);
 const today = new Date().toISOString().slice(0, 10);
 

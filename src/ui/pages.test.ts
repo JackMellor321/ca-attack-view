@@ -70,6 +70,46 @@ describe('an uploaded export', () => {
     expect(html).not.toContain('These aren’t the real results');
   });
 
+  it('suggests the best next change on the page and in print, and never as a real result', () => {
+    const html = resultsPage(sme.data);
+    const report = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+    const page = html.slice(html.indexOf('</article>'));
+    for (const part of [report, page]) {
+      expect(part).toContain('If it were on, “CA004 Block device code flow” would stop 1 more attack, apart from exclusions.');
+      expect(part).toContain('Before turning it on');
+    }
+    expect(report).toContain('Real result');
+    expect(page).toContain('Try it in this report');
+  });
+
+  it('suggests new policies on the page and in print, with a licence, a source and what to do first', () => {
+    const html = resultsPage(sme.data);
+    const end = html.indexOf('</article>');
+    for (const part of [html.slice(0, end), html.slice(end)]) {
+      expect(part).toContain('New policies to consider');
+      expect(part).toContain('The list assumes you also turn on “CA004 Block device code flow”');
+      expect(part).toContain('Require MFA to register or join a device');
+      expect(part).toContain('Microsoft Entra Workload ID Premium');
+      expect(part).toContain('policy-all-users-device-registration');
+      expect(part).toContain('emergency access accounts left out');
+      expect(part).toContain('These aren’t real results.');
+    }
+  });
+
+  it('says when no policy in the export would help', () => {
+    const html = resultsPage({ value: [] });
+    expect(html).toContain('There’s no policy here to turn on.');
+    expect(html).not.toContain('Try it in this report');
+  });
+
+  it('shows a hostile name in the suggestion as plain text', () => {
+    const data = structuredClone(sme.data) as { value: Record<string, any>[] };
+    for (const policy of data.value) policy.displayName = hostile;
+    const html = resultsPage(data);
+    expect(html).toContain('If it were on, “&lt;img');
+    expect(html).not.toMatch(/<img src=x|<script/);
+  });
+
   it('always says what an export can’t show', () => {
     const html = resultsPage({ value: [] });
     for (const limit of ['Who is covered', 'Security defaults', 'Per-user MFA']) expect(html).toContain(limit);

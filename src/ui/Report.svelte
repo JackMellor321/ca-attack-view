@@ -1,13 +1,17 @@
 <script lang="ts">
   import { version } from '../../package.json';
   import { countResults, headline, resultKinds, type Assessment } from '../attacks/assess';
+  import type { NewPolicyPlan } from '../attacks/new-policies';
+  import { suggestionSources, type Suggestion } from '../attacks/next-change';
   import type { TrialChange } from '../attacks/trial';
   import { describeApps, describeDemand, describeWho, stateLabels } from '../model/describe-policy';
   import type { Policy } from '../model/policy';
   import type { AttackResult } from '../model/result';
   import { securityDefaults } from '../rules/attack-rule';
   import type { Sample } from '../samples/samples';
-  import { describeExclusions, groupPolicies, listExclusions, listSources, namePolicies } from './report-content';
+  import {
+    describeExclusions, describePlan, describeSuggestion, groupPolicies, listExclusions, listSettings, listSources, namePolicies, rolloutAdvice,
+  } from './report-content';
   import { effectLabels, exclusionLabels, resultLabels, resultName } from './result-labels';
   import ResultBadge from './ResultBadge.svelte';
 
@@ -22,8 +26,10 @@
     warnings: string[];
     sample: Sample | null;
     changes: TrialChange[];
+    suggestion: Suggestion | null;
+    plan: NewPolicyPlan | null;
   }
-  let { name, policies, rows, warnings, sample, changes }: Props = $props();
+  let { name, policies, rows, warnings, sample, changes, suggestion, plan }: Props = $props();
 
   const today = new Date().toLocaleDateString('en-GB', { dateStyle: 'long' });
   const counts = $derived(countResults(rows));
@@ -32,7 +38,10 @@
     rows.flatMap(({ attack, result }) => (result?.result === kind ? [{ attack, result }] : []))));
   const failed = $derived(rows.filter(({ status }) => status === 'failed'));
   const exclusions = $derived(listExclusions(policies));
-  const sources = $derived(listSources(rows));
+  const sources = $derived(listSources(rows, [
+    ...(suggestion ? suggestionSources : []),
+    ...(plan?.add.map(({ suggestion: { source } }) => source) ?? []),
+  ]));
   const inState = (state: Policy['state']) => policies.filter((policy) => policy.state === state).length;
   /** The first page already covers security defaults, so each attack needn't repeat it. */
   const notShown = (result: AttackResult) => result.cannotVerify.filter((item) => item !== securityDefaults);
@@ -95,6 +104,25 @@
       </div>
     {/if}
 
+    {#if suggestion}
+      <section class="whole next">
+        <h2>Best next change</h2>
+        <p class="lead">{describeSuggestion(suggestion, policies, plan !== null)}</p>
+        {#if suggestion.kind === 'turn-on'}
+          <table>
+            <thead><tr><th scope="col">Attack</th><th scope="col">Real result</th><th scope="col">If it were on</th></tr></thead>
+            <tbody>
+              {#each [...suggestion.stopped, ...suggestion.partly] as { attack, from, to }}
+                <tr><th scope="row">{attack.name}</th><td><ResultBadge kind={from.result} label={resultName(from)} /></td><td><ResultBadge kind={to.result} label={resultName(to)} /></td></tr>
+              {/each}
+            </tbody>
+          </table>
+          <h3>Before turning it on</h3>
+          <ul>{#each suggestion.checks as check}<li>{check}</li>{/each}</ul>
+        {/if}
+      </section>
+    {/if}
+
     <section class="whole">
       <h2>Results at a glance</h2>
       <table>
@@ -133,6 +161,30 @@
       </div>
     {/each}
   </section>
+
+  {#if plan}
+    <section class="new-page plan">
+      {#each plan.add as { suggestion: added, moves }, index}
+        <div class="whole">
+          {#if index === 0}
+            <h2>New policies to consider</h2>
+            {#each describePlan(plan, policies) as line}<p>{line}</p>{/each}
+            <p>{rolloutAdvice}</p>
+          {/if}
+          <section class="attack">
+            <h3>{index + 1}. {added.name}</h3>
+            <dl>
+              <div>
+                <dt>What it adds</dt>
+                <dd>{#each moves as { attack, from, to }}<p>{attack.name}: {resultName(from)}, then <strong>{resultName(to)}</strong></p>{/each}</dd>
+              </div>
+              {#each listSettings(added) as [term, value]}<div><dt>{term}</dt><dd>{value}</dd></div>{/each}
+            </dl>
+          </section>
+        </div>
+      {/each}
+    </section>
+  {/if}
 
   <section class="new-page">
     <section class="whole">
@@ -240,6 +292,11 @@
   .first :is(th, td) { padding-block: 1.2mm; }
   .first tbody th { width: 53mm; }
   .first .result { width: 39mm; }
+  .plan { --tone: var(--action); }
+  .plan .whole > p { margin-bottom: 1.5mm; color: var(--muted); }
+  .plan .whole > p + .attack { margin-top: 5mm; }
+  .next h3 { margin-top: 3mm; }
+  .next th, .next td { width: 33%; }
   .policies { table-layout: fixed; }
   .policies thead th:first-child { width: 11mm; }
   .policies thead th:nth-child(2) { width: 30%; }
