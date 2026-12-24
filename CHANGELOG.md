@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.7.1...v0.8.0) (2026-12-24)
+
+
+### Features
+
+* give every setting for new policies, ready to copy or upload ([#16](https://github.com/JackMellor321/ca-attack-view/issues/16)) ([3680793](https://github.com/JackMellor321/ca-attack-view/commit/368079329519fcdcc9e89ab1557adbcf06a8697a))
+
 ## [0.7.1](https://github.com/JackMellor321/ca-attack-view/compare/v0.7.0...v0.7.1) (2026-12-24)
 
 
