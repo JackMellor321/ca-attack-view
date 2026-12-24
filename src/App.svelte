@@ -4,6 +4,7 @@
   import { version } from '../package.json';
   import { flushSync, onMount } from 'svelte';
   import { countReport } from './count-report';
+  import { noExtraFiles, parseExtraFile, type ExtraFiles } from './model/extra-files';
   import { parseExport, type ParseOutcome } from './model/parse-export';
   import { readText } from './model/read-text';
   import { sampleAddress, sampleComparison, sampleFromAddress, samples, type Sample, type SampleLink } from './samples/samples';
@@ -17,7 +18,8 @@
   const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
   type Export = Extract<ParseOutcome, { ok: true }> & { name: string };
-  type Loaded = Export & { sample: Sample | null };
+  /** The extra files are kept apart from the policies, so a comparison uses the export alone. */
+  type Loaded = Export & { sample: Sample | null; extras: ExtraFiles };
   type Side = 'older' | 'newer';
   interface Comparing {
     older: Export | null;
@@ -32,6 +34,7 @@
   /** The report being read stays in `loaded`, so leaving the comparison goes back to it. */
   let comparing = $state.raw<Comparing | null>(null);
   let error = $state<string | null>(null);
+  let extraError = $state<string | null>(null);
   let countReports = $state(true);
 
   /** What one entry in the browser's history shows. Exports stay in this tab's memory, so a reload forgets them. */
@@ -47,6 +50,7 @@
   /** Moves to another page, so that Back returns to this one. */
   function go(view: View) {
     ({ loaded, comparing } = view);
+    extraError = null;
     remember(view);
     history.pushState({ view: currentView }, '', addressOf(view));
     window.scrollTo(0, 0);
@@ -89,6 +93,7 @@
     currentView = state.view;
     views.set(currentView, view);
     // The browser restores the scroll position next, so the page has to be its full height by then.
+    extraError = null;
     flushSync(() => ({ loaded, comparing } = view));
   }
 
@@ -100,14 +105,14 @@
     const outcome = parseExport(text);
     error = outcome.ok ? null : outcome.error;
     if (!outcome.ok) return;
-    go({ loaded: { ...outcome, name, sample: null }, comparing: null });
+    go({ loaded: { ...outcome, name, sample: null, extras: noExtraFiles }, comparing: null });
     if (countReports) countReport();
   }
 
   function openSample(id: Sample['id']): Loaded | null {
     const sample = samples.find((candidate) => candidate.id === id);
     const outcome = sample && parseExport(JSON.stringify(sample.data));
-    return outcome?.ok ? { ...outcome, name: `${sample!.name} sample tenant`, sample: sample! } : null;
+    return outcome?.ok ? { ...outcome, name: `${sample!.name} sample tenant`, sample: sample!, extras: noExtraFiles } : null;
   }
 
   const loadSample = (id: Sample['id']) => go({ loaded: openSample(id), comparing: null });
@@ -128,6 +133,30 @@
   }
 
   const loadFile = (file: File) => readFile(file, (text) => load(text, file.name), (problem) => (error = problem));
+
+  /** Changes the report without leaving the page. */
+  function setExtras(extras: ExtraFiles) {
+    if (!loaded) return;
+    extraError = null;
+    loaded = { ...loaded, extras };
+    views.set(currentView, { loaded, comparing });
+  }
+
+  function loadExtra(text: string) {
+    if (!loaded) return;
+    const outcome = parseExtraFile(text, loaded.policies);
+    if (outcome.ok) setExtras({ ...loaded.extras, ...outcome.extra });
+    else extraError = outcome.error;
+  }
+
+  function loadExtraFile(file: File) {
+    const report = loaded?.policies;
+    // A file can finish loading after the visitor has moved to another report.
+    const current = () => loaded?.policies === report;
+    readFile(file, (text) => current() && loadExtra(text), (problem) => current() && (extraError = problem));
+  }
+
+  const removeExtra = (kind: keyof ExtraFiles) => loaded && setExtras({ ...loaded.extras, [kind]: null });
 
   function startComparing() {
     go({ loaded, comparing: { older: null, newer: loaded, errors: { older: null, newer: null }, shown: false, fictional: false } });
@@ -232,7 +261,7 @@
     />
   {:else if loaded}
     <!-- Switching sample starts the report afresh, with no filter and nothing open. -->
-    {#key loaded}
+    {#key loaded.policies}
       <Results
         name={loaded.name}
         policies={loaded.policies}
@@ -241,6 +270,11 @@
         onsample={loadSample}
         onclose={close}
         oncompare={startComparing}
+        extras={loaded.extras}
+        {extraError}
+        onextratext={loadExtra}
+        onextrafile={loadExtraFile}
+        onremoveextra={removeExtra}
       />
     {/key}
   {:else}

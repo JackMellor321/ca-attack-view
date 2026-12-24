@@ -1,6 +1,7 @@
 import type { ClientAppType, Policy } from '../model/policy';
 import type { AttackResult, AttackRule, Exclusion, PolicyEvidence, Source } from '../model/result';
 import { stopsStolenPassword } from './controls';
+import { locationNotes, networkConditions } from './location-notes';
 import { exclusionsOf, guestTypeNames, measure, platformLimit, type Coverage, type Judge, type Omission, type Route, type Target } from './coverage';
 
 /** What's special about one attack. `attackRule` turns it into a rule. */
@@ -77,6 +78,8 @@ export function attackRule(attack: AttackDefinition): AttackRule {
       ...inactive.map((policy) => ({ policy, effect: inactiveEffect(policy) })),
     ];
     const exclusions = evidence.flatMap(({ policy }) => exclusionsOf(policy));
+    const relying = enabled.filter((policy) => helping.has(policy));
+    const locationsKnown = relying.some(({ conditions }) => conditions.locations?.named);
 
     return {
       attackId: attack.attackId,
@@ -88,13 +91,14 @@ export function attackRule(attack: AttackDefinition): AttackRule {
         ...(blocked ? [] : [...all, ...hindered].flatMap(({ unknowns }) => unknowns)),
         ...(blocked ? [] : maybe.map(({ note }) => note)),
         ...limitsNote(outcome, all),
+        ...locationNotes(relying),
         ...excludedGroupsNote(exclusions),
         ...(attack.cannotVerify ?? []),
         // Security defaults only affect people.
         ...(enabled.length || attack.targets.some(({ kind }) => kind === 'own-apps') ? [] : [securityDefaults]),
       ]),
       fix: suggest(attack, outcome, inactive.filter((policy) => coversATarget(attack, policy))),
-      sources: attack.sources,
+      sources: locationsKnown && !attack.sources.some(({ url }) => url === networkConditions.url) ? [...attack.sources, networkConditions] : attack.sources,
       lastChecked: attack.lastChecked,
     };
   };
@@ -235,10 +239,13 @@ function suggest({ fixes }: AttackDefinition, outcome: Outcome, worthTrying: Pol
 function limitsNote(outcome: Outcome, findings: Finding[]): string[] {
   if (outcome.result !== 'partial') return [];
   const found = findings.filter(({ status }) => status === 'limited');
+  const compared = [...policiesIn(found)].some(({ conditions }) => conditions.locations?.named);
   const narrow = (limit: string) => found.some(({ limits }) => limits.includes(limit));
   return [
     ...(policiesIn(found).size > 1 && found.some(({ limits }) => limits.some((limit) => limit !== platformLimit))
-      ? ['Whether these policies fill each other’s gaps. This check doesn’t add up policies that each cover different apps, locations or people.'] : []),
+      ? [compared
+        ? 'Whether these policies fill each other’s gaps. This check doesn’t add up policies for different apps or people, and it can’t tell which country an IP range is in.'
+        : 'Whether these policies fill each other’s gaps. This check doesn’t add up policies that each cover different apps, locations or people.'] : []),
     ...(narrow(platformLimit)
       ? ['Which platform a device really is. Microsoft goes by what the device says and doesn’t check it, so an attacker can claim to be one your policies leave out.'] : []),
   ];

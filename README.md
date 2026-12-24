@@ -18,6 +18,15 @@ Near the end is a plain summary to paste into an email or a ticket, written for 
 
 You can also compare an older export with a newer one. The page shows which attack results changed, and works out which policy changes caused each one by running the same rules on different mixes of the two. It also points out results that stayed the same while their exclusions changed. Both exports stay in the browser, and a comparison isn't counted.
 
+If you want, you can add two extra files in the report: your named locations and your authentication strengths. They're optional, and without them every result is the same as before.
+
+| Extra file | What it changes |
+|---|---|
+| Named locations | Names the places each policy covers. A Partial result can become Blocked if the policies cover everywhere between them, such as a block outside the UK and MFA inside it |
+| Authentication strengths | Settles a Can't tell result when the export names a strength without listing its methods. Exports normally list them, so it's rarely needed |
+
+The report says whether either would help with your export, and which results changed. A comparison never uses them, so a change is always down to a policy.
+
 Each sample has its own link: `?sample=weak`, `?sample=typical`, `?sample=strong` and `?sample=comparison`. A report on a real export never changes the address, and a reload forgets it.
 
 `build-plan.md` has the research and decisions. `deploy/README.md` explains how to put it online.
@@ -69,14 +78,14 @@ GitHub keeps a release pull request up to date. Merging it updates `CHANGELOG.md
 
 ## Add an attack
 
-Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.ts`, `src/attacks/detections.ts` and `src/attacks/steps.ts`, which holds the diagram. Most rules only describe who is targeted, how they sign in and what stops it. `coverage.ts` does the rest.
+Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.ts`, `src/attacks/detections.ts` and `src/attacks/steps.ts`, which holds the diagram. Most rules only describe who is targeted, how they sign in and what stops it. `coverage.ts` does the rest, with `regions.ts` for policies that cover different places.
 
 ## Where things are
 
 | Folder | Contents |
 |---|---|
 | `src/attacks` | The list of attacks, their diagrams and log queries, and the code that runs each rule |
-| `src/model` | The shape of a policy and of a result, and the check on uploaded JSON |
+| `src/model` | The shape of a policy and of a result, and the checks on uploaded JSON, including the extra files |
 | `src/rules` | One attack rule per file, the shared coverage check, and the tests |
 | `src/samples` | Three fictional tenants, and a later export of one of them |
 | `src/testing` | `makePolicy`, which builds policies for tests |

@@ -1,3 +1,5 @@
+import type { NamedLocations } from './named-locations';
+
 /**
  * The parts of a Microsoft Graph conditionalAccessPolicy that the rules read.
  * https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccesspolicy?view=graph-rest-1.0
@@ -64,7 +66,13 @@ export interface PolicyConditions {
   /** Set when the policy targets apps signing in as themselves, not people. */
   clientApplications: PolicyServicePrincipals | null;
   platforms: { includePlatforms: string[]; excludePlatforms: string[] } | null;
-  locations: { includeLocations: string[]; excludeLocations: string[] } | null;
+  locations: {
+    /** Location IDs, or `All` or `AllTrusted`. */
+    includeLocations: string[];
+    excludeLocations: string[];
+    /** What the IDs stand for. Only set when someone adds the optional named locations file. */
+    named?: NamedLocations;
+  } | null;
   devices: { deviceFilter: PolicyFilter | null } | null;
   signInRiskLevels: string[];
   userRiskLevels: string[];
