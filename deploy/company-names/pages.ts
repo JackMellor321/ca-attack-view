@@ -6,32 +6,32 @@
 const style = `
   :root {
     color-scheme: light dark;
-    --bg: light-dark(#f6f7fb, #0f1528); --surface: light-dark(#ffffff, #182038); --sunken: light-dark(#f2f4fa, #131a2f);
-    --line: light-dark(#dde1ec, #2b3557); --line-strong: light-dark(#8189a3, #7683ad);
-    --text: light-dark(#151b33, #eef1fb); --muted: light-dark(#565f7b, #a9b3d1);
-    --action: light-dark(#2f55d4, #9cb2ff); --action-hover: light-dark(#2443ad, #bccaff); --action-text: light-dark(#ffffff, #10183a);
-    --error: light-dark(#b3173c, #ff94a8); --error-tint: light-dark(#fdecef, #46203a);
+    --bg: light-dark(#f3f7fb, #0b1118); --surface: light-dark(#ffffff, #111b26); --sunken: light-dark(#eaf1f7, #0d161f);
+    --line: light-dark(#cfdae5, #213142); --line-strong: light-dark(#708396, #5f7890);
+    --text: light-dark(#0f1c28, #e8eef4); --muted: light-dark(#4a5b6b, #94a6b8);
+    --action: light-dark(#1a6fa3, #4a9fd4); --action-hover: light-dark(#145a86, #6bb3e0); --action-text: light-dark(#ffffff, #08121b);
+    --error: light-dark(#b3261e, #ff7b72); --error-tint: light-dark(#fcebea, #351d22);
   }
   *, *::before, *::after { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.55 system-ui, sans-serif; }
   h1, h2, p, ul { margin: 0; }
   h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
   h2 { font-size: 1.125rem; }
-  a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: var(--line-strong); }
+  a { color: var(--action); text-underline-offset: 0.2em; }
   :focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
   .wrap { max-width: 44rem; margin-inline: auto; padding-inline: 1rem; }
-  header { background: var(--surface); border-bottom: 1px solid var(--line); }
-  .brand { display: inline-flex; align-items: center; gap: 0.65rem; min-height: 4rem; font-size: 1.0625rem; font-weight: 700; text-decoration: none; }
+  header { border-bottom: 1px solid var(--line); }
+  .brand { color: inherit; display: inline-flex; align-items: center; gap: 0.65rem; min-height: 4rem; font-size: 1.0625rem; font-weight: 700; text-decoration: none; }
   main { display: grid; gap: 1.25rem; padding-block: 2.5rem 4rem; }
-  .panel { display: grid; gap: 1rem; padding: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-  .promise { padding: 0.85rem 1rem; background: var(--sunken); border-radius: 8px; font-weight: 600; }
+  .panel { display: grid; gap: 1rem; padding: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--action); border-radius: 6px; }
+  .promise { padding: 0.85rem 1rem; background: var(--sunken); border-radius: 6px; font-weight: 600; }
   label { font-weight: 600; }
-  input { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.85rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; }
+  input { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.85rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: inherit; font: inherit; }
   .field { display: grid; gap: 0.4rem; }
   .muted { color: var(--muted); }
-  button { justify-self: start; min-height: 2.75rem; padding: 0.5rem 1.1rem; border: 0; border-radius: 8px; background: var(--action); color: var(--action-text); font: inherit; font-weight: 600; cursor: pointer; }
+  button { justify-self: start; min-height: 2.75rem; padding: 0.5rem 1.1rem; border: 0; border-radius: 6px; background: var(--action); color: var(--action-text); font: inherit; font-weight: 600; cursor: pointer; }
   button:hover { background: var(--action-hover); }
-  .error { padding: 0.75rem 1rem; border-radius: 8px; background: var(--error-tint); color: var(--error); font-weight: 600; }
+  .error { padding: 0.75rem 1rem; border-radius: 6px; background: var(--error-tint); color: var(--error); font-weight: 600; }
   .trap { display: none; }
   .privacy { display: grid; gap: 0.6rem; }
   .privacy ul { display: grid; gap: 0.4rem; padding-left: 1.2rem; }`;

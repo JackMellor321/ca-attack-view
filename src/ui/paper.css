@@ -86,20 +86,20 @@
   ul { padding-left: 4mm; }
 
   .sources { padding: 0; list-style: none; columns: 2; column-gap: 8mm; }
-  .sources li { margin-bottom: 1.4mm; break-inside: avoid; font-size: 8pt; overflow-wrap: anywhere; }
+  .sources li { margin-bottom: 1mm; line-height: 1.3; break-inside: avoid; font-size: 8pt; overflow-wrap: anywhere; }
   .sources strong { display: block; }
   .sources a { color: var(--muted); text-decoration: none; }
-  .end { margin-top: 6mm; color: var(--muted); }
+  .end { margin-top: 4mm; color: var(--muted); }
 
   /* Only in the comparison. */
   &.comparison { page: comparison; }
   .worse { --tone: var(--gets-through); }
   .better { --tone: var(--blocked); }
   .unclear { --tone: var(--cant-tell); }
-  .same { --tone: var(--line-strong); }
+  .same { --tone: var(--muted); }
   .glance { table-layout: fixed; }
-  .glance th:nth-child(1) { width: 30%; }
-  .glance th:nth-child(4) { width: 22%; }
+  .glance th:nth-child(1) { width: 26%; }
+  .glance th:nth-child(4) { width: 18%; }
   .toned { color: var(--tone); font-weight: 650; }
   .changes { table-layout: fixed; }
   .changes thead th:first-child { width: 11mm; }

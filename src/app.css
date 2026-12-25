@@ -1,71 +1,74 @@
-@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/syne';
 
-/* Design tokens: change the look of the whole app from here. */
+/* Design tokens: change the look of the whole app from here. The colours, fonts and shapes match www.mellorsec.co.uk. */
 :root {
-  --font: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* For headings and the name. */
+  --display: 'Syne Variable', system-ui, sans-serif;
   /* Only for IDs and requests, where every character matters. */
   --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
 
-  --bg: #f6f7fb;
+  --bg: #f3f7fb;
   --surface: #ffffff;
-  --sunken: #f2f4fa;
-  --line: #dde1ec;
-  --line-strong: #8189a3;
-  --text: #151b33;
-  --muted: #565f7b;
-  --wall: #2a3354;
-  --action: #2f55d4;
-  --action-hover: #2443ad;
+  --sunken: #eaf1f7;
+  --line: #cfdae5;
+  --line-strong: #708396;
+  --text: #0f1c28;
+  --muted: #4a5b6b;
+  --wall: #2b4257;
+  --action: #1a6fa3;
+  --action-hover: #145a86;
   --action-text: #ffffff;
-  --action-tint: #e9eefc;
-  --focus: #2f55d4;
+  --action-tint: #e3f0f8;
+  --focus: #1a6fa3;
 
-  --gets-through: #b3173c;
-  --gets-through-tint: #fdecef;
-  --partial: #8a5100;
-  --partial-tint: #fdf1dc;
-  --cant-tell: #5f42a8;
-  --cant-tell-tint: #f0ebfb;
-  --blocked: #04694c;
-  --blocked-tint: #e1f5ed;
+  --gets-through: #b3261e;
+  --gets-through-tint: #fcebea;
+  --partial: #8f5600;
+  --partial-tint: #fcf0dc;
+  --cant-tell: #6242a6;
+  --cant-tell-tint: #f0ebfa;
+  --blocked: #17724a;
+  --blocked-tint: #e2f4ea;
 
-  --radius: 12px;
-  --radius-small: 8px;
-  --shadow: 0 1px 2px rgb(21 27 51 / 0.05), 0 10px 28px -14px rgb(21 27 51 / 0.18);
-  --page: 76rem;
-  --gutter: 1.5rem;
+  --radius: 6px;
+  --radius-small: 6px;
+  /* Only for things that float over the page. */
+  --shadow: 0 1px 2px rgb(15 28 40 / 0.08), 0 14px 32px -14px rgb(15 28 40 / 0.35);
+  --page: 80rem;
+  --gutter: 1.25rem;
   color-scheme: light;
 }
 
-/* The start page's banner is dark in both themes. Paper is always light. */
+/* Paper is always light. */
 @media screen {
-  :root[data-theme='dark'], .on-dark {
-    --bg: #0f1528;
-    --surface: #182038;
-    --sunken: #131a2f;
-    --line: #2b3557;
-    --line-strong: #7683ad;
-    --text: #eef1fb;
-    --muted: #a9b3d1;
-    --wall: #93a1cd;
-    --action: #9cb2ff;
-    --action-hover: #bccaff;
-    --action-text: #10183a;
-    --action-tint: #222d55;
-    --focus: #9cb2ff;
+  :root[data-theme='dark'] {
+    --bg: #0b1118;
+    --surface: #111b26;
+    --sunken: #0d161f;
+    --line: #213142;
+    --line-strong: #5f7890;
+    --text: #e8eef4;
+    --muted: #94a6b8;
+    --wall: #7d9ab5;
+    --action: #4a9fd4;
+    --action-hover: #6bb3e0;
+    --action-text: #08121b;
+    --action-tint: #142a3b;
+    --focus: #4a9fd4;
 
-    --gets-through: #ff94a8;
-    --gets-through-tint: #46203a;
-    --partial: #f5bb68;
-    --partial-tint: #402f2a;
-    --cant-tell: #c8b4ff;
-    --cant-tell-tint: #332a5a;
-    --blocked: #6bdcb4;
-    --blocked-tint: #163d43;
+    --gets-through: #ff7b72;
+    --gets-through-tint: #351d22;
+    --partial: #f0b45a;
+    --partial-tint: #33291c;
+    --cant-tell: #c4adfa;
+    --cant-tell-tint: #282340;
+    --blocked: #5fd39a;
+    --blocked-tint: #132e29;
 
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 32px -16px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
   }
-  :root[data-theme='dark'] { color-scheme: dark; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -82,19 +85,20 @@ body {
 }
 
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
-h1 { font-weight: 700; line-height: 1.08; letter-spacing: -0.028em; text-wrap: balance; }
-h2 { font-size: 1.625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.018em; }
+h1, h2 { font-family: var(--display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; }
+h1 { font-weight: 800; line-height: 1.15; text-wrap: balance; }
+h2 { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
 h3 { font-size: 1rem; font-weight: 650; line-height: 1.4; }
 p { max-width: 68ch; text-wrap: pretty; }
-a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: var(--line-strong); }
-a:hover { text-decoration-color: currentColor; }
+a { color: var(--action); text-underline-offset: 0.2em; }
+a:hover { color: var(--action-hover); }
 button, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 h1:focus { outline: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .wrap { width: 100%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter); }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--action); border-radius: var(--radius); }
 .code { font-family: var(--mono); font-size: 0.875em; overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -106,20 +110,20 @@ h1:focus { outline: none; }
   gap: 0.5rem;
   min-height: 2.75rem;
   padding: 0.5rem 1.1rem;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--action);
   border-radius: var(--radius-small);
-  background: var(--surface);
-  font-weight: 600;
+  background: transparent;
+  color: var(--action);
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 }
-.button:hover { background: var(--sunken); }
+.button:hover { background: var(--action-tint); color: var(--action); }
 .button.primary { background: var(--action); border-color: var(--action); color: var(--action-text); }
-.button.primary:hover { background: var(--action-hover); border-color: var(--action-hover); }
+.button.primary:hover { background: var(--action-hover); border-color: var(--action-hover); color: var(--action-text); }
 .lucide-icon { flex: none; }
 
 @media (max-width: 52rem) {
-  :root { --gutter: 1rem; }
   h2 { font-size: 1.4375rem; }
 }
 
@@ -132,8 +136,8 @@ h1:focus { outline: none; }
   @top-left { content: ''; }
   @top-center { content: ''; }
   @top-right { content: ''; }
-  @bottom-left { content: 'Conditional Access attack report'; font: 8pt 'Hanken Grotesk Variable', sans-serif; color: #565f7b; }
-  @bottom-right { content: counter(page) ' of ' counter(pages); font: 8pt 'Hanken Grotesk Variable', sans-serif; color: #565f7b; }
+  @bottom-left { content: 'Conditional Access attack report'; font: 8pt system-ui, sans-serif; color: #4a5b6b; }
+  @bottom-right { content: counter(page) ' of ' counter(pages); font: 8pt system-ui, sans-serif; color: #4a5b6b; }
 }
 
 /* The comparison's own footer. The rest comes from the rule above. */
