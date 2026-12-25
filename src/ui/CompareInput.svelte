@@ -73,7 +73,7 @@
 <style>
   .page { padding-block: 1.5rem 5rem; }
   .intro { display: grid; gap: 0.6rem; margin: 2rem 0 1.5rem; }
-  h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
+  h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem); }
   .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
   section { padding: 1.5rem; }
   h2 { margin-bottom: 1rem; font-size: 1.25rem; }

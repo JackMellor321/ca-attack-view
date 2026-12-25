@@ -14,11 +14,14 @@
   import { buildGrid } from '../attacks/policy-grid';
   import { suggestChange } from '../attacks/next-change';
   import { changedResults, listChanges, withTrial, type Trial } from '../attacks/trial';
+  import { addExtras, noExtraFiles, type ExtraFiles } from '../model/extra-files';
   import { stateLabels } from '../model/describe-policy';
   import type { Policy, PolicyState } from '../model/policy';
   import { samples, type Sample } from '../samples/samples';
   import AttackRow from './AttackRow.svelte';
   import CompanyInvite from './CompanyInvite.svelte';
+  import { extraWarnings } from './extra-content';
+  import ExtraFilesPanel from './ExtraFiles.svelte';
   import { exportLimits } from './limits';
   import NewPolicies from './NewPolicies.svelte';
   import NextChange from './NextChange.svelte';
@@ -41,8 +44,20 @@
     onsample: (id: Sample['id']) => void;
     onclose: () => void;
     oncompare: () => void;
+    extras?: ExtraFiles;
+    extraError?: string | null;
+    onextratext?: (text: string) => void;
+    onextrafile?: (file: File) => void;
+    onremoveextra?: (kind: keyof ExtraFiles) => void;
   }
-  let { name, policies, warnings, sample, onsample, onclose, oncompare }: Props = $props();
+  let {
+    name, policies: exported, warnings: exportWarnings, sample, onsample, onclose, oncompare,
+    extras = noExtraFiles, extraError = null, onextratext, onextrafile, onremoveextra,
+  }: Props = $props();
+
+  /** The export, with anything the extra files add. */
+  const policies = $derived(addExtras(exported, extras));
+  const warnings = $derived([...exportWarnings, ...extraWarnings(extras)]);
 
   const limitIcons = { members: UsersRound, plans: Layers, defaults: ShieldOff, 'per-user-mfa': Smartphone };
 
@@ -61,6 +76,14 @@
     if (!changes.length) return real;
     const after = new Map(assess(attacks, tried).map((row) => [row.attack.id, row]));
     return real.map((row) => after.get(row.attack.id) ?? row);
+  });
+  const extraMoves = $derived.by(() => {
+    if (policies === exported) return [];
+    const before = changedResults(assess(attacks, exported), real);
+    return real.flatMap(({ attack, result: to }) => {
+      const from = before.get(attack.id);
+      return from && to ? [{ attack, from, to }] : [];
+    });
   });
   const grid = $derived(buildGrid(rows, tried));
   const previous = $derived(changedResults(real, rows));
@@ -115,7 +138,7 @@
   const enabled = $derived(inState('enabled'));
 </script>
 
-<div class="print-only"><Report {name} policies={tried} {rows} {warnings} {sample} {changes} {suggestion} {plan} {grid} /></div>
+<div class="print-only"><Report {name} {extras} policies={tried} {rows} {warnings} {sample} {changes} {suggestion} {plan} {grid} /></div>
 
 <div class="wrap page screen-only">
   <div class="actions">
@@ -171,6 +194,10 @@
 
   {#if suggestion}
     <NextChange {suggestion} {policies} hasNewPolicies={plan !== null} ontry={(index) => tryState(index, 'enabled')} />
+  {/if}
+
+  {#if !sample && exported.length && onextratext && onextrafile && onremoveextra}
+    <ExtraFilesPanel {extras} policies={exported} moves={extraMoves} error={extraError} ontext={onextratext} onfile={onextrafile} onremove={onremoveextra} />
   {/if}
 
   {#if answered.length}
@@ -242,7 +269,7 @@
   .report { display: grid; gap: 1.5rem; padding: 2rem; }
   .verdict { display: grid; gap: 0.6rem; }
   .source { font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
-  h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
+  h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem); }
   .note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; max-width: none; padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--muted); }
   .note > :global(svg) { margin-top: 0.2rem; }
 

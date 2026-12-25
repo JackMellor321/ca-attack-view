@@ -1,8 +1,10 @@
 import type { Policy } from '../model/policy';
 import type { AttackResult, AttackRule, PolicyEvidence } from '../model/result';
-import { groupMembers, inactiveEffect, unique } from './attack-rule';
+import { groupMembers, inactiveEffect, list, unique } from './attack-rule';
 import { onlyBlocks, sessionControlIsOn } from './controls';
 import { exclusionsOf, measure } from './coverage';
+import { locationNotes, networkConditions } from './location-notes';
+import { describeLocations } from '../model/describe-locations';
 import { conditionalAccess, learn, modernClients, protectingTokens } from './shared';
 
 /**
@@ -16,6 +18,9 @@ export const tokenReplay: AttackRule = (policies) => {
   const blocks = unique(findings.flatMap((finding) => finding.policies));
   const byLocation = blocks.filter((policy) => policy.conditions.locations !== null);
 
+  const locationsKnown = byLocation.some(({ conditions }) => conditions.locations?.named);
+  const places = unique(byLocation.flatMap(({ conditions: { locations } }) => (locations?.named ? [describeLocations(locations, locations.named)] : [])));
+
   const build = (
     outcome: Pick<AttackResult, 'result'> & { partialReason?: 'coverage-gap' }, reason: string, fix: string, cited: Policy[], unsure: string[],
   ): AttackResult => {
@@ -28,7 +33,7 @@ export const tokenReplay: AttackRule = (policies) => {
       exclusions,
       cannotVerify: [...unsure, ...(exclusions.some(({ kind }) => kind === 'group') ? [groupMembers] : [])],
       fix,
-      sources: [learn('Token protection', `${conditionalAccess}/concept-token-protection`), protectingTokens],
+      sources: [learn('Token protection', `${conditionalAccess}/concept-token-protection`), protectingTokens, ...(locationsKnown ? [networkConditions] : [])],
       lastChecked: '2026-12-23',
     } as AttackResult;
   };
@@ -51,10 +56,10 @@ export const tokenReplay: AttackRule = (policies) => {
   if (byLocation.length) {
     return build(
       { result: 'partial', partialReason: 'coverage-gap' },
-      'A stolen sign-in token can’t be renewed from a blocked location, but it still works anywhere the policy allows.',
+      `A stolen sign-in token can’t be renewed from a blocked location, but it still works anywhere the policy allows.${places.length ? ` The policies block only ${list(places)}.` : ''}`,
       'Add token protection for the apps that support it, and keep the allowed locations as small as you can.',
       byLocation,
-      ['Which places the named locations cover.', 'Whether token protection is on. Microsoft’s v1.0 documentation doesn’t list the setting.'],
+      [...(locationsKnown ? locationNotes(byLocation) : ['Which places the named locations cover.']), 'Whether token protection is on. Microsoft’s v1.0 documentation doesn’t list the setting.'],
     );
   }
 

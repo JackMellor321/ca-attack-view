@@ -7,10 +7,12 @@
     /** Tells two of these apart for a screen reader, such as "older export". */
     label?: string;
     submit?: string;
+    /** Takes up less room, for when it isn't the main thing on the page. */
+    compact?: boolean;
     ontext: (text: string, name: string) => void;
     onfile: (file: File) => void;
   }
-  let { error, label = 'export', submit = 'Check policies', ontext, onfile }: Props = $props();
+  let { error, label = 'export', submit = 'Check policies', compact = false, ontext, onfile }: Props = $props();
 
   let mode = $state<'file' | 'paste'>('file');
   let pasted = $state('');
@@ -44,7 +46,7 @@
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 {#if mode === 'file'}
   <div
-    class={['drop', { dragging }]}
+    class={['drop', { dragging, compact }]}
     role="group"
     aria-label="Upload your {label}"
     ondragover={() => (dragging = true)}
@@ -56,19 +58,21 @@
     <button type="button" class="button primary" onclick={() => picker.click()}>Choose file{#if label !== 'export'}<span class="visually-hidden"> for your {label}</span>{/if}</button>
   </div>
 {:else}
-  <form onsubmit={(event) => { event.preventDefault(); ontext(pasted, 'Pasted export'); }}>
-    <textarea aria-label="Policy JSON for your {label}" spellcheck="false" autocomplete="off" placeholder={'{ "value": [ … ] }'} bind:value={pasted}></textarea>
+  <form class={{ compact }} onsubmit={(event) => { event.preventDefault(); ontext(pasted, 'Pasted export'); }}>
+    <textarea aria-label="JSON for your {label}" spellcheck="false" autocomplete="off" placeholder={'{ "value": [ … ] }'} bind:value={pasted}></textarea>
     <button type="submit" class="button primary">{submit}</button>
   </form>
 {/if}
 
 <style>
-  .modes { display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1rem; background: var(--sunken); border-radius: 10px; }
-  .modes button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 7px; background: none; color: var(--muted); font-weight: 600; }
-  .modes button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(21 27 51 / 0.2); }
+  .modes { display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1rem; background: var(--sunken); border-radius: var(--radius); }
+  .modes button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 4px; background: none; color: var(--muted); font-weight: 600; }
+  .modes button[aria-pressed='true'] { background: var(--action-tint); color: var(--text); box-shadow: inset 0 0 0 1px var(--action); }
 
   .drop { display: grid; place-content: center; justify-items: center; gap: 0.75rem; min-height: 15rem; padding: 1.5rem; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-small); text-align: center; }
   .drop > :global(svg) { color: var(--action); }
+  .drop.compact { min-height: 9rem; }
+  .compact textarea { height: 9rem; }
   .dragging { background: var(--action-tint); border-color: var(--action); }
   form { display: grid; gap: 0.75rem; justify-items: start; }
   textarea { width: 100%; height: 11.5rem; padding: 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--radius-small); background: var(--surface); font-family: var(--mono); font-size: 0.875rem; resize: vertical; }

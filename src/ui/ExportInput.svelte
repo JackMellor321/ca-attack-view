@@ -55,6 +55,7 @@
         <li>Upload <strong>policies.json</strong> here.</li>
       </ol>
     {/if}
+    <p class="muted later">Your policies are all it needs. You can add your named locations and authentication strengths in the report, if you want to.</p>
     <p class="muted">
       It needs the Policy.Read.All permission and a role such as Security Reader. Microsoft lists <a href="https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-policies?view=graph-rest-1.0" target="_blank" rel="noopener noreferrer">the other roles that work</a>.
     </p>
@@ -71,12 +72,13 @@
   .count { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; color: var(--muted); }
   .count input { flex: none; width: 1rem; height: 1rem; margin: 0.25rem 0 0; accent-color: var(--action); }
 
-  .tools { display: inline-flex; gap: 0.25rem; margin-top: 0.75rem; padding: 0.25rem; background: var(--surface); border-radius: 10px; }
-  .tools button { min-height: 2.25rem; padding: 0 0.85rem; border: 0; border-radius: 7px; background: none; color: var(--muted); font-weight: 600; }
+  .tools { display: inline-flex; gap: 0.25rem; margin-top: 0.75rem; padding: 0.25rem; background: var(--surface); border-radius: var(--radius); }
+  .tools button { min-height: 2.25rem; padding: 0 0.85rem; border: 0; border-radius: 4px; background: none; color: var(--muted); font-weight: 600; }
   .tools button[aria-pressed='true'] { background: var(--action-tint); color: var(--text); }
 
   ol { display: grid; gap: 0.85rem; margin: 0.75rem 0 1.25rem; padding-left: 1.25rem; }
   li::marker { font-weight: 700; color: var(--action); }
+  .later { margin-bottom: 0.75rem; }
   .request { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-top: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-small); }
   .request .code { padding: 0.6rem 0.75rem; line-height: 1.45; }
 

@@ -20,7 +20,7 @@
   let { error, countReports = $bindable(), onsample, ontext, onfile, oncompare, onsamplecomparison }: Props = $props();
 </script>
 
-<div class="hero on-dark">
+<div class="hero">
   <div class="wrap">
     <div class="pitch">
       <h1 tabindex="-1">Which attacks get past your Conditional Access policies?</h1>
@@ -95,16 +95,14 @@
 </div>
 
 <style>
-  .hero { background: var(--bg); color: var(--text); }
-  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 3rem 4.5rem; align-items: center; padding-block: 5rem; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 3rem 4.5rem; align-items: center; padding-block: 4rem 1rem; }
   .pitch { display: grid; gap: 1.5rem; }
-  h1 { font-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem); }
+  h1 { font-size: clamp(1.75rem, 1.2rem + 2vw, 2.875rem); }
   .pitch p { font-size: 1.1875rem; max-width: 46ch; color: var(--muted); }
   .buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
   .buttons .button { min-height: 3rem; padding-inline: 1.35rem; }
-  .buttons a { background: transparent; }
 
-  .key dl { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; padding: 0 1.5rem; }
+  .key dl { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--action); border-radius: var(--radius); overflow: hidden; padding: 0 1.5rem; }
   .key dl > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); column-gap: 1.75rem; }
   .key dl > div > :global(.path) { grid-row: 1 / 3; }
   .caption { width: 8rem; margin: 0 0 0.4rem calc(1.5rem + 1px); color: var(--muted); font-size: 0.875rem; font-weight: 600; text-align: center; }
@@ -118,12 +116,12 @@
   .compare .buttons .button { min-height: 2.75rem; padding-inline: 1.1rem; }
   .covers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 3.5rem; margin-top: 2rem; padding: 0; list-style: none; }
   .covers li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; }
-  .samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-  .samples li { display: grid; grid-template-rows: auto 1fr auto; gap: 0.35rem; justify-items: start; padding: 1.5rem; }
-  .samples li + li { border-left: 1px solid var(--line); }
+  .samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; list-style: none; gap: 1.25rem; }
+  .samples li { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--action); border-radius: var(--radius); display: grid; grid-template-rows: auto 1fr auto; gap: 0.35rem; justify-items: start; padding: 1.5rem; }
   .samples .button { margin-top: 1rem; white-space: normal; }
   .icon { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); background: var(--action-tint); color: var(--action); }
   h3 { font-size: 1.0625rem; margin-bottom: 0.15rem; }
+  .samples h3 { font-family: var(--display); font-size: 1.25rem; }
 
   @media (max-width: 58rem) {
     .hero .wrap { grid-template-columns: minmax(0, 1fr); padding-block: 3rem; }
@@ -137,7 +135,6 @@
     .covers { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
     .samples { grid-template-columns: minmax(0, 1fr); }
     .samples li { padding: 1.25rem 1rem; }
-    .samples li + li { border-left: 0; border-top: 1px solid var(--line); }
     .samples .button { width: 100%; }
   }
 </style>
