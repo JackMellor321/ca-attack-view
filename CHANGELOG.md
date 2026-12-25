@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.16.0...v0.17.0) (2026-12-25)
+
+
+### Features
+
+* match the look of www.mellorsec.co.uk ([#34](https://github.com/JackMellor321/ca-attack-view/issues/34)) ([adeb211](https://github.com/JackMellor321/ca-attack-view/commit/adeb211cad1cf5137c3e04e22ff6a41c62706f1a))
+
 ## [0.16.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.15.0...v0.16.0) (2026-12-24)
 
 
