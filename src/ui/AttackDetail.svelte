@@ -154,7 +154,7 @@
   .fix > :global(svg) { color: var(--action); margin-top: 0.1rem; }
   .name { display: block; overflow-wrap: anywhere; }
   .note { color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
-  .try { display: block; min-height: 2.25rem; margin-top: 0.35rem; padding: 0 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--radius-small); background: var(--surface); font-size: 0.9375rem; font-weight: 600; }
+  .try { display: block; min-height: 2.25rem; margin-top: 0.35rem; padding: 0 0.8rem; color: var(--action); border: 1px solid var(--action); border-radius: var(--radius-small); background: var(--surface); font-size: 0.9375rem; font-weight: 600; }
   .try:hover { border-color: var(--action); color: var(--action); }
   .checked { margin-top: 0.6rem; }
 

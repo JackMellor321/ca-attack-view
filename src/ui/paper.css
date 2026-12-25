@@ -86,10 +86,10 @@
   ul { padding-left: 4mm; }
 
   .sources { padding: 0; list-style: none; columns: 2; column-gap: 8mm; }
-  .sources li { margin-bottom: 1.4mm; break-inside: avoid; font-size: 8pt; overflow-wrap: anywhere; }
+  .sources li { margin-bottom: 1mm; line-height: 1.3; break-inside: avoid; font-size: 8pt; overflow-wrap: anywhere; }
   .sources strong { display: block; }
   .sources a { color: var(--muted); text-decoration: none; }
-  .end { margin-top: 6mm; color: var(--muted); }
+  .end { margin-top: 4mm; color: var(--muted); }
 
   /* Only in the comparison. */
   &.comparison { page: comparison; }

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Source of public/link-preview.png, the picture shown when someone shares a link to the site.
+  Source of public/link-preview-2.png, the picture shown when someone shares a link to the site.
   To change it, edit this file, open it in a browser at exactly 1200 x 630 and save a
   screenshot over the PNG. Rename the PNG, and its address in index.html, if you do:
   LinkedIn and others keep the old picture for as long as the address stays the same.
@@ -11,47 +11,47 @@
     <title>Link preview picture</title>
     <style>
       @font-face {
-        font-family: 'Hanken Grotesk Variable';
-        src: url('../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2');
-        font-weight: 100 900;
+        font-family: 'Syne Variable';
+        src: url('../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2');
+        font-weight: 400 800;
       }
       /* The dark colours from src/app.css. */
       body {
-        --wall: #93a1cd;
+        --wall: #7d9ab5;
         position: relative;
         width: 1200px;
         height: 630px;
         margin: 0;
         overflow: hidden;
-        background: #0f1528;
-        color: #eef1fb;
-        font-family: 'Hanken Grotesk Variable', sans-serif;
+        background: #0b1118;
+        color: #e8eef4;
+        font-family: 'Syne Variable', sans-serif;
       }
-      h1 { position: absolute; left: 64px; top: 58px; margin: 0; font-size: 84px; font-weight: 700; line-height: 1.06; letter-spacing: -0.028em; white-space: nowrap; }
+      h1 { position: absolute; left: 64px; top: 58px; margin: 0; font-size: 53px; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; white-space: nowrap; }
       .brand { position: absolute; left: 64px; bottom: 60px; display: flex; align-items: center; gap: 20px; }
       .brand img { width: 68px; height: 68px; }
       .name { display: block; font-size: 32px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
-      .address { display: block; color: #a9b3d1; font-size: 25px; line-height: 1.3; }
+      .address { display: block; font-family: system-ui, sans-serif; color: #94a6b8; font-size: 25px; line-height: 1.3; }
       svg { position: absolute; inset: 0; }
-      text { font-size: 33px; font-weight: 650; }
+      text { font: 650 31px system-ui, sans-serif; }
     </style>
   </head>
   <body>
-    <h1>Which attacks<br />get past your<br />Conditional<br />Access policies?</h1>
+    <h1>Which attacks<br />get past your<br />Conditional<br />Access<br />policies?</h1>
     <div class="brand">
       <img src="../public/favicon.svg" alt="" />
       <div><span class="name">CA Attack View</span><span class="address">attack-view.mellorsec.co.uk</span></div>
     </div>
     <!-- The same four paths as src/ui/Path.svelte, against one wall of policies. -->
     <svg width="1200" height="630" viewBox="38 0 1200 630">
-      <g fill="#93a1cd">
+      <g fill="#7d9ab5">
         <path d="M838 0h22v62h-22zM838 126h22v85h-22zM838 273h22v101h-22zM838 404h22v226h-22z" />
         <path d="M838 214h22v5h-22zM838 224h22v5h-22zM838 234h22v5h-22zM838 244h22v5h-22zM838 254h22v5h-22zM838 264h22v5h-22z" />
       </g>
-      <g fill="#ff94a8"><path d="M738 89h196v-13l30 18-30 18v-13H738z" /><text x="988" y="105">Gets through</text></g>
-      <g fill="#c8b4ff"><path d="M738 237h12v10h-12zM760 237h12v10h-12zM782 237h12v10h-12zM804 237h12v10h-12zM826 237h12v10h-12z" /><text x="988" y="253">Can’t tell</text></g>
-      <g fill="#f5bb68"><path d="M738 384h110v10H738zM858 386h14v6h-14zM882 386h14v6h-14zM906 386h14v6h-14zM938 374l26 15-26 15z" /><text x="988" y="400">Partial</text></g>
-      <g fill="#6bdcb4"><path d="M738 531h88v10h-88zM826 514h12v44h-12z" /><text x="988" y="547">Blocked</text></g>
+      <g fill="#ff7b72"><path d="M738 89h196v-13l30 18-30 18v-13H738z" /><text x="988" y="105">Gets through</text></g>
+      <g fill="#c4adfa"><path d="M738 237h12v10h-12zM760 237h12v10h-12zM782 237h12v10h-12zM804 237h12v10h-12zM826 237h12v10h-12z" /><text x="988" y="253">Can’t tell</text></g>
+      <g fill="#f0b45a"><path d="M738 384h110v10H738zM858 386h14v6h-14zM882 386h14v6h-14zM906 386h14v6h-14zM938 374l26 15-26 15z" /><text x="988" y="400">Partial</text></g>
+      <g fill="#5fd39a"><path d="M738 531h88v10h-88zM826 514h12v44h-12z" /><text x="988" y="547">Blocked</text></g>
     </svg>
   </body>
 </html>

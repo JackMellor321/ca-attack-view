@@ -17,8 +17,8 @@
 </div>
 
 <style>
-  .picker { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: var(--sunken); border-radius: 10px; }
-  button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 7px; background: none; color: var(--muted); font-weight: 600; }
-  button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(21 27 51 / 0.2); }
+  .picker { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: var(--sunken); border-radius: var(--radius); }
+  button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 4px; background: none; color: var(--muted); font-weight: 600; }
+  button[aria-pressed='true'] { background: var(--action-tint); color: var(--text); box-shadow: inset 0 0 0 1px var(--action); }
   @media (max-width: 52rem) { .picker { display: flex; } button { flex: 1; } }
 </style>

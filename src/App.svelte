@@ -306,18 +306,19 @@
 </footer>
 
 <style>
-  header { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom: 1px solid var(--line); }
-  header .wrap { display: flex; align-items: center; gap: 2rem; min-height: 4rem; }
-  .brand { display: flex; align-items: center; gap: 0.65rem; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
-  nav { display: flex; gap: 0.25rem; }
+  header { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 0.75rem; min-height: 4rem; }
+  .brand { display: flex; align-items: center; gap: 0.65rem; color: var(--text); font-family: var(--display); font-size: 1.25rem; font-weight: 800; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+  .brand:hover { color: var(--text); }
+  nav { display: flex; gap: 0.25rem; margin-left: auto; }
   nav a { padding: 0.5rem 0.75rem; border-radius: var(--radius-small); color: var(--muted); font-weight: 550; text-decoration: none; }
-  nav a:hover { color: var(--text); background: var(--sunken); }
-  .theme { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; margin-left: auto; border: 0; border-radius: var(--radius-small); background: none; color: var(--muted); }
-  .theme:hover { color: var(--text); background: var(--sunken); }
+  nav a:hover { color: var(--text); }
+  .theme { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: var(--radius-small); background: none; color: var(--muted); }
+  .theme:hover { color: var(--text); background: var(--surface); }
 
-  footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 0.9375rem; }
+  footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9375rem; }
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; padding-block: 2rem; }
   .name { color: var(--text); font-weight: 650; }
   footer ul { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; padding: 0; list-style: none; }
-  @media (max-width: 40rem) { nav { display: none; } }
+  @media (max-width: 40rem) { nav { display: none; } .theme { margin-left: auto; } .brand { gap: 0.5rem; font-size: 1.0625rem; } }
 </style>

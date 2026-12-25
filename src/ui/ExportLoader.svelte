@@ -65,9 +65,9 @@
 {/if}
 
 <style>
-  .modes { display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1rem; background: var(--sunken); border-radius: 10px; }
-  .modes button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 7px; background: none; color: var(--muted); font-weight: 600; }
-  .modes button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(21 27 51 / 0.2); }
+  .modes { display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1rem; background: var(--sunken); border-radius: var(--radius); }
+  .modes button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 4px; background: none; color: var(--muted); font-weight: 600; }
+  .modes button[aria-pressed='true'] { background: var(--action-tint); color: var(--text); box-shadow: inset 0 0 0 1px var(--action); }
 
   .drop { display: grid; place-content: center; justify-items: center; gap: 0.75rem; min-height: 15rem; padding: 1.5rem; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-small); text-align: center; }
   .drop > :global(svg) { color: var(--action); }

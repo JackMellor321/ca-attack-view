@@ -72,8 +72,8 @@
   .count { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; color: var(--muted); }
   .count input { flex: none; width: 1rem; height: 1rem; margin: 0.25rem 0 0; accent-color: var(--action); }
 
-  .tools { display: inline-flex; gap: 0.25rem; margin-top: 0.75rem; padding: 0.25rem; background: var(--surface); border-radius: 10px; }
-  .tools button { min-height: 2.25rem; padding: 0 0.85rem; border: 0; border-radius: 7px; background: none; color: var(--muted); font-weight: 600; }
+  .tools { display: inline-flex; gap: 0.25rem; margin-top: 0.75rem; padding: 0.25rem; background: var(--surface); border-radius: var(--radius); }
+  .tools button { min-height: 2.25rem; padding: 0 0.85rem; border: 0; border-radius: 4px; background: none; color: var(--muted); font-weight: 600; }
   .tools button[aria-pressed='true'] { background: var(--action-tint); color: var(--text); }
 
   ol { display: grid; gap: 0.85rem; margin: 0.75rem 0 1.25rem; padding-left: 1.25rem; }

@@ -182,7 +182,7 @@
   .actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.25rem; }
   .report { display: grid; gap: 0.6rem; padding: 2rem; }
   .source { font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
-  h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
+  h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem); }
   .note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; max-width: none; margin-top: 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--muted); }
   .note > :global(svg) { margin-top: 0.2rem; }
 
