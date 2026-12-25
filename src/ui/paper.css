@@ -96,10 +96,10 @@
   .worse { --tone: var(--gets-through); }
   .better { --tone: var(--blocked); }
   .unclear { --tone: var(--cant-tell); }
-  .same { --tone: var(--line-strong); }
+  .same { --tone: var(--muted); }
   .glance { table-layout: fixed; }
-  .glance th:nth-child(1) { width: 30%; }
-  .glance th:nth-child(4) { width: 22%; }
+  .glance th:nth-child(1) { width: 26%; }
+  .glance th:nth-child(4) { width: 18%; }
   .toned { color: var(--tone); font-weight: 650; }
   .changes { table-layout: fixed; }
   .changes thead th:first-child { width: 11mm; }

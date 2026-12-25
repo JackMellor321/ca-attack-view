@@ -53,5 +53,5 @@
   .label { display: flex; align-items: center; gap: 0.375rem; color: var(--tone); font-weight: 600; font-size: 0.9375rem; }
   button:disabled .count, button:disabled .label { color: var(--muted); }
 
-  @media screen and (max-width: 40rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media screen and (max-width: 40rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } button { padding-inline: 0.7rem; } .label { gap: 0.3rem; font-size: 0.875rem; } }
 </style>
