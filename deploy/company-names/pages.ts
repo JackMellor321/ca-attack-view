@@ -3,7 +3,7 @@
  * The email_off comments stop Cloudflare hiding the address behind a script, which this page doesn't allow.
  */
 
-const style = `
+export const style = `
   :root {
     color-scheme: light dark;
     --bg: light-dark(#f3f7fb, #0b1118); --surface: light-dark(#ffffff, #111b26); --sunken: light-dark(#eaf1f7, #0d161f);
@@ -87,6 +87,6 @@ export function messagePage(title: string, message: string): string {
   return page(title, `<h1>${title}</h1>\n<p>${message}</p>\n<p><a href="/">Go to CA Attack View</a></p>`);
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 }
