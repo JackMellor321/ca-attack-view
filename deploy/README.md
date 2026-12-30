@@ -101,7 +101,7 @@ Cloudflare's [configuration file page](https://developers.cloudflare.com/tunnel/
 
 GitHub can't push to the Pi, because nothing on the Pi is open to the internet. Instead, the Pi checks for a new release every hour and puts it online. It checks the download against GitHub's checksum first. If anything goes wrong, the current version stays up.
 
-1. Create a [GitHub token](https://github.com/settings/personal-access-tokens/new?name=ca-attack-view-pi&expires_in=366&contents=read) that can only read this repository. Under **Repository access**, choose **Only select repositories** and pick `ca-attack-view`. The Pi needs it because the repository is private.
+1. Create a [GitHub token](https://github.com/settings/personal-access-tokens/new?name=ca-attack-view-pi&expires_in=366&contents=read) that can only read this repository. Under **Repository access**, choose **Only select repositories** and pick `ca-attack-view`. The Pi can't read a private repository without it. If the repository is public, the token still works, and GitHub allows more requests with one.
 
 2. On your PC, from the repository folder:
 
@@ -253,8 +253,8 @@ Only someone who can sign in to your Cloudflare account, or to [the stats page](
 - Anyone can type anything, so a name doesn't prove that the company uses the tool.
 - It accepts up to 100 names a day, so a bot can't fill the database. After that, visitors are asked to try again tomorrow.
 - Names stay until you delete them. The page says they're kept while the tool is online, so delete the database if you take the tool down.
-- The page says names may be used for marketing but won't be published. To publish them, change the wording in `pages.ts` first. It would only cover names sent after that.
-- If someone objects or asks for their name to be deleted, the law still applies, so act on it. A sole trader's name is personal data, and emailing or texting a sole trader for marketing [needs consent](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/business-to-business-marketing/) in most cases.
+- The page tells visitors how their names are used. To use them any other way, change the wording in `pages.ts` first. The new wording only covers names sent after that.
+- If someone objects or asks for their name to be deleted, act on it. A sole trader's name is personal data.
 - If you also run the visit counter, it doesn't count views of this page.
 
 ## See all the stats together
