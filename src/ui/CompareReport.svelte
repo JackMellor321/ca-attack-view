@@ -3,7 +3,7 @@
   import type { AttackComparison, Comparison, Direction } from '../attacks/compare';
   import { describeChange, describeWhole } from '../model/describe-change';
   import {
-    causeTitle, compareHeadline, compareLimits, compareWarnings, exclusionsNow, isNewlyLeftOut, listPolicyChanges, shortenNames,
+    causeTitle, compareHeadline, compareLimits, compareWarnings, isNewlyLeftOut, listLeftOut, listPolicyChanges, shortenNames,
     type PolicyChange, type Side,
   } from './compare-content';
   import { describeExclusions, listExclusions, listSources } from './report-content';
@@ -131,12 +131,16 @@
                   </dd>
                 </div>
               {/if}
-              <div>
-                <dt>Left out now</dt>
-                <dd>
-                  {describeExclusions({ ...row.after, exclusions: exclusionsNow(row) }, exclusions)}{#if newRefs(row).length}. <strong>Newly left out: {newRefs(row).join(', ')}</strong>{/if}
-                </dd>
-              </div>
+              {#each listLeftOut(row) as { title, on, exclusions: found }}
+                <div>
+                  <dt>{title}</dt>
+                  <dd>
+                    {describeExclusions({ ...row.after, exclusions: found }, exclusions)}{#if on && newRefs(row).length}. <strong>Newly left out: {newRefs(row).join(', ')}</strong>{/if}
+                  </dd>
+                </div>
+              {:else}
+                <div><dt>Left out now</dt><dd>None in the policies involved</dd></div>
+              {/each}
               <div><dt>What to do</dt><dd>{row.after.fix}</dd></div>
               {#if row.direction === 'unclear'}
                 <div><dt>Not in the export</dt><dd><ul>{#each new Set([...row.before.cannotVerify, ...row.after.cannotVerify]) as item}<li>{item}</li>{/each}</ul></dd></div>

@@ -9,7 +9,7 @@
   import { comparePolicies, type AttackComparison } from '../attacks/compare';
   import { describeChange, describeWhole } from '../model/describe-change';
   import {
-    causeTitle, compareHeadline, compareLimits, compareWarnings, exclusionsNow, groupTitles, isNewlyLeftOut, listPolicyChanges,
+    causeTitle, compareHeadline, compareLimits, compareWarnings, groupTitles, isNewlyLeftOut, listLeftOut, listPolicyChanges,
     type PolicyChange, type Side,
   } from './compare-content';
   import CompareReport from './CompareReport.svelte';
@@ -78,18 +78,18 @@
           <dd class="stack">{#each row.cause.pairs as index}<div>{@render changeTo(changeAt(index))}</div>{/each}</dd>
         </div>
       {/if}
-      {#if exclusionsNow(row).length}
+      {#each listLeftOut(row) as { title, on, exclusions }}
         <div>
-          <dt>Left out now</dt>
+          <dt>{title}</dt>
           <dd>
             <ul>
-              {#each groupExclusions(exclusionsNow(row)) as { kind, value, name, policies }}
-                <li><ExclusionName exclusion={{ kind, value, name }} /> <span class="muted">by {policies.join(', ')}{#if isNewlyLeftOut(row, value)}, <strong>newly left out</strong>{/if}</span></li>
+              {#each groupExclusions(exclusions) as { kind, value, name, policies }}
+                <li><ExclusionName exclusion={{ kind, value, name }} /> <span class="muted">by {policies.join(', ')}{#if on && isNewlyLeftOut(row, value)}, <strong>newly left out</strong>{/if}</span></li>
               {/each}
             </ul>
           </dd>
         </div>
-      {/if}
+      {/each}
       {#if row.direction === 'unclear'}
         <div><dt>Not in the export</dt><dd><ul>{#each new Set([...row.before.cannotVerify, ...row.after.cannotVerify]) as item}<li>{item}</li>{/each}</ul></dd></div>
       {/if}
