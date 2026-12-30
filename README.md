@@ -1,35 +1,31 @@
 # CA Attack View
 
-Reads a Microsoft Entra Conditional Access policy export and shows which common attacks the policies stop, which get through, and why. Everything runs in the browser, and the export is never sent anywhere. When someone opens a report on their own export, the page asks for one blank image so that it can be counted. They can turn that off. A visitor can choose to record their company’s name on a separate page, which has no access to the export.
+[![Checks](https://github.com/JackMellor321/ca-attack-view/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JackMellor321/ca-attack-view/actions/workflows/ci.yml)
 
-It covers password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, sign-in code theft (ConsentFix), admin compromise, unmanaged devices, guest access, an attacker adding their own MFA method or device, and stolen app secrets. Each result shows the policies behind it, the exclusions, what to change, what the export can't prove, and a KQL query for finding the attack in sign-in logs.
+**Given your Conditional Access policies, which attacks still work?**
 
-Opening an attack shows a small diagram of its steps, with the point where Conditional Access can step in and what your policies do there. The details are split into **Overview**, **How to fix it** and **Find it in your logs**.
+CA Attack View reads a Microsoft Entra Conditional Access policy export and shows which of 12 common attacks the policies stop, which get through, and why. It runs in the browser, and the export is never sent anywhere.
 
-A grid under the attacks shows every policy against every attack. Each square is what that policy does by itself, found by running the attack's own rule on it alone. A policy that isn't on is only ever drawn as an outline.
+**[Open the site](https://attack-view.mellorsec.co.uk/)**, or go straight to a fictional tenant: [weak](https://attack-view.mellorsec.co.uk/?sample=weak), [typical](https://attack-view.mellorsec.co.uk/?sample=typical), [strong](https://attack-view.mellorsec.co.uk/?sample=strong) or [a before and after](https://attack-view.mellorsec.co.uk/?sample=comparison).
 
-At the top, the report picks the best next change: the one policy that isn't on which would stop the most attacks if it were, with what to check first. It counts only what the export can prove, and never suggests one that would block nearly every sign-in.
+![The attack list for the typical sample tenant. Most attacks get through, one can't be judged from the export, and the rest are partly stopped.](docs/report.png)
 
-It then suggests new policies. Each one has to improve an attack that this export doesn't show as stopped, on top of the policies already on and the suggestions before it. If a policy that isn't on already does the job, it says to turn that on instead. Each suggestion gives the licence, first step, Microsoft Learn source and every setting in the order Entra shows them. You can also copy or download it as JSON for Entra's **Upload policy file** or Microsoft Graph. It's always set to report-only, and it has an obvious placeholder until you add your emergency access group's ID, which stays in the page. Stolen token replay never gets one, because the export can't show whether token protection is already on.
+## Why it starts from attacks
 
-You can also switch any policy on, off or to report-only in the report and see which results would change. That only happens on the page, and a trial is always labelled as one.
+Most Conditional Access tools compare a tenant with a list of recommended policies. This one starts from what an attacker does, then works out whether any policy stands in the way.
 
-Near the end is a plain summary to paste into an email or a ticket, written for someone who doesn't work in security. It's hidden during a trial.
+That changes the answers. Requiring MFA for everyone passes most checklists, but it doesn't stop a phishing page that relays the sign-in, or device code phishing, where the victim completes the MFA prompt for the attacker.
 
-You can also compare an older export with a newer one. The page shows which attack results changed, and works out which policy changes caused each one by running the same rules on different mixes of the two. It also points out results that stayed the same while their exclusions changed. Both exports stay in the browser, and a comparison isn't counted.
+The attacks are password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, sign-in code theft (ConsentFix), admin account compromise, unmanaged devices, guest access, an attacker adding their own MFA method, an attacker adding their own device, and stolen app secrets.
 
-If you want, you can add two extra files in the report: your named locations and your authentication strengths. They're optional, and without them every result is the same as before.
+## What a report gives you
 
-| Extra file | What it changes |
-|---|---|
-| Named locations | Names the places each policy covers. A Partial result can become Blocked if the policies cover everywhere between them, such as a block outside the UK and MFA inside it |
-| Authentication strengths | Settles a Can't tell result when the export names a strength without listing its methods. Exports normally list them, so it's rarely needed |
-
-The report says whether either would help with your export, and which results changed. A comparison never uses them, so a change is always down to a policy.
-
-Each sample has its own link: `?sample=weak`, `?sample=typical`, `?sample=strong` and `?sample=comparison`. A report on a real export never changes the address, and a reload forgets it.
-
-`build-plan.md` has the research and decisions. `deploy/README.md` explains how to put it online.
+- **A result for each attack**, with the policies behind it, every exclusion, what to change and what the export can't prove. Each links to its Microsoft Learn sources and has a KQL query for finding the attack in the logs.
+- **The best next change:** the policy you already have but haven't turned on that would stop the most attacks.
+- **New policies** for the remaining gaps, as JSON that is always set to report-only.
+- **A trial mode** that shows what would change if you switched a policy on or off. It never touches your tenant.
+- **A comparison** of two exports, showing which policy changes caused each new result.
+- **A printable report** and a plain summary for someone who doesn't work in security.
 
 ## What the results mean
 
@@ -40,60 +36,87 @@ Each sample has its own link: `?sample=weak`, `?sample=typical`, `?sample=strong
 | Partial | Stopped for some, but there's an exclusion or a gap |
 | Blocked | Stopped for everyone the attack targets, with no exclusions left open |
 
-These describe Conditional Access policies only. Rules in a [policy plan](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) are enforced too, but they aren't in the export. "Gets through" doesn't mean the attack would succeed, and "Blocked" doesn't mean the tenant is safe.
+These describe Conditional Access policies only. "Gets through" doesn't mean the attack would succeed, and "Blocked" doesn't mean the tenant is safe.
 
-## How the rules are checked
+## Design decisions
+
+- **It never guesses.** A policy aimed at one group gives "Can't tell", because an export holds group IDs and not members.
+- **Report-only and disabled policies never count** as protection.
+- **Exclusions always show**, including emergency access accounts. One leaves a result at Partial unless another policy covers the gap.
+- **Policies are judged together.** Two policies that each cover half an attack can add up to Blocked. Where a policy accepts "MFA or a compliant device", the attacker is assumed to pick the easier one.
+- **The export is untrusted input.** Its shape is checked before use, and its values are only ever shown as text. The site's security policy also refuses background uploads (`connect-src 'none'`).
+
+[docs/design.md](docs/design.md) has the reasoning, the control that stops each attack, and what still needs a lab test.
+
+## How the rules are tested
 
 - Every rule has tests for passing, failing, report-only, disabled and exclusion cases.
-- The three samples are tested against results worked out by hand from their policies.
-- A separate sign-in simulator builds random policies and checks that the rules never claim more protection than it finds.
-- Microsoft's own parser accepts every KQL query. The queries haven't been run against live logs.
+- The three sample tenants are tested against results worked out by hand from their policies.
+- A separate, much simpler sign-in simulator makes up random policies and tries sign-ins against them. A test fails if a rule says "Blocked" and any sign-in gets in, or "Gets through" and any is stopped.
+- Microsoft's own parser accepts every KQL query.
 
-The app hasn't been tested with a real tenant's export yet. Jack Mellor designed the project and its result model. Claude, an AI assistant, wrote the code and rules under that direction.
+GitHub runs the type check, the tests and a build on every change to the code before it goes live.
+
+## Known limits
+
+- It has been tried on two real exports, including comparing them. The results haven't been checked against real sign-ins.
+- Four of the eight suggested policies have been uploaded to a real tenant through Entra's **Upload policy file**. The other four haven't been tried.
+- The KQL queries haven't been run on live logs.
+- Security defaults, per-user MFA and [policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) aren't in the export, so the report says so instead of judging them.
+- Two optional files, named locations and authentication strengths, can settle some results. Without them, the report uses the policy export alone.
+
+## Who did what
+
+Jack Mellor chose the idea, the attack-first approach, the four results and the rules about what the tool may claim, and decided what was added. Claude, an AI assistant, researched the Microsoft documentation, proposed the stack and expected results, and wrote the code, attack rules and tests under that direction. Commits written with Claude are marked in the history.
+
+## Privacy
+
+The export stays in the browser. The site does keep some simple counts:
+
+- Cloudflare counts page views, with no cookies.
+- When someone opens a report on their own export, the page asks for one blank image so it can be counted. Nothing from the export goes with it, and a tick box turns it off.
+- A separate, optional page lets a visitor record their company's name. It can't see the export.
+
+The code for all of this is in `deploy`.
 
 ## Run it
 
-Needs Node 22.13 or later in the 22 line, or Node 24 or later. In PowerShell, use `npm.cmd` if `npm` is blocked by the execution policy.
+Needs Node 22.13 or later in the 22 line, or Node 24 or later. In PowerShell, use `npm.cmd` if the execution policy blocks `npm`.
 
 | Command | What it does |
 |---|---|
 | `npm install` | Installs the tools, once |
-| `npm run test:watch` | Reruns tests every time you save |
-| `npm test` | Runs all tests once |
 | `npm run dev` | Opens the page locally with live reload |
+| `npm test` | Runs all tests once |
+| `npm run test:watch` | Reruns tests every time you save |
 | `npm run check` | Checks types |
 | `npm run build` | Writes the finished site to `dist` |
 
-## Versions and changelog
-
-Start each commit message with a type, and the changelog writes itself.
-
-| Start with | Use it for | Version change before 1.0 |
-|---|---|---|
-| `feat:` | Something new, such as a rule | 0.1.0 to 0.2.0 |
-| `fix:` | A correction | 0.1.0 to 0.1.1 |
-| `docs:`, `test:`, `chore:`, `ci:` | Everything else | None |
-
-GitHub keeps a release pull request up to date. Merging it updates `CHANGELOG.md`, sets the version and publishes a release with the finished site attached.
-
-## Add an attack
-
-Write its rule and tests in `src/rules`, then add it to `src/attacks/catalogue.ts`, `src/attacks/detections.ts` and `src/attacks/steps.ts`, which holds the diagram. Most rules only describe who is targeted, how they sign in and what stops it. `coverage.ts` does the rest, with `regions.ts` for policies that cover different places.
+Built with Svelte 5, TypeScript, Vite and Vitest. [deploy/README.md](deploy/README.md) explains how it's hosted, on a Raspberry Pi behind a Cloudflare Tunnel.
 
 ## Where things are
 
 | Folder | Contents |
 |---|---|
-| `src/attacks` | The list of attacks, their diagrams and log queries, and the code that runs each rule |
-| `src/model` | The shape of a policy and of a result, and the checks on uploaded JSON, including the extra files |
 | `src/rules` | One attack rule per file, the shared coverage check, and the tests |
+| `src/attacks` | The list of attacks, their diagrams and log queries, and the code that runs each rule |
+| `src/model` | The shape of a policy and of a result, and the checks on uploaded JSON |
 | `src/samples` | Three fictional tenants, and a later export of one of them |
-| `src/testing` | `makePolicy`, which builds policies for tests |
+| `src/testing` | Helpers that build policies for tests |
 | `src/ui` | The parts of the page |
-| `deploy` | The nginx config, the visit and report counters, the company name page, the private stats page and the hosting guide |
-| `prerender.ts` | Writes the start page's text into `index.html` during the build, so search engines can read it |
-| `design` | The source of the picture shown when someone shares a link |
-| `public` | The icon, link picture, `robots.txt` and `sitemap.xml` |
-| `src/app.css` | Colours, font and spacing for the whole page |
+| `deploy` | The nginx config, the counters, the company name page, the private stats page and the hosting guide |
+| `docs` | The design record |
+
+## Change it
+
+To add an attack, write its rule and tests in `src/rules`, then add it to `catalogue.ts`, `detections.ts` and `steps.ts` in `src/attacks`. Most rules only describe who is targeted, how they sign in and what stops it. `coverage.ts` does the rest.
+
+Start each commit message with a type, such as `feat:`, `fix:` or `docs:`. GitHub uses them to keep a release pull request up to date, and merging that writes the changelog and publishes the release.
 
 Never commit a real tenant export.
+
+## Licence
+
+[MIT](LICENSE). The Syne font (SIL Open Font License 1.1) and Lucide icons (ISC) keep their own licences.
+
+Not affiliated with Microsoft or MITRE.
