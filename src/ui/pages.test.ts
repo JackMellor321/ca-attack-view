@@ -313,6 +313,31 @@ describe('a comparison', () => {
     for (const limit of ['Changes to groups and locations', 'Security defaults', 'Per-user MFA']) expect(report).toContain(limit);
   });
 
+  it.each(['disabled', 'enabledForReportingButNotEnforced'])('still shows who is left out when every policy is %s', (state) => {
+    const off = (data: unknown) => {
+      const copy = structuredClone(data) as { value: Record<string, any>[] };
+      for (const policy of copy.value) policy.state = state;
+      return copy;
+    };
+    // Without the guest policy at first, so that adding it changes the detail.
+    const before = off(older.data);
+    before.value = before.value.filter(({ displayName }) => !/CA00[25]/.test(displayName));
+    const html = page(before, off(newer.data));
+    const end = html.indexOf('</article>');
+    const guests = (part: string) => part.slice(part.search(/<h[34][^>]*>Guest access/)).split(/<h[34]/)[1]!;
+    expect(html).not.toContain('Left out now');
+    for (const part of [html.slice(0, end), html.slice(end)]) expect(guests(part)).toContain('Left out by policies that aren’t on');
+    expect(guests(html.slice(0, end))).toContain('2 groups (E1 and E2)');
+    expect(guests(html.slice(end))).toContain('4c1f6f0e-6c0b-5f53-9d3e-2b7a90c5d614');
+  });
+
+  it('keeps exclusions that apply now apart from those of a policy that isn’t on', () => {
+    const report = page(older.data, newer.data).split('</article>')[0]!;
+    const legacy = report.slice(report.search(/<h3[^>]*>Legacy authentication/)).split('<h3')[1]!;
+    expect(legacy).toContain('Left out by policies that aren’t on');
+    expect(legacy).not.toContain('Left out now');
+  });
+
   it('warns when the exports are the wrong way round, share nothing or have no policy on', () => {
     expect(page(newer.data, older.data)).toContain('These may be the wrong way round');
     expect(page(older.data, samples.find(({ id }) => id === 'strong')!.data)).toContain('may be from different tenants');

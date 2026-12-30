@@ -75,10 +75,26 @@ export function listPolicyChanges({ pairs, attacks }: Comparison): PolicyChange[
     }));
 }
 
-/** Who and what the policies that help against the attack leave out in the newer export. */
-export function exclusionsNow({ after }: AttackComparison): Exclusion[] {
-  const helping = after.policies.filter(({ effect }) => effect === 'blocks' || effect === 'requires-control').map(({ name }) => name);
-  return after.exclusions.filter(({ policyName }) => helping.includes(policyName));
+export interface LeftOut {
+  title: string;
+  /** Whether the policies are on, so the exclusions apply today. */
+  on: boolean;
+  exclusions: Exclusion[];
+}
+
+/**
+ * Who and what the policies behind the newer result leave out. Policies that aren't on are kept apart:
+ * their exclusions change nothing yet, but anyone about to turn one on has to see them.
+ */
+export function listLeftOut({ after }: AttackComparison): LeftOut[] {
+  const by = (on: boolean) => {
+    const names = new Set(after.policies.filter(({ effect }) => (effect !== 'report-only' && effect !== 'disabled') === on).map(({ name }) => name));
+    return after.exclusions.filter(({ policyName }) => names.has(policyName));
+  };
+  return [
+    { title: 'Left out now', on: true, exclusions: by(true) },
+    { title: 'Left out by policies that aren’t on', on: false, exclusions: by(false) },
+  ].filter(({ exclusions }) => exclusions.length > 0);
 }
 
 export function isNewlyLeftOut({ exclusions }: AttackComparison, value: string): boolean {
