@@ -17,7 +17,7 @@ const fullBlock = (over: Options = {}): Policy =>
 const mfaForAll = (over: Options = {}): Policy =>
   makePolicy({ id: 'mfa', displayName: 'MFA', grant: { builtInControls: ['mfa'] }, ...over });
 
-/** The ten results agreed in build-plan.md. */
+/** The ten results agreed in docs/design.md. */
 describe('legacy authentication', () => {
   it('case 1: full block with no exclusions is Blocked', () => {
     expect(legacyAuthentication([fullBlock()])).toMatchObject({
