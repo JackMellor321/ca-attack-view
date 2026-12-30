@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/JackMellor321/ca-attack-view/compare/v0.17.0...v0.17.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* show who policies that aren't on leave out in a comparison ([#36](https://github.com/JackMellor321/ca-attack-view/issues/36)) ([cb48d5c](https://github.com/JackMellor321/ca-attack-view/commit/cb48d5c0627749c11e01699e4d9b406afc0e5a22))
+
 ## [0.17.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.16.0...v0.17.0) (2026-12-25)
 
 
