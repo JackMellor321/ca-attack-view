@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.18.0...v0.19.0) (2026-12-31)
+
+
+### Features
+
+* add phishing followed by adding a device ([#42](https://github.com/JackMellor321/ca-attack-view/issues/42)) ([9fc61f3](https://github.com/JackMellor321/ca-attack-view/commit/9fc61f3fccff23648e0393dcb3aa789e3ac263bc))
+
 ## [0.18.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.17.1...v0.18.0) (2026-12-31)
 
 
