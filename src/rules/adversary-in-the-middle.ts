@@ -20,6 +20,9 @@ export const adversaryInTheMiddle = attackRule({
     getsThrough: 'The aim is phishing-resistant MFA, starting with admins, or a compliant device.',
     cantTell: 'Check the points below in the Entra admin centre. Requiring the built-in phishing-resistant MFA strength would settle it.',
   },
+  cannotVerify: [
+    'Whether the attacker could go on to add a device of their own, if you rely on managed devices. “Phishing, then adding a device” covers that.',
+  ],
   sources: [strengths, protectingTokens],
   lastChecked: '2026-12-23',
 });

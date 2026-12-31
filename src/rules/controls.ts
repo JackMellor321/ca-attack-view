@@ -79,6 +79,15 @@ export const stopsAddingDevice = (policy: Policy): Verdict => {
   return onlyBlocks(policy) === 'yes' ? 'unknown' : 'no';
 };
 
+/**
+ * The attacker relays a sign-in to add their own device. A policy for apps doesn't stop that,
+ * but needing a managed device could leave the new one useless. Intune decides, not the export.
+ */
+export const stopsAddingPhishedDevice = (policy: Policy): Verdict => {
+  if (names(policy, 'urn:user:registerdevice')) return stopsPhishingProxy(policy);
+  return needsManagedDevice(policy) === 'no' ? 'no' : 'unknown';
+};
+
 function names({ conditions }: Policy, action: UserAction): boolean {
   return conditions.applications.includeUserActions.includes(action);
 }

@@ -10,6 +10,7 @@ import { legacyAuthentication } from './legacy-authentication';
 import { ownDevice } from './own-device';
 import { ownMfaMethod } from './own-mfa-method';
 import { passwordSpray } from './password-spray';
+import { phishedDevice } from './phished-device';
 import { signInCodeTheft } from './sign-in-code-theft';
 import { stolenAppSecret } from './stolen-app-secret';
 import { unmanagedDevice } from './unmanaged-device';
@@ -173,6 +174,7 @@ const cases = [
   { name: 'guest', rule: guestAccess, can: [], main: modern, side: [], victim: ({ guest }: Person) => guest !== null },
   { name: 'own MFA method', rule: ownMfaMethod, can: [], main: modern, side: [], victim: anyone, action: actions[0] },
   { name: 'own device', rule: ownDevice, can: [], main: modern.slice(1), side: [], victim: anyone, action: actions[1] },
+  { name: 'phished device', rule: phishedDevice, can: ['mfa', 'password,sms'], main: modern.slice(1), side: [], victim: anyone, action: actions[1] },
 ];
 
 it.each(cases)('$name: no sign-in contradicts Blocked or Gets through', ({ rule, can, main, side, victim, name, action }) => {

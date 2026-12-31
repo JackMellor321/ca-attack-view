@@ -249,6 +249,32 @@ export const ownDevice: Detection = {
   ],
 };
 
+export const phishedDevice: Detection = {
+  finds: 'Users refused for not having a managed device, who then added a device within a day.',
+  query: `let Refused = SigninLogs
+| where TimeGenerated > ago(30d)
+// 53000 means the device isn't compliant. 53001 means it isn't domain joined.
+| where ResultType in ("53000", "53001")
+| project UserId, RefusedAt = TimeGenerated, RefusedIP = IPAddress, RefusedApp = AppDisplayName;
+SigninLogs
+| where TimeGenerated > ago(30d)
+| where ResultType == "0"
+| where ResourceDisplayName == "Device Registration Service"
+| project UserId, UserPrincipalName, AddedAt = TimeGenerated, AddedIP = IPAddress, Location, AuthenticationRequirement
+| join kind=inner Refused on UserId
+| where AddedAt between (RefusedAt .. (RefusedAt + 1d))
+| summarize Refusals = count(), FirstRefused = min(RefusedAt), RefusedIPs = make_set(RefusedIP, 10), RefusedApps = make_set(RefusedApp, 10)
+    by UserPrincipalName, AddedAt, AddedIP, Location, AuthenticationRequirement
+| order by AddedAt desc`,
+  watchFor: 'Someone setting up a new laptop or phone looks the same, so ask the user. An address or country they don’t normally use is the strongest sign. MFA being met doesn’t clear it, because the fake page passes it along.',
+  needs: needsSignIns,
+  sources: [
+    signInLogs,
+    { title: 'Conditional Access error codes', url: 'https://learn.microsoft.com/en-us/entra/identity/conditional-access/troubleshoot-conditional-access' },
+    { title: 'Security operations for devices', url: 'https://learn.microsoft.com/en-us/entra/architecture/security-operations-devices' },
+  ],
+};
+
 export const stolenAppSecret: Detection = {
   finds: 'Apps signing in from an IP address they haven’t used in the previous two weeks.',
   query: `let KnownAddresses = AADServicePrincipalSignInLogs

@@ -8,7 +8,7 @@
   import { resultLabels } from './result-labels';
   import StateBadge from './StateBadge.svelte';
 
-  /** Every policy against every attack. Narrow screens get a list, because twelve columns don't fit. */
+  /** Every policy against every attack. Narrow screens get a list, because thirteen columns don't fit. */
   let { grid, onopen }: { grid: PolicyGrid; onopen: (attackId: string) => void } = $props();
 </script>
 

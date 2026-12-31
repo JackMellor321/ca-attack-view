@@ -4,7 +4,7 @@
 
 **Given your Conditional Access policies, which attacks still work?**
 
-CA Attack View reads a Microsoft Entra Conditional Access policy export and shows which of 12 common attacks the policies stop, which get through, and why. It runs in the browser, and the export is never sent anywhere.
+CA Attack View reads a Microsoft Entra Conditional Access policy export and shows which of 13 common attacks the policies stop, which get through, and why. It runs in the browser, and the export is never sent anywhere.
 
 **[Open the site](https://attack-view.mellorsec.co.uk/)**, or go straight to a fictional tenant: [weak](https://attack-view.mellorsec.co.uk/?sample=weak), [typical](https://attack-view.mellorsec.co.uk/?sample=typical), [strong](https://attack-view.mellorsec.co.uk/?sample=strong) or [a before and after](https://attack-view.mellorsec.co.uk/?sample=comparison).
 
@@ -16,7 +16,7 @@ Most Conditional Access tools compare a tenant with a list of recommended polici
 
 That changes the answers. Requiring MFA for everyone passes most checklists, but it doesn't stop a phishing page that relays the sign-in, or device code phishing, where the victim completes the MFA prompt for the attacker.
 
-The attacks are password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, sign-in code theft (ConsentFix), admin account compromise, unmanaged devices, guest access, an attacker adding their own MFA method, an attacker adding their own device, and stolen app secrets.
+The attacks are password spray, legacy authentication, adversary-in-the-middle phishing, stolen token replay, device code phishing, sign-in code theft (ConsentFix), admin account compromise, unmanaged devices, guest access, an attacker adding their own MFA method, an attacker adding their own device, phishing followed by adding a device, and stolen app secrets.
 
 ## What a report gives you
 
