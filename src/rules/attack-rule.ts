@@ -16,6 +16,11 @@ export interface AttackDefinition {
   stops: Judge;
   /** Does it at least make the attack harder? That's worth Partial, never Blocked. */
   hinders?: Judge;
+  /**
+   * The attacker needs only one opening. So if the only policies that apply have a control that
+   * may not work anyway, and they certainly leave a gap, the attack gets through.
+   */
+  oneGapIsEnough?: boolean;
   /** Settings that may stop the attack, but depend on something outside the export. */
   mayStop?: (policy: Policy) => string | null;
   reasons: {
@@ -110,12 +115,16 @@ type Outcome =
   | { result: 'blocked' | 'gets-through' | 'cant-tell' };
 type Finding = Coverage & { target: Target; route: Route };
 
-function survey({ targets }: AttackDefinition, policies: Policy[], routes: Route[], judge: Judge): Finding[] {
-  return routes.flatMap((route) =>
+function survey({ targets, oneGapIsEnough }: AttackDefinition, policies: Policy[], routes: Route[], judge: Judge): Finding[] {
+  const findings = routes.flatMap((route) =>
     targets.map((target) => {
       const coverage = measure(policies, { target, route }, judge);
       return { target, route, ...coverage, status: coverage.marginal ? 'none' : coverage.status };
-    }));
+    })) satisfies Finding[];
+  const open = oneGapIsEnough
+    && findings.some(({ status, sureGap }) => status === 'none' || sureGap)
+    && findings.every(({ policies: cited }) => cited.every((policy) => judge(policy) === 'unknown'));
+  return open ? findings.map((finding) => ({ ...finding, status: 'none', unknowns: [], marginal: true })) : findings;
 }
 
 function decide(main: Finding[], all: Finding[], hindered: Finding[], maybe: boolean): Outcome {

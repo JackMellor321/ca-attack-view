@@ -131,6 +131,16 @@ export const ownDevice: AttackSteps = {
   after: { icon: 'token', who: 'Long-lasting token', what: 'Held by a device that looks like yours' },
 };
 
+export const phishedDevice: AttackSteps = {
+  before: [
+    { icon: 'victim', who: 'Victim', what: 'Signs in on a fake page, MFA included' },
+    { icon: 'attacker', who: 'Attacker', what: 'Is refused by apps that need a managed device', hostile: true },
+    { icon: 'device', who: 'Attacker’s computer', what: 'Uses the phished sign-in to join your tenant', hostile: true },
+  ],
+  check: 'Asking for phishing-resistant MFA on the “Register or join devices” action stops it here.',
+  after: { icon: 'token', who: 'Long-lasting token', what: 'Reaches apps too, if Intune accepts the device' },
+};
+
 export const stolenAppSecret: AttackSteps = {
   before: [
     { icon: 'code', who: 'Script or repository', what: 'Has an app’s secret left in it' },

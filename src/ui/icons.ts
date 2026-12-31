@@ -18,6 +18,7 @@ import LogIn from '@lucide/svelte/icons/log-in';
 import Mail from '@lucide/svelte/icons/mail';
 import MonitorSmartphone from '@lucide/svelte/icons/monitor-smartphone';
 import MonitorUp from '@lucide/svelte/icons/monitor-up';
+import MonitorX from '@lucide/svelte/icons/monitor-x';
 import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import ShieldHalf from '@lucide/svelte/icons/shield-half';
 import ShieldQuestion from '@lucide/svelte/icons/shield-question-mark';
@@ -43,6 +44,7 @@ const attackIcons = new Map([
   ['guest-access', Users],
   ['own-mfa-method', UserRoundKey],
   ['own-device', MonitorUp],
+  ['phished-device', MonitorX],
   ['stolen-app-secret', Braces],
 ]);
 

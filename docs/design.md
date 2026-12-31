@@ -1,6 +1,6 @@
 # Design record
 
-What CA Attack View is meant to do, how each result is reached, and why. The research was done on 23 and 24 December 2026 against live Microsoft Learn pages and MITRE ATT&CK 20.2. Each rule in `src/rules` lists its own sources and the date they were last checked.
+What CA Attack View is meant to do, how each result is reached, and why. The research was done on 23, 24 and 31 December 2026 against live Microsoft Learn pages and MITRE ATT&CK 20.2. Each rule in `src/rules` lists its own sources and the date they were last checked.
 
 ## The question
 
@@ -66,7 +66,8 @@ ATT&CK mappings are a judgement. The IDs and names were checked against MITRE's 
 | Unmanaged device access | T1078.004 | A compliant or hybrid joined device, or a block |
 | Guest access | T1199, T1078.004 | MFA, a managed device or a block, for all six guest types |
 | Attacker adds their own MFA method | T1098.005, T1556.006 | MFA on the "Register security information" action, a managed device or a block |
-| Attacker adds their own device | T1098.005 | MFA, a managed device or a block on the "Register or join devices" action |
+| Attacker adds their own device | T1098.005 | MFA on the "Register or join devices" action |
+| Phishing, then adding a device | T1557, T1098.005 | Phishing-resistant MFA on the "Register or join devices" action. A managed device for all apps gives Can't tell |
 | Stolen app secret | T1552.001, T1078.004 | A block that covers the tenant's own apps |
 
 ### Evidence and traps
@@ -82,6 +83,17 @@ ATT&CK mappings are a judgement. The IDs and names were checked against MITRE's 
 9. **Sign-in code theft (ConsentFix).** The victim signs in on Microsoft's real page and is tricked into handing over the code. No Conditional Access setting blocks this flow by itself. A location block limits where the code works, so it earns Partial at best. The main fix, "Assignment required" on tools such as Azure CLI, sits outside Conditional Access, and the report says so.
 10. **Stolen app secret.** Policies for users don't apply to an app signing in as itself, and apps can't do MFA. A block, usually by location, is [the only control](https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity), and it needs a Workload Identities licence.
 11. **Unmanaged device access.** Only a block or a compliant or hybrid joined device counts. App-enforced restrictions depend on [SharePoint](https://learn.microsoft.com/en-us/sharepoint/control-access-from-unmanaged-devices) and Exchange settings the export doesn't hold, so they give Can't tell.
+12. **Phishing, then adding a device.** This follows adversary-in-the-middle phishing in a tenant that needs a managed device. The phished sign-in can't reach apps, so the attacker uses it to add a device. The results were agreed before the rule was written:
+
+| Policies that are on, for all users | Result |
+|---|---|
+| Phishing-resistant MFA on the action | Blocked, or Partial with exclusions |
+| A managed device or a block for all apps, without the policy above | Can't tell, unless the policy certainly leaves some users, platforms or clients open, which gives Gets through. Intune decides whether the new device could enrol and count as compliant, and [requiring a compliant device doesn't stop enrolment](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-alt-all-users-compliant-hybrid-or-mfa) |
+| Neither, "managed device **or** MFA", or only ordinary MFA on the action | Gets through |
+
+That ordinary MFA on the action can be relayed is inferred from how this phishing works. Microsoft doesn't say it about adding a device. The action [only offers MFA and authentication strengths, and doesn't support Windows Hello or device-bound passkeys](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps#user-actions), so the tool doesn't suggest a ready-made policy for it. Intune can block personal devices from enrolling, but Microsoft says enrolment restrictions [aren't security features](https://learn.microsoft.com/en-us/intune/device-enrollment/restrictions), so the report doesn't present that as a fix.
+
+A separate row was chosen over notes on the two existing attacks, because ordinary MFA stops a stolen password but not live phishing.
 
 ## The first rule's expected results
 
@@ -128,3 +140,4 @@ Microsoft Learn doesn't settle these:
 - Does requiring a compliant device stop device code phishing? Learn only says the managed-device control [isn't supported with that flow](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant#require-microsoft-entra-hybrid-joined-device). Until it's tested, the result is Can't tell.
 - Does a compliant-device policy for all apps protect adding an MFA method? The rule assumes it does.
 - Does MFA for all apps leave registering a device unprotected? The rule assumes it does.
+- Which phishing-resistant methods work for the "Register or join devices" action, and does requiring them stop a relayed sign-in?

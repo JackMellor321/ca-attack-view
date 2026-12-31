@@ -8,6 +8,7 @@ import { ownDevice } from '../rules/own-device';
 import { ownMfaMethod } from '../rules/own-mfa-method';
 import { passwordSpray } from '../rules/password-spray';
 import { signInCodeTheft } from '../rules/sign-in-code-theft';
+import { phishedDevice } from '../rules/phished-device';
 import { stolenAppSecret } from '../rules/stolen-app-secret';
 import { tokenReplay } from '../rules/token-replay';
 import { unmanagedDevice } from '../rules/unmanaged-device';
@@ -174,6 +175,20 @@ export const attacks: Attack[] = [
     steps: steps.ownDevice,
     detection: detections.ownDevice,
     rule: ownDevice,
+  },
+  {
+    id: 'phished-device',
+    name: 'Phishing, then adding a device',
+    shortName: 'Phished device',
+    how: 'A fake sign-in page passes the victim’s password and MFA to Microsoft. Where a managed device is needed to reach apps, the attacker uses the phished sign-in to register a device of their own, then tries to get it accepted as managed.',
+    impact: 'The attacker could get past a managed device rule, and keep getting in from a device that looks like it belongs to you.',
+    techniques: [
+      { id: 'T1557', name: 'Adversary-in-the-Middle' },
+      { id: 'T1098.005', name: 'Device Registration' },
+    ],
+    steps: steps.phishedDevice,
+    detection: detections.phishedDevice,
+    rule: phishedDevice,
   },
   {
     id: 'stolen-app-secret',

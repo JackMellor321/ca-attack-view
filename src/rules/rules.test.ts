@@ -568,6 +568,90 @@ describe.each([
   });
 });
 
+describe('phishing, then adding a device', () => {
+  const phished = rule('phished-device');
+  const register = (over: Options = {}) => makePolicy({ displayName: 'P', ...resistant, applications: registerDevice, ...over });
+  const managed = (over: Options = {}) => makePolicy({ id: '2', displayName: 'Managed', ...device, ...over });
+
+  it('is Blocked when adding a device needs phishing-resistant MFA from everyone', () => {
+    const result = phished([register()]);
+    expect(result).toMatchObject({ attackId: 'phished-device', result: 'blocked', policies: [{ name: 'P', effect: 'requires-control' }] });
+    expect(result.cannotVerify.join(' ')).toContain('older option');
+    expect(phished([register(), managed()]).result).toBe('blocked');
+  });
+
+  it('gets past ordinary MFA on the action, and names the policy that falls short', () => {
+    expect(phished([register(mfa)])).toMatchObject({ result: 'gets-through', policies: [{ name: 'P', effect: 'not-enough' }] });
+    expect(phished([register({ grant: strength('fido2', 'password,sms') })]).result).toBe('gets-through');
+  });
+
+  it('gets past phishing-resistant MFA that covers only apps or the other action', () => {
+    expect(phished([makePolicy(resistant)]).result).toBe('gets-through');
+    expect(phished([register({ applications: registerInfo })]).result).toBe('gets-through');
+  });
+
+  it("is Can't tell when apps need a managed device, and says Intune decides", () => {
+    const result = phished([managed()]);
+    expect(result).toMatchObject({ result: 'cant-tell', policies: [{ name: 'Managed' }] });
+    expect(result.cannotVerify.join(' ')).toContain('Intune');
+    expect(phished([register(mfa), managed()]).result).toBe('cant-tell');
+    expect(phished([managed({ grant: { operator: 'AND', builtInControls: ['mfa', 'compliantDevice'] } })]).result).toBe('cant-tell');
+  });
+
+  it('gets past a managed device policy that certainly leaves someone or something open', () => {
+    const windows = { platforms: { includePlatforms: ['windows'], excludePlatforms: [] } };
+    for (const over of [
+      { users: { includeUsers: [user] } }, { users: { includeUsers: [], includeRoles: [recommendedAdminRoles[0]!] } },
+      { conditions: windows }, { conditions: { clientAppTypes: ['browser'] } }, { conditions: { clientAppTypes: ['mobileAppsAndDesktopClients'] } },
+    ] as Options[]) {
+      expect(phished([managed(over)])).toMatchObject({ result: 'gets-through', policies: [{ name: 'Managed', effect: 'not-enough' }] });
+    }
+  });
+
+  it("is Can't tell when the gap itself is uncertain, or policies may fill each other's", () => {
+    const only = (includePlatforms: string[], excludePlatforms: string[] = []) => ({ platforms: { includePlatforms, excludePlatforms } });
+    expect(phished([managed({ users: { includeUsers: [], includeGroups: [group] } })]).result).toBe('cant-tell');
+    expect(phished([managed({ conditions: only(['windows']) }), managed({ id: '3', conditions: only(['all'], ['windows']) })]).result).toBe('cant-tell');
+    expect(phished([managed({ conditions: { clientAppTypes: ['browser'] } }), managed({ id: '3', conditions: { clientAppTypes: ['mobileAppsAndDesktopClients'] } })]).result).toBe('cant-tell');
+    expect(phished([managed({ conditions: { locations: { includeLocations: ['All'], excludeLocations: ['AllTrusted'] } } })]).result).toBe('cant-tell');
+  });
+
+  it('gets past a managed device that MFA can replace', () => {
+    expect(phished([managed({ grant: { operator: 'OR', builtInControls: ['mfa', 'compliantDevice'] } })]).result).toBe('gets-through');
+  });
+
+  it('Gets through with no policies, and mentions security defaults', () => {
+    const result = phished([]);
+    expect(result).toMatchObject({ result: 'gets-through', policies: [], exclusions: [] });
+    expect(result.cannotVerify.join(' ')).toContain('ecurity defaults');
+  });
+
+  it.each([['disabled', 'disabled'], ['enabledForReportingButNotEnforced', 'report-only']] as const)(
+    'gives no credit for policies that are %s, but names them', (state, effect) => {
+      expect(phished([register({ state })])).toMatchObject({ result: 'gets-through', policies: [{ name: 'P', effect }] });
+      expect(phished([managed({ state })])).toMatchObject({ result: 'gets-through', policies: [{ name: 'Managed', effect }] });
+    },
+  );
+
+  it('is Partial when a group is excluded, even if that group needs a managed device', () => {
+    const excluded = register({ users: { excludeGroups: [group] } });
+    const expected = { result: 'partial', exclusions: [{ policyName: 'P', kind: 'group', value: group }] };
+    expect(phished([excluded])).toMatchObject({ ...expected, partialReason: 'exclusions-only' });
+    expect(phished([excluded, managed()])).toMatchObject(expected);
+  });
+
+  it('shows who a managed device policy leaves out', () => {
+    expect(phished([managed({ users: { excludeGroups: [group] } })])).toMatchObject({
+      result: 'cant-tell', exclusions: [{ policyName: 'Managed', kind: 'group', value: group }],
+    });
+  });
+
+  it('is Partial when trusted locations are left out', () => {
+    const conditions = { locations: { includeLocations: ['All'], excludeLocations: ['AllTrusted'] } };
+    expect(phished([register({ conditions })])).toMatchObject({ result: 'partial', partialReason: 'coverage-gap' });
+  });
+});
+
 describe('controls on all apps', () => {
   it('stop someone adding an MFA method if they need a managed device or are blocked', () => {
     expect(rule('own-mfa-method')([makePolicy(device)]).result).toBe('blocked');
