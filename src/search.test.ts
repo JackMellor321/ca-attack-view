@@ -55,7 +55,29 @@ describe('the built page', () => {
 
   it('has nothing the security policy would block', () => {
     expect(html).not.toMatch(/\sstyle=|<style|\son\w+=/);
-    for (const [script] of html.matchAll(/<script[^>]*>/g)) expect(script).toContain('src="/assets/');
+    for (const [script] of html.matchAll(/<script[^>]*>/g)) {
+      // Browsers never run JSON-LD, so the policy doesn't apply to it.
+      if (script !== '<script type="application/ld+json">') expect(script).toContain('src="/assets/');
+    }
+  });
+
+  it('tells search engines the site’s name', () => {
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1] ?? '{}');
+    expect(data).toMatchObject({ '@type': 'WebSite', name: 'CA Attack View', url: address });
+  });
+
+  it('has icons that aren’t SVG, which Google and Bing don’t list as a format they accept', () => {
+    for (const [name, size] of [['favicon-192.png', 192], ['apple-touch-icon.png', 180]] as const) {
+      expect(html).toContain(`href="/${name}"`);
+      const png = readFileSync(`public/${name}`);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+    }
+    expect(html).toContain('href="/favicon.ico"');
+    const ico = readFileSync('public/favicon.ico');
+    // An ICO file starts 0, 1, then the number of sizes. Each size's width is the first of its 16 bytes.
+    expect([ico.readUInt16LE(0), ico.readUInt16LE(2)]).toEqual([0, 1]);
+    const widths = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + i * 16]);
+    expect(widths).toContain(48);
   });
 });
 
