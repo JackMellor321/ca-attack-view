@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.17.1...v0.18.0) (2026-12-31)
+
+
+### Features
+
+* give search engines an icon and site name they can use ([#40](https://github.com/JackMellor321/ca-attack-view/issues/40)) ([4dce5ed](https://github.com/JackMellor321/ca-attack-view/commit/4dce5ed32a3d1dd93eba29972dd5b61070afdb32))
+
 ## [0.17.1](https://github.com/JackMellor321/ca-attack-view/compare/v0.17.0...v0.17.1) (2026-12-30)
 
 
