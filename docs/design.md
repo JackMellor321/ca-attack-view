@@ -88,10 +88,10 @@ ATT&CK mappings are a judgement. The IDs and names were checked against MITRE's 
 | Policies that are on, for all users | Result |
 |---|---|
 | Phishing-resistant MFA on the action | Blocked, or Partial with exclusions |
-| A managed device or a block for all apps, without the policy above | Can't tell. Intune decides whether the new device could enrol and count as compliant, and [requiring a compliant device doesn't stop enrolment](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-alt-all-users-compliant-hybrid-or-mfa) |
+| A managed device or a block for all apps, without the policy above | Can't tell, unless the policy certainly leaves some users, platforms or clients open, which gives Gets through. Intune decides whether the new device could enrol and count as compliant, and [requiring a compliant device doesn't stop enrolment](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-alt-all-users-compliant-hybrid-or-mfa) |
 | Neither, "managed device **or** MFA", or only ordinary MFA on the action | Gets through |
 
-That ordinary MFA on the action can be relayed is inferred from how this phishing works. Microsoft doesn't say it about adding a device. The action [only offers MFA and authentication strengths, and doesn't support Windows Hello or device-bound passkeys](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps#user-actions), so the tool doesn't suggest a ready-made policy for it.
+That ordinary MFA on the action can be relayed is inferred from how this phishing works. Microsoft doesn't say it about adding a device. The action [only offers MFA and authentication strengths, and doesn't support Windows Hello or device-bound passkeys](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps#user-actions), so the tool doesn't suggest a ready-made policy for it. Intune can block personal devices from enrolling, but Microsoft says enrolment restrictions [aren't security features](https://learn.microsoft.com/en-us/intune/device-enrollment/restrictions), so the report doesn't present that as a fix.
 
 A separate row was chosen over notes on the two existing attacks, because ordinary MFA stops a stolen password but not live phishing.
 

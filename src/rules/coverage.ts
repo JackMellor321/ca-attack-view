@@ -70,10 +70,15 @@ export interface Coverage {
   policies: Policy[];
   /** They act only on platforms hardly anyone uses, so an attacker loses nothing by using another. */
   marginal?: boolean;
+  /** Even if every uncertain policy helps, some people or platforms are left open for certain. */
+  sureGap?: boolean;
 }
 
 /** What `limits` says about a policy for certain platforms. */
 export const platformLimit = 'certain device platforms';
+const usersLimit = 'certain users';
+const rolesLimit = 'certain admin roles';
+const gapLimits = [platformLimit, usersLimit, rolesLimit];
 
 export const guestTypes = [
   'internalGuest', 'b2bCollaborationGuest', 'b2bCollaborationMember',
@@ -135,6 +140,9 @@ function measurePlatforms(policies: Policy[], aim: Aim, judge: Judge): Coverage 
     return addUp(each, policies, overall.unknowns);
   }
 
+  // Policies for different platforms may leave no gap between them.
+  overall.sureGap &&= each.some(({ sureGap }) => sureGap);
+
   // Being stopped only on an unusual platform doesn't count for anything.
   const common = each.slice(0, COMMON_PLATFORMS.length);
   if (overall.status !== 'none' && common.every(({ status }) => status === 'none')) return { ...overall, unknowns: [], marginal: true };
@@ -189,6 +197,8 @@ function measureOn(policies: Policy[], aim: Aim, judge: Judge, slice: Slice = {}
     limits: limited.flatMap(({ limits }) => limits),
     unknowns: covered ? [] : uncertain.flatMap(({ unknowns }) => unknowns),
     policies: cited,
+    // Different locations don't count, because an attacker is unlikely to be in the one left open.
+    sureGap: !complete.length && !limited.length && uncertain.every(({ limits }) => limits.some((limit) => gapLimits.includes(limit))),
   };
 }
 
@@ -357,7 +367,7 @@ function peopleOf(policy: Policy, target: Target): 'all' | 'none' | { unknown: s
   }
   if (target.kind !== 'everyone') return 'none';
   const some = people.length || users.includeRoles.length || everyGuest || namedGuests.length;
-  if (some) return { limit: users.includeRoles.length && !people.length && !namedGuests.length ? 'certain admin roles' : 'certain users' };
+  if (some) return { limit: users.includeRoles.length && !people.length && !namedGuests.length ? rolesLimit : usersLimit };
   return 'none';
 }
 

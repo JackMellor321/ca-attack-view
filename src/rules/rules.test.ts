@@ -598,6 +598,24 @@ describe('phishing, then adding a device', () => {
     expect(phished([managed({ grant: { operator: 'AND', builtInControls: ['mfa', 'compliantDevice'] } })]).result).toBe('cant-tell');
   });
 
+  it('gets past a managed device policy that certainly leaves someone or something open', () => {
+    const windows = { platforms: { includePlatforms: ['windows'], excludePlatforms: [] } };
+    for (const over of [
+      { users: { includeUsers: [user] } }, { users: { includeUsers: [], includeRoles: [recommendedAdminRoles[0]!] } },
+      { conditions: windows }, { conditions: { clientAppTypes: ['browser'] } }, { conditions: { clientAppTypes: ['mobileAppsAndDesktopClients'] } },
+    ] as Options[]) {
+      expect(phished([managed(over)])).toMatchObject({ result: 'gets-through', policies: [{ name: 'Managed', effect: 'not-enough' }] });
+    }
+  });
+
+  it("is Can't tell when the gap itself is uncertain, or policies may fill each other's", () => {
+    const only = (includePlatforms: string[], excludePlatforms: string[] = []) => ({ platforms: { includePlatforms, excludePlatforms } });
+    expect(phished([managed({ users: { includeUsers: [], includeGroups: [group] } })]).result).toBe('cant-tell');
+    expect(phished([managed({ conditions: only(['windows']) }), managed({ id: '3', conditions: only(['all'], ['windows']) })]).result).toBe('cant-tell');
+    expect(phished([managed({ conditions: { clientAppTypes: ['browser'] } }), managed({ id: '3', conditions: { clientAppTypes: ['mobileAppsAndDesktopClients'] } })]).result).toBe('cant-tell');
+    expect(phished([managed({ conditions: { locations: { includeLocations: ['All'], excludeLocations: ['AllTrusted'] } } })]).result).toBe('cant-tell');
+  });
+
   it('gets past a managed device that MFA can replace', () => {
     expect(phished([managed({ grant: { operator: 'OR', builtInControls: ['mfa', 'compliantDevice'] } })]).result).toBe('gets-through');
   });
