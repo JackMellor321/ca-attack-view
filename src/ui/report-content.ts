@@ -128,6 +128,11 @@ export function techniqueUrl(id: string): string {
   return `https://attack.mitre.org/techniques/${id.replace('.', '/')}/`;
 }
 
+/** An address to read on paper. Microsoft's pages open without the language. */
+export function shortUrl(url: string): string {
+  return url.replace('https://', '').replace('/en-us/', '/');
+}
+
 function join(parts: string[]): string {
   return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 }

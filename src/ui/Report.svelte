@@ -14,12 +14,13 @@
   import { describeAdded } from './extra-content';
   import { exportLimits, policyPlans } from './limits';
   import {
-    describeExclusions, describePlan, describeSuggestion, groupPolicies, listExclusions, listSettings, listSources, namePolicies, rolloutAdvice,
+    describeExclusions, describePlan, describeSuggestion, groupPolicies, listExclusions, listSettings, listSources, namePolicies, rolloutAdvice, shortUrl,
   } from './report-content';
   import { effectLabels, resultLabels, resultName } from './result-labels';
   import { describeWork, gridIntro, keyMarks, markLabels } from './grid-content';
   import GridMark from './GridMark.svelte';
   import ExclusionName from './ExclusionName.svelte';
+  import PolicyName from './PolicyName.svelte';
   import ResultBadge from './ResultBadge.svelte';
   import './paper.css';
 
@@ -69,7 +70,7 @@
   {/each}
 {/snippet}
 
-<article class="paper">
+<article class={{ paper: true, trial: changes.length }}>
   <section class="first">
     <header>
       <img src="/favicon.svg" alt="" />
@@ -117,6 +118,18 @@
       </div>
     {/if}
 
+    <section class="flows">
+      <h2>Results at a glance</h2>
+      <table class="results">
+        <thead><tr><th scope="col">Attack</th><th scope="col">Why</th><th scope="col" class="result">Result</th></tr></thead>
+        <tbody>
+          {#each answered as { attack, result }}
+            <tr><th scope="row">{attack.name}</th><td>{result.reason}</td><td><ResultBadge kind={result.result} label={resultName(result)} /></td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </section>
+
     {#if suggestion}
       <section class="whole next">
         <h2>Best next change</h2>
@@ -135,21 +148,9 @@
         {/if}
       </section>
     {/if}
-
-    <section class="whole">
-      <h2>Results at a glance</h2>
-      <table>
-        <thead><tr><th scope="col">Attack</th><th scope="col">Why</th><th scope="col" class="result">Result</th></tr></thead>
-        <tbody>
-          {#each answered as { attack, result }}
-            <tr><th scope="row">{attack.name}</th><td>{result.reason}</td><td><ResultBadge kind={result.result} label={resultName(result)} /></td></tr>
-          {/each}
-        </tbody>
-      </table>
-    </section>
   </section>
 
-  <section class="new-page">
+  <section>
     {#each answered as { attack, result }, index}
       <!-- The heading sits with the first attack, so neither can be left behind on a page. -->
       <div class="whole">
@@ -177,7 +178,7 @@
   </section>
 
   {#if plan}
-    <section class="new-page plan">
+    <section class="plan">
       {#each plan.add as { suggestion: added, moves }, index}
         <div class="whole">
           {#if index === 0}
@@ -200,7 +201,7 @@
     </section>
   {/if}
 
-  <section class="new-page">
+  <section>
     {#if grid.rows.length && grid.attacks.length}
       <section class="whole">
         <h2>Which policies do the work</h2>
@@ -214,35 +215,39 @@
             {#each grid.rows as { policy, marks }, index}
               {let on = $derived(policy.state === 'enabled')}
               <tr>
-                <th scope="row">P{index + 1} {policy.displayName}{#if !on}<em>{stateLabels[policy.state]}</em>{/if}</th>
+                <th scope="row"><span class="ref">P{index + 1}</span> <PolicyName name={policy.displayName} />{#if !on}<em>{stateLabels[policy.state]}</em>{/if}</th>
                 {#each marks as mark}<td><GridMark {mark} {on} /><span class="visually-hidden">{markLabels[mark][on ? 'on' : 'off']}</span></td>{/each}
               </tr>
             {/each}
           </tbody>
         </table>
         <ul class="key">
+          <li>Top row:</li>
           {#each resultKinds as kind}<li><ResultBadge {kind} label={resultLabels[kind].name} /></li>{/each}
+        </ul>
+        <ul class="key">
+          <li>Each policy:</li>
           {#each keyMarks as mark}<li><GridMark {mark} on />{markLabels[mark].on}</li>{/each}
           <li><GridMark mark="stops" on={false} />Outline: the policy isn’t on, so it’s not protecting anyone</li>
         </ul>
       </section>
     {/if}
 
-    <section class="whole">
+    <section class="flows">
       <h2>Policies in this export</h2>
       {#if policies.length}
         <table class="policies">
           <thead><tr><th scope="col">Ref</th><th scope="col">Policy</th><th scope="col">State</th><th scope="col">Applies to</th><th scope="col">Apps or actions</th><th scope="col">What it does</th></tr></thead>
           <tbody>
             {#each policies as policy, index}
-              <tr><td>P{index + 1}</td><th scope="row">{policy.displayName}</th><td>{stateLabels[policy.state]}</td><td>{describeWho(policy)}{#if describeWhere(policy)}. {describeWhere(policy)}{/if}</td><td>{describeApps(policy)}</td><td>{describeDemand(policy)}</td></tr>
+              <tr><td>P{index + 1}</td><th scope="row"><PolicyName name={policy.displayName} /></th><td>{stateLabels[policy.state]}</td><td>{describeWho(policy)}{#if describeWhere(policy)}. {describeWhere(policy)}{/if}</td><td>{describeApps(policy)}</td><td>{describeDemand(policy)}</td></tr>
             {/each}
           </tbody>
         </table>
       {:else}<p>The export contains no policies.</p>{/if}
     </section>
 
-    <section class="whole">
+    <section class="flows">
       <h2>Exclusions</h2>
       {#if exclusions.length}
         <p class="lead">Everyone and everything these policies leave out, including any emergency access accounts.</p>
@@ -268,7 +273,7 @@
       <h2>Sources</h2>
       {#if checkedOn}<p class="lead">Microsoft sources last checked on {longDate(checkedOn)}.</p>{/if}
       <ul class="sources">
-        {#each sources as { title, url }}<li><strong>{title}</strong> <a href={url}>{url.replace('https://', '').replace('/en-us/', '/')}</a></li>{/each}
+        {#each sources as { title, url }}<li><strong>{title}</strong> <a href={url}>{shortUrl(url)}</a></li>{/each}
       </ul>
       <p class="end">Made with CA Attack View {version}. Not affiliated with Microsoft or MITRE.</p>
     </section>

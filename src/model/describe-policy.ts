@@ -51,7 +51,8 @@ export function describeWho(policy: Policy): string {
     ...nameSome('role', users.excludeRoles),
     ...(users.excludeGuestsOrExternalUsers ? ['some guest or external users'] : []),
   ];
-  return withExceptions(included.length ? join(included) : 'No users', excluded);
+  const text = included.length ? join(included) : 'No users';
+  return withExceptions(text.charAt(0).toUpperCase() + text.slice(1), excluded);
 }
 
 /** Null unless the policy depends on location and the optional named locations file is there to explain it. */

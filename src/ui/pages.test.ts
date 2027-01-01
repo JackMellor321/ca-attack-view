@@ -52,6 +52,9 @@ function pageWithLocations(name: string, added = true): string {
 
 const sme = samples.find((sample) => sample.id === 'sme')!;
 
+/** The printed report, without the markers Svelte leaves in the page. */
+const printed = (html: string) => html.slice(html.indexOf('<article'), html.indexOf('</article>')).replaceAll(/<!--.*?-->/g, '');
+
 describe('the optional extra files', () => {
   it('say whether they would help before any is added', () => {
     const html = pageWithLocations('UK', false);
@@ -105,10 +108,16 @@ describe('an uploaded export', () => {
 
   it('includes a printed report with every attack, policy and limit', () => {
     const html = resultsPage(sme.data);
-    const report = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+    const report = printed(html);
     for (const { how } of attacks) expect(report).toContain(how);
     for (const { displayName } of (sme.data as { value: Record<string, any>[] }).value) expect(report).toContain(`>${displayName}</th>`);
     for (const limit of ['Who is covered', 'Policy plans', 'Security defaults', 'Per-user MFA', 'Service accounts']) expect(report).toContain(limit);
+  });
+
+  it('puts the results first in print, and lets a long policy name break at an underscore', () => {
+    const report = printed(resultsPage({ value: [{ ...(sme.data as { value: object[] }).value[0], displayName: 'CA_Global_Baseline' }] }));
+    expect(report.indexOf('Results at a glance')).toBeLessThan(report.indexOf('Best next change'));
+    expect(report).toContain('>CA_<wbr/>Global_<wbr/>Baseline</th>');
   });
 
   it('offers a plain summary on the page, with what each open attack could cost', () => {
@@ -136,7 +145,7 @@ describe('an uploaded export', () => {
 
   it('suggests the best next change on the page and in print, and never as a real result', () => {
     const html = resultsPage(sme.data);
-    const report = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+    const report = printed(html);
     const page = html.slice(html.indexOf('</article>'));
     for (const part of [report, page]) {
       expect(part).toContain('If it were on, “CA004 Block device code flow” would stop 1 more attack, apart from exclusions.');
@@ -309,7 +318,7 @@ describe('a comparison', () => {
 
   it('includes a printed report with every attack, change, exclusion and limit', () => {
     const html = page(older.data, newer.data);
-    const report = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+    const report = printed(html);
     expect(report).toContain('Protection got worse for 2 attacks and better for 2');
     for (const { name } of attacks) expect(report).toContain(`>${name}</th>`);
     for (const name of ['CA002', 'CA003', 'CA004', 'CA007']) expect(report).toMatch(new RegExp(`<th scope="row"[^>]*>${name}`));

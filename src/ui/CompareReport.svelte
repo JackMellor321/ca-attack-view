@@ -6,9 +6,10 @@
     causeTitle, compareHeadline, compareLimits, compareWarnings, isNewlyLeftOut, listLeftOut, listPolicyChanges, shortenNames,
     type PolicyChange, type Side,
   } from './compare-content';
-  import { describeExclusions, listExclusions, listSources } from './report-content';
+  import { describeExclusions, listExclusions, listSources, shortUrl } from './report-content';
   import { resultName } from './result-labels';
   import ExclusionName from './ExclusionName.svelte';
+  import PolicyName from './PolicyName.svelte';
   import ResultBadge from './ResultBadge.svelte';
   import './paper.css';
 
@@ -89,7 +90,7 @@
       <div class="notice"><h3>Check these first</h3><ul>{#each warnings as warning}<li>{warning}</li>{/each}</ul></div>
     {/if}
 
-    <section class="whole">
+    <section class="flows">
       <h2>Results at a glance</h2>
       <table class="glance">
         <thead><tr><th scope="col">Attack</th><th scope="col">Before</th><th scope="col">Now</th><th scope="col">Change</th></tr></thead>
@@ -108,7 +109,7 @@
   </section>
 
   {#if detailed.length}
-    <section class="new-page">
+    <section>
       {#each detailed as row, index}
         <!-- The heading sits with the first attack, so neither can be left behind on a page. -->
         <div class="whole">
@@ -152,8 +153,8 @@
     </section>
   {/if}
 
-  <section class="new-page">
-    <section class="whole">
+  <section>
+    <section class="flows">
       <h2>What each policy change did</h2>
       {#if changes.length}
         <p class="lead">A policy counts as removed if the newer export doesn’t list it.</p>
@@ -161,14 +162,14 @@
           <thead><tr><th scope="col">Ref</th><th scope="col">Policy</th><th scope="col">What’s different</th><th scope="col">Attacks affected</th></tr></thead>
           <tbody>
             {#each changes as change}
-              <tr><td>{change.ref}</td><th scope="row">{change.name}</th><td><p>{change.kind}</p>{@render settings(change)}</td><td>{change.affects.join(', ') || 'None'}</td></tr>
+              <tr><td>{change.ref}</td><th scope="row"><PolicyName name={change.name} /></th><td><p>{change.kind}</p>{@render settings(change)}</td><td>{change.affects.join(', ') || 'None'}</td></tr>
             {/each}
           </tbody>
         </table>
       {:else}<p>Every policy is the same in both exports.</p>{/if}
     </section>
 
-    <section class="whole">
+    <section class="flows">
       <h2>Exclusions in the newer export</h2>
       {#if exclusions.length}
         <p class="lead">Everyone and everything its policies leave out, including any emergency access accounts.</p>
@@ -191,7 +192,7 @@
     <section class="whole">
       {#if sources.length}
         <h2>Sources</h2>
-        <ul class="sources">{#each sources as { title, url }}<li><strong>{title}</strong> <a href={url}>{url.replace('https://', '')}</a></li>{/each}</ul>
+        <ul class="sources">{#each sources as { title, url }}<li><strong>{title}</strong> <a href={url}>{shortUrl(url)}</a></li>{/each}</ul>
       {/if}
       <p class="end">Made with CA Attack View {version}. Not affiliated with Microsoft or MITRE.</p>
     </section>
