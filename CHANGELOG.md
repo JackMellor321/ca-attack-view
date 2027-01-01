@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.2](https://github.com/JackMellor321/ca-attack-view/compare/v0.20.1...v0.20.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* stop overstating country blocks, and say what each policy is limited to ([#50](https://github.com/JackMellor321/ca-attack-view/issues/50)) ([4a4d7a1](https://github.com/JackMellor321/ca-attack-view/commit/4a4d7a172cf5120ac62b74202b5f08e5099a470d))
+
 ## [0.20.1](https://github.com/JackMellor321/ca-attack-view/compare/v0.20.0...v0.20.1) (2027-01-01)
 
 
