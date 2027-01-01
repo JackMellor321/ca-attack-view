@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { attacks } from './catalogue';
+import { serviceAccounts } from './detections';
 
-describe.each(attacks)('detection for $id', ({ detection }) => {
+describe.each([...attacks, { id: 'service-accounts', detection: serviceAccounts }])('detection for $id', ({ detection }) => {
   it('is limited to a recent period', () => {
     expect(detection.query).toMatch(/TimeGenerated > ago\(/);
   });

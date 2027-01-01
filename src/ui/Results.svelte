@@ -5,6 +5,7 @@
   import Layers from '@lucide/svelte/icons/layers';
   import Printer from '@lucide/svelte/icons/printer';
   import ShieldOff from '@lucide/svelte/icons/shield-off';
+  import Bot from '@lucide/svelte/icons/bot';
   import Smartphone from '@lucide/svelte/icons/smartphone';
   import UsersRound from '@lucide/svelte/icons/users-round';
   import { onMount, tick } from 'svelte';
@@ -21,6 +22,7 @@
   import AttackRow from './AttackRow.svelte';
   import CompanyInvite from './CompanyInvite.svelte';
   import { extraWarnings } from './extra-content';
+  import DetectionQuery from './DetectionQuery.svelte';
   import ExtraFilesPanel from './ExtraFiles.svelte';
   import { exportLimits } from './limits';
   import NewPolicies from './NewPolicies.svelte';
@@ -59,7 +61,7 @@
   const policies = $derived(addExtras(exported, extras));
   const warnings = $derived([...exportWarnings, ...extraWarnings(extras)]);
 
-  const limitIcons = { members: UsersRound, plans: Layers, defaults: ShieldOff, 'per-user-mfa': Smartphone };
+  const limitIcons = { members: UsersRound, plans: Layers, defaults: ShieldOff, 'per-user-mfa': Smartphone, 'service-accounts': Bot };
 
   let filter = $state<ResultKind | 'all'>('all');
   let title: HTMLHeadingElement;
@@ -242,13 +244,19 @@
   <section id="limits" aria-labelledby="limits-title">
     <div class="heading"><h2 id="limits-title">What an export can’t show</h2></div>
     <ul class="limits">
-      {#each exportLimits(enabled > 0) as { id, title, text, source }}
+      {#each exportLimits(enabled > 0) as { id, title, text, source, search }}
         {let Icon = $derived(limitIcons[id])}
-        <li>
+        <li class={{ wide: search }}>
           <Icon size={22} aria-hidden="true" />
           <div>
             <h3>{title}</h3>
             <p class="muted">{text}{#if source}{' '}<a href={source.url} target="_blank" rel="noopener noreferrer">About plans</a>{/if}</p>
+            {#if search}
+              <details>
+                <summary>Find them in the sign-in logs</summary>
+                <DetectionQuery detection={search} attackName={title.toLowerCase()} />
+              </details>
+            {/if}
           </div>
         </li>
       {/each}
@@ -295,6 +303,8 @@
 
   .limits { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2.5rem; }
   .limits li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.85rem; }
+  .limits .wide { grid-column: 1 / -1; }
+  .limits summary { width: fit-content; margin-block: 0.5rem; color: var(--action); font-weight: 600; cursor: pointer; }
   .limits li > :global(svg) { color: var(--action); }
 
   @media screen and (max-width: 64rem) { .columns { display: none; } .board ul > :global(li:first-child) { border-top: 0; } }

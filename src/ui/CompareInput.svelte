@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import type { Policy } from '../model/policy';
   import ExportLoader from './ExportLoader.svelte';
+  import ScheduledExport from './ScheduledExport.svelte';
 
   type Side = 'older' | 'newer';
   type Export = { name: string; policies: Policy[] };
@@ -68,6 +69,7 @@
     {#if older || newer}<button type="button" class="button" onclick={onswap}><ArrowLeftRight size={18} aria-hidden="true" />Swap older and newer</button>{/if}
   </div>
   <p class="private muted"><Lock size={16} aria-hidden="true" /><span>No data about your policies is collected. Both exports are read in this browser and never sent anywhere.</span></p>
+  <ScheduledExport />
 </div>
 
 <style>

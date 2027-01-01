@@ -24,7 +24,7 @@ The attacks are password spray, legacy authentication, adversary-in-the-middle p
 - **The best next change:** the policy you already have but haven't turned on that would stop the most attacks.
 - **New policies** for the remaining gaps, as JSON that is always set to report-only.
 - **A trial mode** that shows what would change if you switched a policy on or off. It never touches your tenant.
-- **A comparison** of two exports, showing which policy changes caused each new result.
+- **A comparison** of two exports, showing which policy changes caused each new result. It includes a PowerShell script for saving a dated export every week.
 - **A printable report** and a plain summary for someone who doesn't work in security.
 
 ## What the results mean
@@ -63,6 +63,8 @@ GitHub runs the type check, the tests and a build on every change to the code be
 - One result has been checked against a real sign-in. The policy to block device code flow was in report-only, and Entra's sign-in log showed it would have blocked the sign-in if it were on. The other results haven't been checked this way.
 - Four of the eight suggested policies have been uploaded to a real tenant through Entra's **Upload policy file**. The other four haven't been tried.
 - The KQL queries haven't been run on live logs.
+- The steps for saving an export every week haven't been run from start to finish on a real tenant.
+- It can't tell which accounts are service accounts. The report says so and has a log search for finding likely ones.
 - Security defaults, per-user MFA and [policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) aren't in the export, so the report says so instead of judging them.
 - Two optional files, named locations and authentication strengths, can settle some results. Without them, the report uses the policy export alone.
 

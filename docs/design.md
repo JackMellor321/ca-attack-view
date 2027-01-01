@@ -44,7 +44,7 @@ A rule is a function that takes policies and returns one result. It never touche
 | Is it narrowed? | `clientAppTypes`, `platforms`, `locations`, `devices`, `signInRiskLevels`, `userRiskLevels`, `insiderRiskLevels`, `authenticationFlows` |
 | What does it demand? | `grantControls`, including `operator` |
 
-**The export never shows:** group members, who holds a role, what a named location contains, per-user MFA, or which MFA methods people have registered.
+**The export never shows:** group members, who holds a role, what a named location contains, per-user MFA, which MFA methods people have registered, or which accounts are service accounts.
 
 **Optional extra files:** the report can also read [named locations](https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-namedlocations?view=graph-rest-1.0) and [authentication strengths](https://learn.microsoft.com/en-us/graph/api/authenticationstrengthroot-list-policies?view=graph-rest-1.0). Without them, every result stays as the policy export alone gives it. The rules never guess how two places relate: an IP range isn't matched to a country, GPS countries aren't matched to IP ones, and "All trusted locations" may include MFA trusted IPs that the file doesn't list.
 
