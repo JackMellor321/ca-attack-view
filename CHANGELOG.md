@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.19.0...v0.20.0) (2027-01-01)
+
+
+### Features
+
+* save an export every week, and find service accounts ([#44](https://github.com/JackMellor321/ca-attack-view/issues/44)) ([54e6d28](https://github.com/JackMellor321/ca-attack-view/commit/54e6d28e1930130e15d80715bcb4cc265cb0f04a))
+
 ## [0.19.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.18.0...v0.19.0) (2026-12-31)
 
 
