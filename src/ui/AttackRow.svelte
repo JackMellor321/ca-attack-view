@@ -13,11 +13,13 @@
     result: AttackResult;
     /** The real result, when a trial has changed it. */
     previous?: AttackResult;
+    /** The result without the extra files, when they changed it. */
+    beforeExtras?: AttackResult;
     trialFor?: TrialFor;
     /** Opens the panel for adding named locations. Left out where there isn't one. */
     onaddlocations?: () => void;
   }
-  let { row, result, previous, trialFor, onaddlocations }: Props = $props();
+  let { row, result, previous, beforeExtras, trialFor, onaddlocations }: Props = $props();
   let open = $state(false);
   let button: HTMLButtonElement;
 
@@ -42,7 +44,8 @@
     <span class="path"><Path kind={result.result} /></span>
     <span class="outcome">
       <ResultBadge kind={result.result} label={resultName(result)} />
-      {#if previous}<span class="was">Really: {resultName(previous)}</span>{/if}
+      {#if previous}<span class="was">Really: {resultName(previous)}</span>
+      {:else if beforeExtras}<span class="was">Before your extra files: {resultName(beforeExtras)}</span>{/if}
     </span>
     <span class={['chevron', { open }]}><ChevronDown size={20} aria-hidden="true" /></span>
   </button>

@@ -2,6 +2,7 @@ import { locationsUsed, strengthsMissing, usesLocations, type ExtraFiles } from 
 import { findLocation } from '../model/named-locations';
 import type { Policy } from '../model/policy';
 import type { AttackResult } from '../model/result';
+import { list } from '../rules/attack-rule';
 import { addLocationsAdvice } from '../rules/location-reach';
 
 /** The wording for the optional extra files, kept apart from the page so it can be tested. */
@@ -105,4 +106,13 @@ export function extraWarnings({ locations, strengths }: ExtraFiles): string[] {
 
 function count(number: number, one: string, many = `${one}s`): string {
   return `${number} ${number === 1 ? one : many}`;
+}
+
+/** Confirms what was added and whether it made a difference. */
+export function confirmation(added: { title: string }[], changed: number): { title: string; text: string } {
+  const titles = added.map(({ title }, index) => (index ? title.toLowerCase() : title));
+  return {
+    title: `${list(titles)} added`,
+    text: changed ? `${count(changed, 'result')} changed.` : 'No result changed.',
+  };
 }
