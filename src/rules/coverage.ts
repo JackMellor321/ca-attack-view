@@ -2,6 +2,7 @@ import type { Exclusion } from '../model/result';
 import type { ClientAppType, Policy, PolicyConditions } from '../model/policy';
 import type { Verdict } from './controls';
 import { describeLocations } from '../model/describe-locations';
+import { coversNowhere, unclearPlaces } from './location-reach';
 import { policiesByRegion } from './regions';
 
 /**
@@ -301,7 +302,11 @@ function conditionsOf(
   }
 
   if (platform && conditions.platforms && !unsure('conditions.platforms') && !includesPlatform(conditions.platforms, platform)) return 'none';
-  limits.push(...narrowedBy(conditions, { platform: platform !== undefined, region: oneRegion }));
+  // In a region, every policy being checked is known to apply, so neither of these matters.
+  const unclear = oneRegion ? null : unclearPlaces(policy);
+  if (!oneRegion && conditions.locations && coversNowhere(conditions.locations)) return 'none';
+  if (unclear) unknowns.push(unclear);
+  limits.push(...narrowedBy(conditions, { platform: platform !== undefined, region: oneRegion || unclear !== null }));
   unknowns.push(...decidedElsewhere(policy));
   return { unknowns, limits, onlyWhenRisky: appliesOnlyWhenRisky(conditions), omittedApps: omittedApps(policy) };
 }

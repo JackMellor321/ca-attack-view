@@ -41,7 +41,8 @@ function markFor(attack: Attack, policy: Policy, nothing: ResultKind): Mark {
   }
   if (alone.result === 'blocked') return 'stops';
   if (alone.result === 'partial') return alone.partialReason === 'exclusions-only' ? 'stops-except' : 'in-part';
-  if (alone.result === 'cant-tell' && nothing !== 'cant-tell') return 'unclear';
+  // With no policies at all, some attacks are Can't tell anyway. That's only down to this policy if it's cited.
+  if (alone.result === 'cant-tell') return nothing !== 'cant-tell' || alone.policies.length ? 'unclear' : 'none';
   // It closes only a lesser way in, such as legacy clients for password spray.
   if (alone.policies.some(({ effect }) => effect === 'blocks' || effect === 'requires-control')) return 'in-part';
   return 'none';

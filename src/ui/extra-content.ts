@@ -23,7 +23,7 @@ export function whatExtrasAdd(policies: Policy[]): string[] {
   const anyStrength = policies.some(({ grantControls }) => grantControls?.authenticationStrength);
   return [
     usesLocations(policies)
-      ? `Named locations: yes. Your policies use ${locations ? count(locations, 'named location') : 'all trusted locations'}, and the file says what’s inside. A Partial result can become Blocked if your policies cover every place between them.`
+      ? `Named locations: yes. Your policies use ${locations ? count(locations, 'named location') : 'all trusted locations'}, and the file says what’s inside. That can settle a Can’t tell, and a Partial can become Blocked if your policies cover every place between them.`
       : 'Named locations: no. None of your policies depends on location, so this file wouldn’t change anything.',
     missing
       ? `Authentication strengths: yes. ${missing === 1 ? 'One policy names a strength' : `${missing} policies name a strength`} without saying which methods it allows.`

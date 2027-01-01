@@ -96,7 +96,7 @@ export function attackRule(attack: AttackDefinition): AttackRule {
         ...(blocked ? [] : [...all, ...hindered].flatMap(({ unknowns }) => unknowns)),
         ...(blocked ? [] : maybe.map(({ note }) => note)),
         ...limitsNote(outcome, all),
-        ...locationNotes(relying),
+        ...locationNotes(blocked ? relying.filter(({ conditions }) => conditions.locations?.named) : relying),
         ...excludedGroupsNote(exclusions),
         ...(attack.cannotVerify ?? []),
         // Security defaults only affect people.

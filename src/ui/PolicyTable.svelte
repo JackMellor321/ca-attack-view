@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { describeApps, describeDemand, describeWhere, describeWho, stateLabels } from '../model/describe-policy';
+  import { describeApps, describeDemand, describeLimits, describeWho, stateLabels } from '../model/describe-policy';
   import type { Policy, PolicyState } from '../model/policy';
 
   interface Props {
@@ -36,9 +36,9 @@
               {#if policy.state !== exported}<span class="really">Really: {stateLabels[exported]}</span>{/if}
             </div>
           </td>
-          <td data-label="Applies to"><div>{describeWho(policy)}{#if describeWhere(policy)}<span class="where">{describeWhere(policy)}</span>{/if}</div></td>
+          <td data-label="Applies to">{describeWho(policy)}</td>
           <td data-label="Apps or actions">{describeApps(policy)}</td>
-          <td data-label="What it does">{describeDemand(policy)}</td>
+          <td data-label="What it does"><div>{describeDemand(policy)}{#each describeLimits(policy) as limit}<span class="limit">{limit}</span>{/each}</div></td>
         </tr>
       {/each}
     </tbody>
@@ -59,7 +59,7 @@
   select { width: 100%; max-width: 9.5rem; min-height: 2.25rem; padding: 0 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--radius-small); background: var(--surface); color: var(--text); font: inherit; }
   select.on { border-color: var(--blocked); }
   .really { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.875rem; }
-  .where { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.9375rem; }
+  .limit { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.9375rem; }
   .inactive td, .inactive th { color: var(--muted); }
 
   @media screen and (max-width: 52rem) {

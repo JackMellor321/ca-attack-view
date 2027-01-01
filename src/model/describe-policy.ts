@@ -1,6 +1,7 @@
 import { nameOf } from './entra-names';
 import { describeLocations } from './describe-locations';
-import type { Policy, PolicyState } from './policy';
+import { isTrustedRange } from './named-locations';
+import type { ClientAppType, Policy, PolicyState } from './policy';
 
 /** Short, plain descriptions for the policy table. Not used by the rules. */
 
@@ -55,11 +56,73 @@ export function describeWho(policy: Policy): string {
   return withExceptions(text.charAt(0).toUpperCase() + text.slice(1), excluded);
 }
 
-/** Null unless the policy depends on location and the optional named locations file is there to explain it. */
-export function describeWhere({ conditions: { locations } }: Policy): string | null {
-  if (!locations?.named) return null;
-  const text = describeLocations(locations, locations.named);
-  return text.charAt(0).toUpperCase() + text.slice(1);
+const CLIENT_NAMES: Record<Exclude<ClientAppType, 'all'>, string> = {
+  browser: 'browsers',
+  mobileAppsAndDesktopClients: 'mobile and desktop apps',
+  exchangeActiveSync: 'Exchange ActiveSync',
+  easSupported: 'supported Exchange ActiveSync apps',
+  other: 'other legacy clients',
+};
+
+/** Choosing all of these is the same as having no condition. */
+const everyClient: ClientAppType[] = ['browser', 'mobileAppsAndDesktopClients', 'exchangeActiveSync', 'other'];
+
+const PLATFORM_NAMES = new Map([['android', 'Android'], ['windows', 'Windows'], ['linux', 'Linux'], ['windowsPhone', 'Windows Phone']]);
+
+const FLOW_NAMES = new Map([['deviceCodeFlow', 'device code sign-in'], ['authenticationTransfer', 'authentication transfer']]);
+
+/** What a policy does, with every condition that narrows it, so a narrow block never looks like a block on everything. */
+export function describeEffect(policy: Policy): string {
+  return [describeDemand(policy), ...describeLimits(policy)].join('. ');
+}
+
+/** One sentence for each condition that narrows when the policy applies. */
+export function describeLimits({ conditions }: Policy): string[] {
+  const { devices, platforms } = conditions;
+  const risk = (levels: string[], kind: string) =>
+    (levels.length && !['none', 'low', 'medium', 'high'].every((level) => levels.includes(level)) ? [`Only when ${kind} risk is ${join(levels, 'or')}`] : []);
+  const platformNames = (ids: string[]) => join(ids.map((id) => PLATFORM_NAMES.get(id) ?? id));
+  const flows = split(conditions.authenticationFlows?.transferMethods);
+  const insider = split(conditions.insiderRiskLevels);
+  const everyPlatform = platforms?.includePlatforms.includes('all');
+  return [
+    ...(flows.length ? [`Only for ${join(flows.map((flow) => FLOW_NAMES.get(flow) ?? flow))}`] : []),
+    ...describeClients(conditions.clientAppTypes),
+    ...(platforms && !everyPlatform ? [`Only on ${platformNames(platforms.includePlatforms) || 'no platforms'}`] : []),
+    ...(platforms?.excludePlatforms.length ? [`Not on ${platformNames(platforms.excludePlatforms)}`] : []),
+    ...describeWhere(conditions.locations),
+    ...risk(conditions.signInRiskLevels, 'sign-in'),
+    ...risk(conditions.userRiskLevels, 'user'),
+    ...risk(conditions.servicePrincipalRiskLevels, 'service principal'),
+    ...(insider.length ? [`Only when insider risk is ${join(insider, 'or')}`] : []),
+    ...(devices?.deviceFilter ? [`${devices.deviceFilter.mode === 'include' ? 'Only' : 'Not'} for devices matching a filter`] : []),
+  ];
+}
+
+function describeClients(types: ClientAppType[]): string[] {
+  const named = Object.keys(CLIENT_NAMES) as (keyof typeof CLIENT_NAMES)[];
+  const chosen = named.filter((type) => types.includes(type));
+  if (types.includes('all') || !chosen.length || everyClient.every((type) => types.includes(type))) return [];
+  const isLegacy = chosen.length === 2 && chosen.includes('exchangeActiveSync') && chosen.includes('other');
+  return [`Only for ${isLegacy ? 'legacy authentication' : join(chosen.map((type) => CLIENT_NAMES[type]))}`];
+}
+
+/** Names the places if the optional named locations file is there, and otherwise only counts them. */
+function describeWhere(locations: Policy['conditions']['locations']): string[] {
+  if (!locations || (locations.includeLocations.includes('All') && !locations.excludeLocations.length)) return [];
+  if (locations.named) return [`Only for ${describeLocations(locations, locations.named)}`];
+  const places = (ids: string[]) => join([
+    ...(ids.some(isTrustedRange) ? ['trusted locations'] : []),
+    ...count(ids.filter((id) => id !== 'All' && !isTrustedRange(id)), 'named location'),
+  ]);
+  const { includeLocations, excludeLocations } = locations;
+  if (includeLocations.includes('All')) return [`Only for sign-ins from outside ${places(excludeLocations)}`];
+  return [`Only for sign-ins from ${places(includeLocations) || 'nowhere'}${excludeLocations.length ? `, except from ${places(excludeLocations)}` : ''}`];
+}
+
+/** Several values arrive as one comma-separated string. */
+function split(text: string | null | undefined): string[] {
+  return (text ?? '').split(',').map((item) => item.trim()).filter((item) => item !== '' && item !== 'none');
 }
 
 export function describeApps(policy: Policy): string {
