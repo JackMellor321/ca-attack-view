@@ -1,6 +1,7 @@
 <script lang="ts">
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import FileCheck from '@lucide/svelte/icons/file-check';
+  import FilePlus from '@lucide/svelte/icons/file-plus';
   import Lock from '@lucide/svelte/icons/lock';
   import type { Attack } from '../attacks/catalogue';
   import type { ExtraFiles } from '../model/extra-files';
@@ -8,15 +9,17 @@
   import type { AttackResult } from '../model/result';
   import CopyButton from './CopyButton.svelte';
   import ExportLoader from './ExportLoader.svelte';
-  import { describeAdded, extraRequests, whatExtrasAdd } from './extra-content';
+  import { describeAdded, extraRequests, invitation, whatExtrasAdd } from './extra-content';
   import { resultName } from './result-labels';
   import ResultBadge from './ResultBadge.svelte';
 
-  /** An optional extra. The report works without it, so it stays closed until someone wants it. */
+  /** An optional extra. The report works without it, so it stays closed, but it stands out when a file could change a result. */
   interface Props {
     extras: ExtraFiles;
     /** As exported, without anything from the extra files. */
     policies: Policy[];
+    /** The results as they stand, with anything the extra files add. */
+    results: AttackResult[];
     /** What the files changed. */
     moves: { attack: Attack; from: AttackResult; to: AttackResult }[];
     error: string | null;
@@ -24,16 +27,32 @@
     onfile: (file: File) => void;
     onremove: (kind: keyof ExtraFiles) => void;
   }
-  let { extras, policies, moves, error, ontext, onfile, onremove }: Props = $props();
+  let { extras, policies, results, moves, error, ontext, onfile, onremove }: Props = $props();
 
   const added = $derived(describeAdded(extras, policies));
+  const invite = $derived(invitation(extras, policies, results));
+
+  let open = $state(false);
+  let summary: HTMLElement;
+
+  /** Opens the panel and moves to it, for links from elsewhere in the report. */
+  export function reveal() {
+    open = true;
+    summary.focus({ preventScroll: true });
+    summary.scrollIntoView();
+  }
 </script>
 
 <section id="extras" aria-labelledby="extras-title">
-  <details class="panel">
-    <summary>
-      <h2 id="extras-title">Add extra files <span class="optional">Optional</span></h2>
-      <span class="muted">{added.length ? `Added: ${added.map(({ title }) => title.toLowerCase()).join(' and ')}` : 'Say what your named locations and authentication strengths contain.'}</span>
+  <details class={['panel', { missing: invite.missing }]} bind:open>
+    <summary bind:this={summary}>
+      <span class="icon">{#if added.length && !invite.missing}<FileCheck size={22} aria-hidden="true" />{:else}<FilePlus size={22} aria-hidden="true" />{/if}</span>
+      <div>
+        <h2 id="extras-title">{invite.title} <span class="optional">Optional</span></h2>
+        <span class="about">{invite.text}</span>
+      </div>
+      <!-- Looks like a button, but the whole summary is what opens the panel. -->
+      <span class={['button', { primary: invite.missing && !open }]} aria-hidden="true">{open ? 'Close' : added.length && !invite.missing ? 'View files' : 'Add files'}</span>
     </summary>
 
     <div class="body">
@@ -95,10 +114,20 @@
 <style>
   section { margin-top: 1.5rem; }
   section > details { overflow: hidden; }
-  section > details > summary { padding: 1.1rem 1.5rem; cursor: pointer; }
-  section > details > summary > .muted { display: block; margin-left: 1.05rem; }
-  h2 { display: inline; font-size: 1.125rem; letter-spacing: -0.01em; }
-  .optional { margin-left: 0.35rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--sunken); color: var(--muted); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; vertical-align: 0.1em; }
+  section > details > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: center; padding: 1.1rem 1.5rem; list-style: none; cursor: pointer; }
+  section > details > summary::-webkit-details-marker { display: none; }
+  section > details > summary:focus-visible { outline-offset: -3px; }
+  section > details > summary:hover .button:not(.primary) { background: var(--action-tint); }
+  section > details > summary:hover .button.primary { background: var(--action-hover); border-color: var(--action-hover); }
+  .icon { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); background: var(--action-tint); color: var(--action); }
+  .about { display: block; max-width: 75ch; margin-top: 0.2rem; color: var(--muted); }
+  .missing { border-color: var(--action); }
+  .missing > summary { background: var(--action-tint); }
+  .missing .icon { background: var(--action); color: var(--action-text); }
+  .missing .about { color: var(--text); }
+  .missing .optional { background: var(--surface); }
+  h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .optional { padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--sunken); color: var(--muted); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; }
   .body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
   .load { padding: 1.5rem; }
   .steps { display: grid; gap: 0.75rem; align-content: start; padding: 1.5rem; background: var(--sunken); border-left: 1px solid var(--line); }
@@ -121,7 +150,8 @@
   .request details .copy { margin-top: 0.4rem; }
 
   @media (max-width: 52rem) {
-    section > details > summary { padding: 1rem; }
+    section > details > summary { grid-template-columns: auto minmax(0, 1fr); align-items: start; padding: 1rem; }
+    section > details > summary > .button { grid-column: 1 / -1; margin-top: 0.35rem; }
     .body { grid-template-columns: minmax(0, 1fr); }
     .load, .steps { padding: 1.25rem 1rem; }
     .steps { border-left: 0; border-top: 1px solid var(--line); }

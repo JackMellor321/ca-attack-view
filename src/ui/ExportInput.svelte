@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilePlus from '@lucide/svelte/icons/file-plus';
   import Lock from '@lucide/svelte/icons/lock';
   import CopyButton from './CopyButton.svelte';
   import ExportLoader from './ExportLoader.svelte';
@@ -29,6 +30,13 @@
 <div class="panel input">
   <div class="load">
     <ExportLoader {error} {ontext} {onfile} />
+    <div class="next">
+      <FilePlus size={22} aria-hidden="true" />
+      <div>
+        <h3>Got named locations or authentication strengths?</h3>
+        <p>Start with your policies. You can add those files in the report, and it tells you if they’d help.</p>
+      </div>
+    </div>
     <p class="private"><Lock size={16} aria-hidden="true" /><span>No data about your policies is collected. Your export is read in this browser and never sent anywhere.</span></p>
     <label class="count">
       <input type="checkbox" bind:checked={countReports} />
@@ -55,7 +63,6 @@
         <li>Upload <strong>policies.json</strong> here.</li>
       </ol>
     {/if}
-    <p class="muted later">Your policies are all it needs. You can add your named locations and authentication strengths in the report, if you want to.</p>
     <p class="muted">
       It needs the Policy.Read.All permission and a role such as Security Reader. Microsoft lists <a href="https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-policies?view=graph-rest-1.0" target="_blank" rel="noopener noreferrer">the other roles that work</a>.
     </p>
@@ -66,6 +73,9 @@
   .input { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); overflow: hidden; }
   .load { padding: 2rem; }
   .steps { padding: 2rem; background: var(--sunken); border-left: 1px solid var(--line); }
+
+  .next { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; margin-top: 1rem; padding: 0.85rem 1rem; background: var(--action-tint); border-radius: var(--radius-small); }
+  .next > :global(svg) { margin-top: 0.1rem; color: var(--action); }
 
   .private { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; color: var(--muted); }
 
@@ -78,7 +88,6 @@
 
   ol { display: grid; gap: 0.85rem; margin: 0.75rem 0 1.25rem; padding-left: 1.25rem; }
   li::marker { font-weight: 700; color: var(--action); }
-  .later { margin-bottom: 0.75rem; }
   .request { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-top: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-small); }
   .request .code { padding: 0.6rem 0.75rem; line-height: 1.45; }
 

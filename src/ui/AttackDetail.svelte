@@ -9,13 +9,14 @@
   import type { AttackResult } from '../model/result';
   import AttackDiagram from './AttackDiagram.svelte';
   import DetectionQuery from './DetectionQuery.svelte';
+  import { awaitsLocations } from './extra-content';
   import { techniqueUrl } from './report-content';
   import ExclusionName from './ExclusionName.svelte';
   import { effectLabels, groupExclusions } from './result-labels';
   import StateBadge from './StateBadge.svelte';
   import Tabs from './Tabs.svelte';
 
-  let { attack, result, trialFor }: { attack: Attack; result: AttackResult; trialFor?: TrialFor } = $props();
+  let { attack, result, trialFor, onaddlocations }: { attack: Attack; result: AttackResult; trialFor?: TrialFor; onaddlocations?: () => void } = $props();
 
   type Tab = 'overview' | 'fix' | 'logs';
   const tabs: { id: Tab; title: string }[] = [
@@ -26,10 +27,15 @@
   let current = $state<Tab>('overview');
   let tabList = $state<Tabs<Tab>>();
 
+  const addLocations = $derived(awaitsLocations(result) ? onaddlocations : undefined);
   const checkedOn = $derived(
     new Date(`${result.lastChecked}T00:00:00Z`).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' }),
   );
 </script>
+
+{#snippet locationsButton()}
+  {#if addLocations}<button type="button" class="try" onclick={addLocations}>Add your named locations</button>{/if}
+{/snippet}
 
 <div class="detail">
   <Tabs bind:this={tabList} bind:current name={attack.id} label={attack.name} {tabs}>
@@ -51,6 +57,7 @@
                 <h3>Why there’s no answer</h3>
                 <p>{result.reason}</p>
                 <button type="button" class="try" onclick={() => tabList?.show('fix')}>See what’s missing</button>
+                {@render locationsButton()}
               </section>
             {/if}
           <section>
@@ -113,6 +120,7 @@
               <ul class="bullets">
                 {#each result.cannotVerify as item}<li>{item}</li>{/each}
               </ul>
+              {@render locationsButton()}
             </section>
           {/if}
           </div>

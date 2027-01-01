@@ -59,6 +59,8 @@ describe('the optional extra files', () => {
   it('say whether they would help before any is added', () => {
     const html = pageWithLocations('UK', false);
     expect(html).toContain('Optional');
+    expect(html).toContain('Add your named locations <');
+    expect(html).toContain('2 policies that are on depend on where people sign in');
     expect(html).toContain('Your policies use 1 named location');
     expect(html).toContain('None of your policies uses one.');
     expect(html).not.toContain('What changed');
@@ -80,7 +82,7 @@ describe('the optional extra files', () => {
   });
 
   it('aren’t offered on a sample', () => {
-    expect(resultsPage(sme.data, sme)).not.toContain('Add extra files');
+    expect(resultsPage(sme.data, sme)).not.toContain('id="extras"');
   });
 });
 

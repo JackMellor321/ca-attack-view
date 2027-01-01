@@ -14,8 +14,10 @@
     /** The real result, when a trial has changed it. */
     previous?: AttackResult;
     trialFor?: TrialFor;
+    /** Opens the panel for adding named locations. Left out where there isn't one. */
+    onaddlocations?: () => void;
   }
-  let { row, result, previous, trialFor }: Props = $props();
+  let { row, result, previous, trialFor, onaddlocations }: Props = $props();
   let open = $state(false);
   let button: HTMLButtonElement;
 
@@ -45,7 +47,7 @@
     <span class={['chevron', { open }]}><ChevronDown size={20} aria-hidden="true" /></span>
   </button>
   <div id={detailId} hidden={!open}>
-    {#if open}<AttackDetail attack={row.attack} {result} {trialFor} />{/if}
+    {#if open}<AttackDetail attack={row.attack} {result} {trialFor} {onaddlocations} />{/if}
   </div>
 </li>
 

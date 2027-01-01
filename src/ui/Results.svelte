@@ -21,7 +21,7 @@
   import { samples, type Sample } from '../samples/samples';
   import AttackRow from './AttackRow.svelte';
   import CompanyInvite from './CompanyInvite.svelte';
-  import { extraWarnings } from './extra-content';
+  import { extrasNeeded, extraWarnings } from './extra-content';
   import DetectionQuery from './DetectionQuery.svelte';
   import ExtraFilesPanel from './ExtraFiles.svelte';
   import { exportLimits } from './limits';
@@ -87,6 +87,10 @@
       return from && to ? [{ attack, from, to }] : [];
     });
   });
+  const takesExtras = $derived(!sample && exported.length > 0 && onextratext !== undefined);
+  /** Goes near the top when a file could change a result. It's based on the export, so adding one doesn't move the panel. */
+  const extrasFirst = $derived(extrasNeeded(exported).length > 0);
+  let extrasPanel = $state<ExtraFilesPanel>();
   const grid = $derived(buildGrid(rows, tried));
   const previous = $derived(changedResults(real, rows));
   /** Both are based on the real policies, so they're hidden during a trial, when they wouldn't match the results shown. */
@@ -139,6 +143,22 @@
   const inState = (state: Policy['state']) => tried.filter((policy) => policy.state === state).length;
   const enabled = $derived(inState('enabled'));
 </script>
+
+{#snippet extraFiles()}
+  {#if takesExtras && onextratext && onextrafile && onremoveextra}
+    <ExtraFilesPanel
+      bind:this={extrasPanel}
+      {extras}
+      policies={exported}
+      results={real.flatMap(({ result }) => result ?? [])}
+      moves={extraMoves}
+      error={extraError}
+      ontext={onextratext}
+      onfile={onextrafile}
+      onremove={onremoveextra}
+    />
+  {/if}
+{/snippet}
 
 <div class="print-only"><Report {name} {extras} policies={tried} {rows} {warnings} {sample} {changes} {suggestion} {plan} {grid} /></div>
 
@@ -194,13 +214,13 @@
     </section>
   {/if}
 
+  {#if extrasFirst}{@render extraFiles()}{/if}
+
   {#if suggestion}
     <NextChange {suggestion} {policies} hasNewPolicies={plan !== null} ontry={(index) => tryState(index, 'enabled')} />
   {/if}
 
-  {#if !sample && exported.length && onextratext && onextrafile && onremoveextra}
-    <ExtraFilesPanel {extras} policies={exported} moves={extraMoves} error={extraError} ontext={onextratext} onfile={onextrafile} onremove={onremoveextra} />
-  {/if}
+  {#if !extrasFirst}{@render extraFiles()}{/if}
 
   {#if answered.length}
     <section id="attacks" aria-labelledby="attacks-title">
@@ -216,7 +236,7 @@
       <div class="panel board">
         <div class="columns" aria-hidden="true"><span>Attack</span><span>Your policies</span><span>Result</span></div>
         <ul>
-          {#each shown as { row, result } (row.attack.id)}<AttackRow bind:this={attackRows[row.attack.id]} {row} {result} previous={previous.get(row.attack.id)} {trialFor} />{/each}
+          {#each shown as { row, result } (row.attack.id)}<AttackRow bind:this={attackRows[row.attack.id]} {row} {result} previous={previous.get(row.attack.id)} {trialFor} onaddlocations={takesExtras ? () => extrasPanel?.reveal() : undefined} />{/each}
         </ul>
       </div>
     </section>
