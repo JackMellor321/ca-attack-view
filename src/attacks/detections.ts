@@ -295,3 +295,35 @@ AADServicePrincipalSignInLogs
     { title: 'Conditional Access for workload identities', url: 'https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity' },
   ],
 };
+
+/** Not an attack. It finds the accounts a policy export can't name. */
+export const serviceAccounts: Detection = {
+  finds: 'User accounts that were never asked for MFA in the last 30 days, busiest first.',
+  query: `union SigninLogs, AADNonInteractiveUserSignInLogs
+| where TimeGenerated > ago(30d)
+| where ResultType == "0"
+| where UserType !~ "Guest"
+| summarize
+    UserPrincipalName = take_any(UserPrincipalName),
+    DaysSeen = dcount(bin(TimeGenerated, 1d)),
+    SignIns = count(),
+    AskedForMfa = countif(AuthenticationRequirement == "multiFactorAuthentication"),
+    NoPolicyApplied = countif(ConditionalAccessStatus == "notApplied"),
+    // ropc means an app sent the password itself, as scripts do.
+    PasswordSentByApp = countif(AuthenticationProtocol == "ropc"),
+    Addresses = dcount(IPAddress),
+    Apps = make_set(AppDisplayName, 5)
+    by UserId
+| where AskedForMfa == 0
+| project-away AskedForMfa
+| order by DaysSeen desc, SignIns desc`,
+  watchFor: 'People show up too if nothing asks them for MFA, or if it was met earlier. Look for few apps and addresses, activity every day including weekends, or passwords sent by an app. Accounts that only run every few months will be missed. Service principals aren’t here, as only policies aimed at them apply.',
+  needs: 'Microsoft Entra sign-in logs, including non-interactive user sign-ins, already collected for 30 days. Without a workspace, Entra keeps 30 days with P1 or P2, and 7 days without.',
+  sources: [
+    signInLogs,
+    nonInteractiveLogs,
+    { title: 'Service accounts and Conditional Access', url: 'https://learn.microsoft.com/en-us/entra/identity/conditional-access/plan-conditional-access#user-exclusions' },
+    { title: 'Reading MFA in the sign-in logs', url: 'https://learn.microsoft.com/en-us/entra/identity/authentication/howto-mfa-reporting' },
+    { title: 'How long Entra keeps logs', url: 'https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention' },
+  ],
+};

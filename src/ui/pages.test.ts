@@ -108,7 +108,7 @@ describe('an uploaded export', () => {
     const report = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
     for (const { how } of attacks) expect(report).toContain(how);
     for (const { displayName } of (sme.data as { value: Record<string, any>[] }).value) expect(report).toContain(`>${displayName}</th>`);
-    for (const limit of ['Who is covered', 'Policy plans', 'Security defaults', 'Per-user MFA']) expect(report).toContain(limit);
+    for (const limit of ['Who is covered', 'Policy plans', 'Security defaults', 'Per-user MFA', 'Service accounts']) expect(report).toContain(limit);
   });
 
   it('offers a plain summary on the page, with what each open attack could cost', () => {
@@ -193,7 +193,11 @@ describe('an uploaded export', () => {
 
   it('always says what an export can’t show', () => {
     const html = resultsPage({ value: [] });
-    for (const limit of ['Who is covered', 'Policy plans', 'Security defaults', 'Per-user MFA']) expect(html).toContain(limit);
+    for (const limit of ['Who is covered', 'Policy plans', 'Security defaults', 'Per-user MFA', 'Service accounts']) expect(html).toContain(limit);
+  });
+
+  it('gives a log search for the service accounts an export can’t name', () => {
+    expect(resultsPage({ value: [] })).toContain('KQL query for service accounts');
   });
 });
 
@@ -386,5 +390,18 @@ describe('a comparison', () => {
     expect(input(false)).toMatch(/role="alert"[^>]*>Not valid/);
     expect(input(true)).not.toMatch(/<button[^>]*disabled/);
     expect(input(true)).toContain('never sent anywhere');
+  });
+
+  it('explains how to save an export every week, before and after one is added', () => {
+    for (const loaded of [null, side('old.json', older.data)]) {
+      const html = render(CompareInput, {
+        props: {
+          older: loaded, newer: null, errors: { older: null, newer: null }, fromReport: false,
+          ontext: ignore, onfile: ignore, onclear: ignore, onswap: ignore, oncompare: ignore, onback: ignore,
+        },
+      }).body;
+      expect(html).toContain('Save an export every week');
+      expect(html).toContain('Policy.Read.All');
+    }
   });
 });
