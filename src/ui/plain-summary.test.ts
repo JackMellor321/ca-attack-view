@@ -36,7 +36,7 @@ describe('plain summary', () => {
     expect(text).toContain('Security defaults may be protecting this tenant');
     expect(text).toContain('1. Turn on “MFA for all”, which is already set up.');
     expect(text.match(/MFA for all”/g)).toHaveLength(1);
-    expect(text).toContain('report-only mode first');
+    expect(text).toContain('\n\nTest each one in report-only mode first');
   });
 
   it('marks a fictional tenant', () => {

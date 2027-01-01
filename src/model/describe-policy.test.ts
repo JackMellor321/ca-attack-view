@@ -23,6 +23,7 @@ describe('describeWho', () => {
     const sync = 'd29b2b05-8046-44ba-8758-1e26182fcf32';
     expect(describeWho(makePolicy({ users: { excludeRoles: [sync, 'custom'] } })))
       .toBe('All users, except the Directory Synchronization Accounts role and 1 role');
+    expect(describeWho(makePolicy({ users: { includeUsers: [], includeRoles: [sync] } }))).toMatch(/^The .+ role$/);
     expect(describeWho(makePolicy({ users: { includeUsers: [], includeRoles: recommendedAdminRoles } }))).toBe('14 roles');
   });
 

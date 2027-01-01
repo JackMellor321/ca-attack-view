@@ -37,7 +37,8 @@ export function plainSummary({ name, date, fictional, rows, policies, suggestion
     section('THE EXPORT CAN’T SAY', list('cant-tell')),
     section('STOPPED', having('blocked').map((attack) => `- ${attack.name}`)),
     section('NOT CHECKED, BECAUSE OF AN ERROR', failed.map((attack) => `- ${attack}`)),
-    section('WHAT TO DO NEXT', steps.length ? [...steps.map((step, index) => `${index + 1}. ${step}`), advice] : []),
+    section('WHAT TO DO NEXT', steps.length ? [...steps.map((step, index) => `${index + 1}. ${step}`)] : []),
+    steps.length ? [advice] : [],
     ['This is based on policy settings alone. It doesn’t show whether anyone has been attacked, or who is in the groups the policies name.'],
   ].filter((part) => part.length).map((part) => part.join('\n')).join('\n\n');
 }

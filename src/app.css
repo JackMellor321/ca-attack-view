@@ -145,6 +145,11 @@ h1:focus { outline: none; }
   @bottom-left { content: 'Conditional Access comparison'; }
 }
 
+/* A page can be separated from the first one, so each says that the results aren't real. */
+@page trial {
+  @bottom-left { content: 'Conditional Access attack report. Changes being tried, not the real results.'; }
+}
+
 @media print {
   body { background: none; }
   .screen-only { display: none !important; }
