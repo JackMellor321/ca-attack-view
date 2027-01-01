@@ -1,3 +1,4 @@
+import type { Group } from './groups';
 import type { Policy } from './policy';
 
 /** Why a result is Partial. Every Partial result must give one. */
@@ -6,7 +7,7 @@ export type PartialReason = 'exclusions-only' | 'coverage-gap';
 export interface PolicyEvidence {
   name: string;
   /** What this policy does about the attack. */
-  effect: 'blocks' | 'requires-control' | 'not-enough' | 'report-only' | 'disabled';
+  effect: 'blocks' | 'requires-control' | 'not-enough' | 'nobody' | 'report-only' | 'disabled';
 }
 
 export interface Exclusion {
@@ -14,6 +15,8 @@ export interface Exclusion {
   kind: 'user' | 'group' | 'role' | 'guest' | 'application' | 'service-principal';
   /** The ID or value exactly as exported. */
   value: string;
+  /** Set for a group that the optional groups file lists. */
+  group?: Group;
 }
 
 export interface Source {

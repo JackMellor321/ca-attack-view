@@ -2,6 +2,7 @@ import type { Exclusion } from '../model/result';
 import type { ClientAppType, Policy, PolicyConditions } from '../model/policy';
 import type { Verdict } from './controls';
 import { describeLocations } from '../model/describe-locations';
+import { describeSize, findGroup, groupsWithPeople } from '../model/groups';
 import { coversNowhere, unclearPlaces } from './location-reach';
 import { policiesByRegion } from './regions';
 
@@ -211,7 +212,15 @@ export function exclusionsOf(policy: Policy): Exclusion[] {
     ...people.filter(({ kind }) => kind !== 'guest'),
     ...(guests.length ? [{ kind: 'guest' as const, value: guests.join(',') }] : []),
     ...omittedApps(policy),
-  ].map((omission) => ({ policyName: policy.displayName, ...omission }));
+  ].map((omission) => {
+    const group = omission.kind === 'group' && findGroup(policy.conditions.users?.groups, omission.value);
+    return { policyName: policy.displayName, ...omission, ...(group && { group }) };
+  });
+}
+
+/** True when a policy applies only to groups that the optional groups file shows are empty. */
+export function reachesNobody(policy: Policy): boolean {
+  return !!policy.conditions.users?.includeGroups.length && peopleOf(policy, { kind: 'everyone' }) === 'none';
 }
 
 /** What closing a gap needs to know about each other policy. */
@@ -364,8 +373,14 @@ function peopleOf(policy: Policy, target: Target): 'all' | 'none' | { unknown: s
         : { unknown: `Which partner tenants “${policy.displayName}” covers.` };
     }
   }
-  if (users.includeGroups.length) {
-    return { unknown: `Who is in the group that “${policy.displayName}” applies to: ${users.includeGroups.join(', ')}.` };
+  const groups = groupsWithPeople(policy);
+  if (groups.length) {
+    const named = groups.map((id) => {
+      const group = findGroup(users.groups, id);
+      return group ? `“${group.name}”${group.users === null ? '' : ` (${describeSize(group.users)})`}` : id;
+    });
+    const counted = groups.some((id) => findGroup(users.groups, id)?.users);
+    return { unknown: `Who is in the group that “${policy.displayName}” applies to: ${named.join(', ')}.${counted ? ' A count doesn’t say who they are.' : ''}` };
   }
   if (people.length && target.kind !== 'everyone') {
     return { unknown: `Who the users named in “${policy.displayName}” are. The export lists only their IDs.` };

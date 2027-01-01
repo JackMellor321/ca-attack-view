@@ -33,7 +33,7 @@
     <div class="next">
       <FilePlus size={22} aria-hidden="true" />
       <div>
-        <h3>Got named locations or authentication strengths?</h3>
+        <h3>Got named locations, authentication strengths or groups?</h3>
         <p>Start with your policies. You can add those files in the report, and it tells you if they’d help.</p>
       </div>
     </div>

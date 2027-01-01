@@ -7,4 +7,5 @@
 
 {exclusionLabels[exclusion.kind]}
 {#if exclusion.name}{exclusion.name}{/if}
+{#if exclusion.size}({exclusion.size}){/if}
 {#if exclusion.kind === 'guest'}{exclusion.value}{:else}<span class="code">{exclusion.value}</span>{/if}

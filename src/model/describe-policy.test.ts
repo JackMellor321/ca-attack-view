@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { knownGroups } from '../testing/make-group';
 import { makePolicy } from '../testing/make-policy';
 import { recommendedAdminRoles, adminRoles } from '../rules/admin-compromise';
 import { ROLE_NAMES } from './entra-names';
@@ -39,6 +40,18 @@ describe('describeWho', () => {
     } });
     expect(describeWho(policy)).toBe('All your service principals, except 1 service principal');
   });
+});
+
+describe('groups the groups file lists', () => {
+  const groups = knownGroups({ a: 12, b: 0, c: null, d: 1 });
+  const who = (includeGroups: string[], excludeGroups: string[] = []) =>
+    describeWho(makePolicy({ users: { includeUsers: [], includeGroups, excludeGroups, groups } }));
+  it.each([
+    [who(['a', 'B']), 'The “Name of a” group (12 users) and the “Name of b” group (no users)'],
+    [who(['c'], ['d']), 'The “Name of c” group, except the “Name of d” group (1 user)'],
+    [who(['a', 'gone']), 'The “Name of a” group (12 users) and 1 group'],
+    [who(['a', 'b', 'c', 'd']), '4 groups'],
+  ])('%s', (text, expected) => expect(text).toBe(expected));
 });
 
 describe('describeApps', () => {

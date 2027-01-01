@@ -84,7 +84,7 @@
         <dt>Policies</dt>
         <dd>{policies.length} in total: {inState('enabled')} on, {inState('enabledForReportingButNotEnforced')} report-only, {inState('disabled')} off</dd>
       </div>
-      {#if added.length}<div><dt>Extra files</dt><dd>{added.map(({ title }) => title).join(' and ')}</dd></div>{/if}
+      {#if added.length}<div><dt>Extra files</dt><dd>{added.map(({ title }) => title).join(', ')}</dd></div>{/if}
     </dl>
 
     <div class="verdict">
@@ -254,8 +254,8 @@
         <table class="exclusions">
           <thead><tr><th scope="col">Ref</th><th scope="col">Left out</th><th scope="col">Policies</th></tr></thead>
           <tbody>
-            {#each exclusions as { ref, kind, value, name: known, policies: left }}
-              <tr><th scope="row">{ref}</th><td><ExclusionName exclusion={{ kind, value, name: known }} /></td><td>{namePolicies(left, policies)}</td></tr>
+            {#each exclusions as { ref, kind, value, name: known, size, policies: left }}
+              <tr><th scope="row">{ref}</th><td><ExclusionName exclusion={{ kind, value, name: known, size }} /></td><td>{namePolicies(left, policies)}</td></tr>
             {/each}
           </tbody>
         </table>

@@ -1,3 +1,4 @@
+import type { Groups } from './groups';
 import type { NamedLocations } from './named-locations';
 
 /**
@@ -36,6 +37,8 @@ export interface PolicyUsers {
   excludeRoles: string[];
   includeGuestsOrExternalUsers: GuestsOrExternalUsers | null;
   excludeGuestsOrExternalUsers: GuestsOrExternalUsers | null;
+  /** What the group IDs stand for. Only set when someone adds the optional groups file. */
+  groups?: Groups;
 }
 
 export interface PolicyServicePrincipals {
