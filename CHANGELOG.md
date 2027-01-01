@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.1](https://github.com/JackMellor321/ca-attack-view/compare/v0.20.0...v0.20.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* tidy the printed reports ([#47](https://github.com/JackMellor321/ca-attack-view/issues/47)) ([bb423ff](https://github.com/JackMellor321/ca-attack-view/commit/bb423ff05eb367b1293746eec298df66c6f63d89))
+
 ## [0.20.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.19.0...v0.20.0) (2027-01-01)
 
 
