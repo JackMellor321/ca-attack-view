@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.20.2...v0.21.0) (2027-01-01)
+
+
+### Features
+
+* make the optional files easier to spot ([#52](https://github.com/JackMellor321/ca-attack-view/issues/52)) ([ce20a9e](https://github.com/JackMellor321/ca-attack-view/commit/ce20a9ef30b44e97c634563c9337ba9e55a48c17))
+
 ## [0.20.2](https://github.com/JackMellor321/ca-attack-view/compare/v0.20.1...v0.20.2) (2027-01-01)
 
 
