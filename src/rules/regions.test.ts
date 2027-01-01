@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addExtras, noExtraFiles, parseExtraFile } from '../model/extra-files';
 import type { GrantControls, Policy } from '../model/policy';
+import { everyCountry } from '../model/named-locations';
 import { countryLocation, ipLocation } from '../testing/make-location';
 import { makePolicy } from '../testing/make-policy';
 import { adversaryInTheMiddle } from './adversary-in-the-middle';
@@ -33,8 +34,8 @@ describe('policies for different places', () => {
     expect(passwordSpray(known(pair)).policies).toHaveLength(2);
   });
 
-  it('give the same Partial result as before without the file', () => {
-    expect(passwordSpray([blockOutside('uk'), mfaInside('uk')])).toMatchObject({ result: 'partial', partialReason: 'coverage-gap' });
+  it('are Can’t tell without the file', () => {
+    expect(passwordSpray([blockOutside('uk'), mfaInside('uk')]).result).toBe('cant-tell');
   });
 
   it('can split one location’s countries between two policies', () => {
@@ -95,6 +96,73 @@ describe('policies for different places', () => {
   });
 });
 
+describe('a location known only by its ID', () => {
+  const excluded = { users: { excludeUsers: ['break-glass'] } };
+
+  it.each([
+    ['a block everywhere else', blockOutside('uk')],
+    ['a block there', policy(['uk'], [], 'block')],
+    ['MFA everywhere else', policy(['All'], ['uk'], 'mfa')],
+    ['a block outside it and trusted locations', policy(['All'], ['AllTrusted', 'uk'], 'block')],
+  ])('makes %s Can’t tell, and says what’s missing', (_, unclear) => {
+    const found = passwordSpray([unclear]);
+    expect(found.result).toBe('cant-tell');
+    expect(found.cannotVerify.join()).toContain('Adding your named locations file shows what’s inside.');
+  });
+
+  it('never hides an exclusion', () => {
+    expect(passwordSpray([blockOutside('uk', excluded)])).toMatchObject({ result: 'cant-tell', exclusions: [{ kind: 'user', value: 'break-glass' }] });
+  });
+
+  it.each(['disabled', 'enabledForReportingButNotEnforced'] as const)('still gets through when the policy is %s', (state) => {
+    expect(passwordSpray([blockOutside('uk', { state })]).result).toBe('gets-through');
+    expect(tokenReplay([blockOutside('uk', { state })]).policies).toEqual([]);
+  });
+
+  it('doesn’t weaken a policy that applies everywhere', () => {
+    expect(passwordSpray([blockOutside('uk'), makePolicy({ grant: { builtInControls: ['mfa'] } })]).result).toBe('blocked');
+    expect(passwordSpray([blockOutside('uk'), makePolicy({ ...excluded, grant: { builtInControls: ['mfa'] } })])).toMatchObject({ result: 'partial', partialReason: 'exclusions-only' });
+  });
+
+  it('is still Can’t tell when the file can’t explain it', () => {
+    for (const place of ['gone', 'uk by gps']) {
+      const found = passwordSpray(known([blockOutside(place), policy(['All'], ['uk'], 'mfa', { state: 'disabled' })]));
+      expect(found.result).toBe('cant-tell');
+      expect(found.cannotVerify.join()).toContain('file doesn’t settle it');
+    }
+  });
+
+  it('leaves trusted locations as Partial, and says what that relies on', () => {
+    for (const rule of [passwordSpray, tokenReplay]) {
+      const found = rule([blockOutside('AllTrusted')]);
+      expect(found.result).toBe('partial');
+      expect(found.cannotVerify.join()).toContain('Which IP ranges your trusted locations cover.');
+    }
+  });
+});
+
+describe('a location that holds every country', () => {
+  const half = everyCountry.length / 2;
+  const places = [
+    ...file, countryLocation('everywhere', everyCountry), countryLocation('all but uk', everyCountry.filter((code) => code !== 'GB')),
+    countryLocation('first half', everyCountry.slice(0, half)), countryLocation('second half', everyCountry.slice(half)),
+  ];
+
+  it.each([
+    ['a block outside it', [blockOutside('everywhere')], 'gets-through'],
+    ['a block outside two that add up to it', [policy(['All'], ['first half', 'second half'], 'block')], 'gets-through'],
+    ['a policy that leaves out the only country it covers', [policy(['uk'], ['uk and ireland'], 'block')], 'gets-through'],
+    ['a block outside all but one country', [blockOutside('all but uk')], 'partial'],
+    ['a block outside it, with MFA inside', [blockOutside('everywhere'), mfaInside('everywhere')], 'blocked'],
+  ] as const)('%s', (_, policies, expected) => {
+    expect(passwordSpray(known([...policies], places)).result).toBe(expected);
+  });
+
+  it('doesn’t count for token replay either', () => {
+    expect(tokenReplay(known([blockOutside('everywhere')], places))).toMatchObject({ result: 'cant-tell', policies: [] });
+  });
+});
+
 describe('wording with the file', () => {
   it('names the places, what can’t be proved and the source', () => {
     const found = passwordSpray(known([blockOutside('uk')]));
@@ -110,8 +178,8 @@ describe('wording with the file', () => {
   it('names the places for token replay, and stops saying they’re unknown', () => {
     const before = tokenReplay([blockOutside('office')]);
     const after = tokenReplay(known([blockOutside('office')]));
-    expect(before.cannotVerify).toContain('Which places the named locations cover.');
-    expect(after.cannotVerify).not.toContain('Which places the named locations cover.');
+    expect(before).toMatchObject({ result: 'cant-tell', cannotVerify: [expect.stringContaining('named locations file'), expect.any(String)] });
+    expect(after.cannotVerify.join()).not.toContain('Which places');
     expect(after).toMatchObject({ result: 'partial', reason: expect.stringContaining('outside “office” (1 IP range)') });
   });
 });

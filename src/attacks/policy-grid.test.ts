@@ -38,6 +38,13 @@ describe('a policy’s marks', () => {
     expect(marksOf(makePolicy({ ...mfa, users: { includeUsers: [], includeGroups: ['g'] } }))['password-spray']).toBe('unclear');
   });
 
+  it('never say a block by location helps when only its ID is known', () => {
+    const block = { ...blockLegacy, conditions: { locations: { includeLocations: ['All'], excludeLocations: ['somewhere'] } } };
+    const marks = Object.values(marksOf(makePolicy(block)));
+    expect(new Set(marks)).toEqual(new Set(['unclear', 'none']));
+    expect(marksOf(makePolicy(block))['token-replay']).toBe('unclear');
+  });
+
   it('don’t blame a policy for what no export can show about stolen tokens', () => {
     expect(marksOf(makePolicy(mfa))['token-replay']).toBe('none');
     expect(marksOf(makePolicy({ sessionControls: { secureSignInSession: { isEnabled: true } } }))['token-replay']).toBe('in-part');

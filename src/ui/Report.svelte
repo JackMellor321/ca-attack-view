@@ -6,7 +6,7 @@
   import { suggestionSources, type Suggestion } from '../attacks/next-change';
   import type { TrialChange } from '../attacks/trial';
   import type { ExtraFiles } from '../model/extra-files';
-  import { describeApps, describeDemand, describeWhere, describeWho, stateLabels } from '../model/describe-policy';
+  import { describeApps, describeEffect, describeWho, stateLabels } from '../model/describe-policy';
   import type { Policy } from '../model/policy';
   import type { AttackResult } from '../model/result';
   import { securityDefaults } from '../rules/attack-rule';
@@ -240,7 +240,7 @@
           <thead><tr><th scope="col">Ref</th><th scope="col">Policy</th><th scope="col">State</th><th scope="col">Applies to</th><th scope="col">Apps or actions</th><th scope="col">What it does</th></tr></thead>
           <tbody>
             {#each policies as policy, index}
-              <tr><td>P{index + 1}</td><th scope="row"><PolicyName name={policy.displayName} /></th><td>{stateLabels[policy.state]}</td><td>{describeWho(policy)}{#if describeWhere(policy)}. {describeWhere(policy)}{/if}</td><td>{describeApps(policy)}</td><td>{describeDemand(policy)}</td></tr>
+              <tr><td>P{index + 1}</td><th scope="row"><PolicyName name={policy.displayName} /></th><td>{stateLabels[policy.state]}</td><td>{describeWho(policy)}</td><td>{describeApps(policy)}</td><td>{describeEffect(policy)}</td></tr>
             {/each}
           </tbody>
         </table>

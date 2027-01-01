@@ -1,4 +1,4 @@
-import { describeApps, describeDemand, describeWho, stateLabels } from './describe-policy';
+import { describeApps, describeDemand, describeEffect, describeWho, stateLabels } from './describe-policy';
 import { nameOf } from './entra-names';
 import { stable } from './stable';
 import type { GuestsOrExternalUsers, Policy, PolicyFilter } from './policy';
@@ -26,7 +26,7 @@ export function describeChange(before: Policy, after: Policy): SettingChange[] {
 
 /** One line on a policy that's in only one export. */
 export function describeWhole(policy: Policy): string {
-  return `${stateLabels[policy.state]}. ${describeWho(policy)}. ${describeApps(policy)}. ${describeDemand(policy)}.`;
+  return `${stateLabels[policy.state]}. ${describeWho(policy)}. ${describeApps(policy)}. ${describeEffect(policy)}.`;
 }
 
 const special = new Map([

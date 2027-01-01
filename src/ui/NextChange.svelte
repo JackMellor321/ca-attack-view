@@ -1,7 +1,7 @@
 <script lang="ts">
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import { suggestionSources, type Suggestion } from '../attacks/next-change';
-  import { describeApps, describeDemand, describeWho, stateLabels } from '../model/describe-policy';
+  import { describeApps, describeEffect, describeWho, stateLabels } from '../model/describe-policy';
   import type { Policy } from '../model/policy';
   import { describeSuggestion } from './report-content';
   import { resultName } from './result-labels';
@@ -43,7 +43,7 @@
           <div><dt>State now</dt><dd>{stateLabels[policy.state]}</dd></div>
           <div><dt>Applies to</dt><dd>{describeWho(policy)}</dd></div>
           <div><dt>Apps or actions</dt><dd>{describeApps(policy)}</dd></div>
-          <div><dt>What it does</dt><dd>{describeDemand(policy)}</dd></div>
+          <div><dt>What it does</dt><dd>{describeEffect(policy)}</dd></div>
         </dl>
       </div>
       <div>

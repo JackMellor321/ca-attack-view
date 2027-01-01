@@ -1,4 +1,4 @@
-import { findLocation, type NamedLocation, type NamedLocations } from './named-locations';
+import { findLocation, hasEveryCountry, type NamedLocation, type NamedLocations } from './named-locations';
 import type { PolicyConditions } from './policy';
 
 /** Says where a policy applies, once the named locations are known. */
@@ -36,7 +36,7 @@ function describeContents(location: NamedLocation): string {
   if (location.kind === 'other') return location.about;
   if (location.kind === 'ip') return `${location.listed} IP ${location.listed === 1 ? 'range' : 'ranges'}`;
   const codes = [...location.codes];
-  const countries = codes.length > MOST_NAMES ? [`${codes.length} countries`] : codes.map((code) => countryNames.of(code) ?? code);
+  const countries = hasEveryCountry(location.codes) ? ['every country'] : codes.length > MOST_NAMES ? [`${codes.length} countries`] : codes.map((code) => countryNames.of(code) ?? code);
   return join([...countries, ...(location.includesUnknown ? ['unknown countries'] : [])]);
 }
 

@@ -69,7 +69,7 @@ describe('the optional extra files', () => {
     expect(html).toContain('What changed');
     expect(html).toContain('1 location read. Your policies use 1 of them.');
     const end = html.indexOf('</article>');
-    for (const part of [html.slice(0, end), html.slice(end)]) expect(part).toContain('Sign-ins from outside “UK” (United Kingdom)');
+    for (const part of [html.slice(0, end), html.slice(end)]) expect(part).toContain('Only for sign-ins from outside “UK” (United Kingdom)');
     expect(html.slice(0, end)).toContain('Extra files');
   });
 

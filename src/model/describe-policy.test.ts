@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makePolicy } from '../testing/make-policy';
 import { recommendedAdminRoles, adminRoles } from '../rules/admin-compromise';
 import { ROLE_NAMES } from './entra-names';
-import { describeApps, describeDemand, describeWho } from './describe-policy';
+import { describeApps, describeDemand, describeEffect, describeWho } from './describe-policy';
 
 describe('describeWho', () => {
   it('names all users', () => {
@@ -85,6 +85,33 @@ describe('describeDemand', () => {
 
   it('says when a policy demands nothing at sign-in', () => {
     expect(describeDemand(makePolicy())).toBe('Session controls only');
+  });
+});
+
+describe('describeEffect', () => {
+  const block = (conditions: NonNullable<Parameters<typeof makePolicy>[0]>['conditions']) => describeEffect(makePolicy({ grant: { builtInControls: ['block'] }, conditions }));
+
+  it('adds nothing when a policy applies to every sign-in', () => {
+    expect(block({ clientAppTypes: ['all'], platforms: { includePlatforms: ['all'], excludePlatforms: [] }, locations: { includeLocations: ['All'], excludeLocations: [] } })).toBe('Blocks access');
+    expect(block({ clientAppTypes: ['browser', 'mobileAppsAndDesktopClients', 'exchangeActiveSync', 'other'] })).toBe('Blocks access');
+    expect(block({ authenticationFlows: { transferMethods: 'none' } })).toBe('Blocks access');
+  });
+
+  it.each([
+    [{ authenticationFlows: { transferMethods: 'deviceCodeFlow' } }, 'Only for device code sign-in'],
+    [{ authenticationFlows: { transferMethods: 'deviceCodeFlow,authenticationTransfer' } }, 'Only for device code sign-in and authentication transfer'],
+    [{ clientAppTypes: ['exchangeActiveSync', 'other'] }, 'Only for legacy authentication'],
+    [{ clientAppTypes: ['browser'] }, 'Only for browsers'],
+    [{ platforms: { includePlatforms: ['all'], excludePlatforms: ['windows', 'macOS'] } }, 'Not on Windows and macOS'],
+    [{ platforms: { includePlatforms: ['android', 'iOS'], excludePlatforms: [] } }, 'Only on Android and iOS'],
+    [{ locations: { includeLocations: ['All'], excludeLocations: ['AllTrusted', 'a'] } }, 'Only for sign-ins from outside trusted locations and 1 named location'],
+    [{ locations: { includeLocations: ['a', 'b'], excludeLocations: [] } }, 'Only for sign-ins from 2 named locations'],
+    [{ signInRiskLevels: ['medium', 'high'] }, 'Only when sign-in risk is medium or high'],
+    [{ userRiskLevels: ['high'] }, 'Only when user risk is high'],
+    [{ insiderRiskLevels: 'elevated' }, 'Only when insider risk is elevated'],
+    [{ devices: { deviceFilter: { mode: 'exclude', rule: 'x' } } }, 'Not for devices matching a filter'],
+  ] as const)('names what narrows it: %j', (conditions, text) => {
+    expect(block(structuredClone(conditions) as Parameters<typeof block>[0])).toBe(`Blocks access. ${text}`);
   });
 });
 
