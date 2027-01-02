@@ -24,6 +24,7 @@ export const legacyAuthentication = attackRule({
   sources: [
     learn('Block legacy authentication', `${conditionalAccess}/policy-block-legacy-authentication`),
     learn('Client apps condition', `${conditionalAccess}/concept-conditional-access-conditions#client-apps`),
+    learn('Basic authentication in Exchange Online', 'https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-basic-authentication-exchange-online'),
   ],
-  lastChecked: '2026-12-23',
+  lastChecked: '2027-01-02',
 });

@@ -39,7 +39,7 @@ export const legacyAuthentication: AttackSteps = {
     { icon: 'app', who: 'Older mail protocol', what: 'Can’t show an MFA prompt' },
   ],
   check: 'Blocking legacy sign-ins stops it here. So does asking for MFA, which they can’t provide.',
-  after: { icon: 'mail', who: 'Mailbox', what: 'Opens with the password alone' },
+  after: { icon: 'mail', who: 'Email', what: 'Can be sent from the account with the password alone' },
 };
 
 export const adversaryInTheMiddle: AttackSteps = {
