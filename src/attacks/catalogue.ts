@@ -60,7 +60,7 @@ export const attacks: Attack[] = [
     name: 'Legacy authentication',
     shortName: 'Legacy sign-in',
     how: 'Older mail protocols can’t show an MFA prompt. An attacker with a stolen password signs in through one of them, hoping MFA is never asked for.',
-    impact: 'A stolen password alone could open a mailbox, with MFA never asked for.',
+    impact: 'A stolen password alone could be enough to send email as that person, with MFA never asked for. It no longer opens the mailbox in Exchange Online, where Microsoft has removed password-only access to read email.',
     techniques: [cloudAccounts],
     steps: steps.legacyAuthentication,
     detection: detections.legacyAuthentication,
