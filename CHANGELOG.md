@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.23.0...v0.24.0) (2027-01-02)
+
+
+### Features
+
+* let a link open the report at one attack ([#61](https://github.com/JackMellor321/ca-attack-view/issues/61)) ([171698e](https://github.com/JackMellor321/ca-attack-view/commit/171698e8511173c98315aac3bee320753591ff6d))
+
 ## [0.23.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.22.0...v0.23.0) (2027-01-02)
 
 
