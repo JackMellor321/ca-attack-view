@@ -254,6 +254,8 @@
     </section>
   {/if}
 
+  {#if !sample}<CompanyInvite />{/if}
+
   {#if policies.length && answered.length}
     <section id="grid" aria-labelledby="grid-title">
       <div class="heading"><h2 id="grid-title">Which policies do the work</h2></div>
@@ -295,8 +297,6 @@
     </ul>
   </section>
 
-  {#if !sample}<CompanyInvite />{/if}
-
   {#if changes.length}
     <TrialBar bind:this={trialBar} changes={changes.length} moved={previous.size} headline={headline(rows)} onundo={undoTrial} />
   {/if}
@@ -319,7 +319,7 @@
   .trial li { overflow-wrap: anywhere; }
   .hint { margin: -0.5rem 0 1rem; }
 
-  section + section, #attacks, #policies { margin-top: 3.5rem; }
+  section + section, #attacks, #grid, #policies { margin-top: 3.5rem; }
   .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1.5rem; margin-bottom: 1rem; }
   .link { padding: 0; border: 0; background: none; color: var(--action); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 
