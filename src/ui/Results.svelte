@@ -19,9 +19,10 @@
   import { stateLabels } from '../model/describe-policy';
   import type { Policy, PolicyState } from '../model/policy';
   import { samples, type Sample } from '../samples/samples';
+  import AddedFiles from './AddedFiles.svelte';
   import AttackRow from './AttackRow.svelte';
   import CompanyInvite from './CompanyInvite.svelte';
-  import { extrasNeeded, extraWarnings } from './extra-content';
+  import { confirmation, describeAdded, extrasNeeded, extraWarnings } from './extra-content';
   import DetectionQuery from './DetectionQuery.svelte';
   import ExtraFilesPanel from './ExtraFiles.svelte';
   import { exportLimits } from './limits';
@@ -91,6 +92,9 @@
   /** Goes near the top when a file could change a result. It's based on the export, so adding one doesn't move the panel. */
   const extrasFirst = $derived(extrasNeeded(exported).length > 0);
   let extrasPanel = $state<ExtraFilesPanel>();
+  const added = $derived(describeAdded(extras, exported));
+  /** What each result was without the extra files. */
+  const beforeExtras = $derived(new Map(extraMoves.map(({ attack, from }) => [attack.id, from])));
   const grid = $derived(buildGrid(rows, tried));
   const previous = $derived(changedResults(real, rows));
   /** Both are based on the real policies, so they're hidden during a trial, when they wouldn't match the results shown. */
@@ -183,6 +187,9 @@
         Only policies that are on count as protection.
       </p>
     </div>
+    {#if added.length}
+      <AddedFiles {...confirmation(added, extraMoves.length)} changed={extraMoves.length > 0} onshow={() => extrasPanel?.reveal()} />
+    {/if}
     {#if answered.length}
       <Summary {counts} {filter} onfilter={(next) => (filter = next)} />
     {/if}
@@ -236,7 +243,7 @@
       <div class="panel board">
         <div class="columns" aria-hidden="true"><span>Attack</span><span>Your policies</span><span>Result</span></div>
         <ul>
-          {#each shown as { row, result } (row.attack.id)}<AttackRow bind:this={attackRows[row.attack.id]} {row} {result} previous={previous.get(row.attack.id)} {trialFor} onaddlocations={takesExtras ? () => extrasPanel?.reveal() : undefined} />{/each}
+          {#each shown as { row, result } (row.attack.id)}<AttackRow bind:this={attackRows[row.attack.id]} {row} {result} previous={previous.get(row.attack.id)} beforeExtras={beforeExtras.get(row.attack.id)} {trialFor} onaddlocations={takesExtras ? () => extrasPanel?.reveal() : undefined} />{/each}
         </ul>
       </div>
     </section>

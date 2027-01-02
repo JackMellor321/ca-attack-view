@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.21.0...v0.22.0) (2027-01-02)
+
+
+### Features
+
+* take optional files on the start page, and show clearly when they're added ([#55](https://github.com/JackMellor321/ca-attack-view/issues/55)) ([ec4f406](https://github.com/JackMellor321/ca-attack-view/commit/ec4f406050dd1cd7f7c6ed8e15a97be46058cce6))
+
 ## [0.21.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.20.2...v0.21.0) (2027-01-01)
 
 

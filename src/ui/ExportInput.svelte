@@ -3,14 +3,15 @@
   import Lock from '@lucide/svelte/icons/lock';
   import CopyButton from './CopyButton.svelte';
   import ExportLoader from './ExportLoader.svelte';
+  import { extraRequests } from './extra-content';
 
   interface Props {
     error: string | null;
     countReports: boolean;
     ontext: (text: string, name: string) => void;
-    onfile: (file: File) => void;
+    onfiles: (files: File[]) => void;
   }
-  let { error, countReports = $bindable(), ontext, onfile }: Props = $props();
+  let { error, countReports = $bindable(), ontext, onfiles }: Props = $props();
 
   const request = 'https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies';
   const signIn = 'Connect-MgGraph -Scopes Policy.Read.All';
@@ -29,15 +30,20 @@
 
 <div class="panel input">
   <div class="load">
-    <ExportLoader {error} {ontext} {onfile} />
-    <div class="next">
+    <ExportLoader {error} {ontext} {onfiles} />
+    <div class="extras">
       <FilePlus size={22} aria-hidden="true" />
       <div>
-        <h3>Got named locations, authentication strengths or groups?</h3>
-        <p>Start with your policies. You can add those files in the report, and it tells you if they’d help.</p>
+        <h3>Add these at the same time <span class="optional">Optional</span></h3>
+        <ul>
+          <li><strong>Named locations.</strong> Worth adding if any policy depends on where people sign in.</li>
+          <li><strong>Authentication strengths.</strong> Only needed if your export leaves out the methods they allow.</li>
+          <li><strong>Groups.</strong> Worth adding if any policy applies to a group. Open your policies first, and the report writes the script that counts them.</li>
+        </ul>
+        <p>Choose them together with your policies, or add them later in the report.</p>
       </div>
     </div>
-    <p class="private"><Lock size={16} aria-hidden="true" /><span>No data about your policies is collected. Your export is read in this browser and never sent anywhere.</span></p>
+    <p class="private"><Lock size={16} aria-hidden="true" /><span>No data about your policies is collected. Your files are read in this browser and never sent anywhere.</span></p>
     <label class="count">
       <input type="checkbox" bind:checked={countReports} />
       <span>Count this report. The page sends one blank request to this site, with nothing from your export.</span>
@@ -63,8 +69,16 @@
         <li>Upload <strong>policies.json</strong> here.</li>
       </ol>
     {/if}
-    <p class="muted">
-      It needs the Policy.Read.All permission and a role such as Security Reader. Microsoft lists <a href="https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-policies?view=graph-rest-1.0" target="_blank" rel="noopener noreferrer">the other roles that work</a>.
+    <h3 class="also">How to get the optional files</h3>
+    <p>{tool === 'explorer' ? 'Run these the same way, and save each response as its own file.' : 'Each command saves its own file.'}</p>
+    {#each extraRequests as { title, request, command }}
+      <div class="extra">
+        <h4>{title}</h4>
+        {@render code(tool === 'explorer' ? request : command, `Copy the ${title.toLowerCase()} ${tool === 'explorer' ? 'request' : 'command'}`)}
+      </div>
+    {/each}
+    <p class="muted needs">
+      Your export needs the Policy.Read.All permission and a role such as Security Reader. Microsoft lists <a href="https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-policies?view=graph-rest-1.0" target="_blank" rel="noopener noreferrer">the other roles that work</a>.
     </p>
   </div>
 </div>
@@ -74,8 +88,11 @@
   .load { padding: 2rem; }
   .steps { padding: 2rem; background: var(--sunken); border-left: 1px solid var(--line); }
 
-  .next { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; margin-top: 1rem; padding: 0.85rem 1rem; background: var(--action-tint); border-radius: var(--radius-small); }
-  .next > :global(svg) { margin-top: 0.1rem; color: var(--action); }
+  .extras { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; margin-top: 1rem; padding: 0.85rem 1rem; background: var(--action-tint); border-radius: var(--radius-small); }
+  .extras > :global(svg) { margin-top: 0.1rem; color: var(--action); }
+
+  .extras ul { display: grid; gap: 0.35rem; margin: 0.35rem 0 0.5rem; padding-left: 1.1rem; }
+  .optional { display: inline-block; margin-left: 0.25rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
 
   .private { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; color: var(--muted); }
 
@@ -88,6 +105,10 @@
 
   ol { display: grid; gap: 0.85rem; margin: 0.75rem 0 1.25rem; padding-left: 1.25rem; }
   li::marker { font-weight: 700; color: var(--action); }
+  .also { margin-bottom: 0.25rem; }
+  .extra { margin-top: 0.75rem; }
+  h4 { margin: 0; font-size: 0.9375rem; font-weight: 650; }
+  .needs { margin-top: 1.25rem; }
   .request { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-top: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-small); }
   .request .code { padding: 0.6rem 0.75rem; line-height: 1.45; }
 

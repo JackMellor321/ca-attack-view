@@ -142,3 +142,12 @@ export function extraWarnings({ locations, strengths, groups }: ExtraFiles): str
 function count(number: number, one: string, many = `${one}s`): string {
   return `${number} ${number === 1 ? one : many}`;
 }
+
+/** Confirms what was added and whether it made a difference. */
+export function confirmation(added: { title: string }[], changed: number): { title: string; text: string } {
+  const titles = added.map(({ title }, index) => (index ? title.toLowerCase() : title));
+  return {
+    title: `${list(titles)} added`,
+    text: changed ? `${count(changed, 'result')} changed.` : 'No result changed.',
+  };
+}

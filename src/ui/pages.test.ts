@@ -59,16 +59,20 @@ describe('the optional extra files', () => {
   it('say whether they would help before any is added', () => {
     const html = pageWithLocations('UK', false);
     expect(html).toContain('Optional');
-    expect(html).toContain('Add your named locations <');
+    expect(html).toContain('Add your named locations');
     expect(html).toContain('2 policies that are on depend on where people sign in');
     expect(html).toContain('Your policies use 1 named location');
     expect(html).toContain('None of your policies uses one.');
     expect(html).not.toContain('What changed');
+    expect(html).not.toMatch(/See what changed|Before your extra files/);
   });
 
   it('show what changed, and where each policy applies, on the page and in print', () => {
     const html = pageWithLocations('UK');
     expect(html).toContain('What changed');
+    expect(html).toContain('See what changed');
+    expect(html).toContain('Named locations added');
+    expect(html).toContain('Before your extra files: Can’t tell');
     expect(html).toContain('1 location read. Your policies use 1 of them.');
     const end = html.indexOf('</article>');
     for (const part of [html.slice(0, end), html.slice(end)]) expect(part).toContain('Only for sign-ins from outside “UK” (United Kingdom)');
@@ -313,7 +317,7 @@ describe('an opened attack', () => {
 
 describe('the start page', () => {
   const page = (error: string | null) =>
-    render(Start, { props: { error, countReports: true, onsample: ignore, ontext: ignore, onfile: ignore, oncompare: ignore, onsamplecomparison: ignore } }).body;
+    render(Start, { props: { error, countReports: true, onsample: ignore, ontext: ignore, onfiles: ignore, oncompare: ignore, onsamplecomparison: ignore } }).body;
 
   it('offers every sample and says the upload stays in the browser', () => {
     const html = page(null);

@@ -4,7 +4,7 @@ import type { Policy } from '../model/policy';
 import { passwordSpray } from '../rules/password-spray';
 import { knownGroups } from '../testing/make-group';
 import { makePolicy } from '../testing/make-policy';
-import { describeAdded, extrasNeeded, groupScript, invitation, whatExtrasAdd } from './extra-content';
+import { confirmation, describeAdded, extrasNeeded, groupScript, invitation, whatExtrasAdd } from './extra-content';
 
 const placed = (state: Policy['state'] = 'enabled') =>
   makePolicy({ state, grant: { builtInControls: ['block'] }, conditions: { locations: { includeLocations: ['All'], excludeLocations: ['office'] } } });
@@ -84,5 +84,14 @@ describe('the script that counts groups', () => {
     const mixed = script([...hostile, other])!;
     expect(mixed).toContain(`$ids = '${other}'\n`);
     expect(mixed).not.toMatch(/Remove-Item|calc/);
+  });
+});
+
+describe('the confirmation after adding a file', () => {
+  it('names each file and counts the results that changed', () => {
+    const [one, two, three] = ['Named locations', 'Authentication strengths', 'Another file'].map((title) => ({ title }));
+    expect(confirmation([one!], 1)).toEqual({ title: 'Named locations added', text: '1 result changed.' });
+    expect(confirmation([one!, two!], 6)).toEqual({ title: 'Named locations and authentication strengths added', text: '6 results changed.' });
+    expect(confirmation([one!, two!, three!], 0)).toEqual({ title: 'Named locations, authentication strengths and another file added', text: 'No result changed.' });
   });
 });

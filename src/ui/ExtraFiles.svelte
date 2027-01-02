@@ -3,13 +3,14 @@
   import FileCheck from '@lucide/svelte/icons/file-check';
   import FilePlus from '@lucide/svelte/icons/file-plus';
   import Lock from '@lucide/svelte/icons/lock';
+  import { tick, untrack } from 'svelte';
   import type { Attack } from '../attacks/catalogue';
   import type { ExtraFiles } from '../model/extra-files';
   import type { Policy } from '../model/policy';
   import type { AttackResult } from '../model/result';
   import CopyButton from './CopyButton.svelte';
   import ExportLoader from './ExportLoader.svelte';
-  import { describeAdded, extraRequests, groupScript, invitation, whatExtrasAdd } from './extra-content';
+  import { confirmation, describeAdded, extraRequests, groupScript, invitation, whatExtrasAdd } from './extra-content';
   import { resultName } from './result-labels';
   import ResultBadge from './ResultBadge.svelte';
 
@@ -32,6 +33,7 @@
   const added = $derived(describeAdded(extras, policies));
   const script = $derived(groupScript(policies));
   const invite = $derived(invitation(extras, policies, results));
+  const done = $derived(added.length ? confirmation(added, moves.length) : null);
 
   let open = $state(false);
   let summary: HTMLElement;
@@ -42,15 +44,23 @@
     summary.focus({ preventScroll: true });
     summary.scrollIntoView();
   }
+
+  // The confirmation appears above the upload box, where it's easy to miss, so a new file moves the visitor up to it.
+  let before = untrack(() => extras);
+  $effect(() => {
+    const isNew = Object.entries(extras).some(([kind, file]) => file && file !== before[kind as keyof ExtraFiles]);
+    before = extras;
+    if (isNew) tick().then(reveal);
+  });
 </script>
 
 <section id="extras" aria-labelledby="extras-title">
-  <details class={['panel', { missing: invite.missing }]} bind:open>
+  <details class={['panel', { missing: invite.missing, done: done && !invite.missing }]} bind:open>
     <summary bind:this={summary}>
       <span class="icon">{#if added.length && !invite.missing}<FileCheck size={22} aria-hidden="true" />{:else}<FilePlus size={22} aria-hidden="true" />{/if}</span>
       <div>
-        <h2 id="extras-title">{invite.title} <span class="optional">Optional</span></h2>
-        <span class="about">{invite.text}</span>
+        <h2 id="extras-title">{done && !invite.missing ? done.title : invite.title}{#if !done || invite.missing}{' '}<span class="optional">Optional</span>{/if}</h2>
+        <span class="about">{#if done}<strong>{done.text}</strong>{/if}{#if !done || invite.missing}{' '}{invite.text}{/if}</span>
       </div>
       <!-- Looks like a button, but the whole summary is what opens the panel. -->
       <span class={['button', { primary: invite.missing && !open }]} aria-hidden="true">{open ? 'Close' : added.length && !invite.missing ? 'View files' : 'Add files'}</span>
@@ -132,6 +142,10 @@
   section > details > summary:hover .button.primary { background: var(--action-hover); border-color: var(--action-hover); }
   .icon { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); background: var(--action-tint); color: var(--action); }
   .about { display: block; max-width: 75ch; margin-top: 0.2rem; color: var(--muted); }
+  .done { border-color: var(--blocked); }
+  .done > summary { background: var(--blocked-tint); }
+  .done .icon { background: var(--blocked); color: var(--surface); }
+  .done .about { color: var(--text); }
   .missing { border-color: var(--action); }
   .missing > summary { background: var(--action-tint); }
   .missing .icon { background: var(--action); color: var(--action-text); }
