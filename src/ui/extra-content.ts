@@ -1,5 +1,5 @@
 import { locationsUsed, strengthsMissing, usesLocations, type ExtraFiles } from '../model/extra-files';
-import { groupsUsed } from '../model/groups';
+import { findGroup, groupsUsed } from '../model/groups';
 import { findLocation } from '../model/named-locations';
 import type { Policy } from '../model/policy';
 import type { AttackResult } from '../model/result';
@@ -133,6 +133,15 @@ export function describeAdded({ locations, strengths, groups }: ExtraFiles, poli
       text: `${count(groups.found.size, 'group')} read. Your policies use ${named.length || 'none'} of them${empty ? `, and ${empty} of those ${empty === 1 ? 'has' : 'have'} no users` : ''}.`,
     }] : []),
   ];
+}
+
+/** Says what the files added to the report when they left every result alone. */
+export function whenNothingChanged({ locations, groups }: ExtraFiles, policies: Policy[]): string {
+  return [
+    'No attack result changed.',
+    ...(locations && usesLocations(policies) ? ['Where a policy depends on location, the report now says which places it covers.'] : []),
+    ...(groupsUsed(policies).some((id) => findGroup(groups?.found, id)) ? ['The report now names your groups.'] : []),
+  ].join(' ');
 }
 
 export function extraWarnings({ locations, strengths, groups }: ExtraFiles): string[] {

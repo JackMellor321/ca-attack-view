@@ -10,7 +10,7 @@
   import type { AttackResult } from '../model/result';
   import CopyButton from './CopyButton.svelte';
   import ExportLoader from './ExportLoader.svelte';
-  import { confirmation, describeAdded, extraRequests, groupScript, invitation, whatExtrasAdd } from './extra-content';
+  import { confirmation, describeAdded, extraRequests, groupScript, invitation, whatExtrasAdd, whenNothingChanged } from './extra-content';
   import { resultName } from './result-labels';
   import ResultBadge from './ResultBadge.svelte';
 
@@ -94,7 +94,7 @@
                 {/each}
               </ul>
             {:else}
-              <p class="same">No attack result changed.{#if extras.locations}{' '}Where a policy depends on location, the report now says which places it covers.{/if}{#if extras.groups}{' '}The report now names your groups.{/if}</p>
+              <p class="same">{whenNothingChanged(extras, policies)}</p>
             {/if}
           {/if}
         </div>

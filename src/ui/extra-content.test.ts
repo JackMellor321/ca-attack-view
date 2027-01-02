@@ -4,7 +4,7 @@ import type { Policy } from '../model/policy';
 import { passwordSpray } from '../rules/password-spray';
 import { knownGroups } from '../testing/make-group';
 import { makePolicy } from '../testing/make-policy';
-import { confirmation, describeAdded, extrasNeeded, groupScript, invitation, whatExtrasAdd } from './extra-content';
+import { confirmation, describeAdded, extrasNeeded, groupScript, invitation, whatExtrasAdd, whenNothingChanged } from './extra-content';
 
 const placed = (state: Policy['state'] = 'enabled') =>
   makePolicy({ state, grant: { builtInControls: ['block'] }, conditions: { locations: { includeLocations: ['All'], excludeLocations: ['office'] } } });
@@ -66,6 +66,23 @@ describe('the groups file', () => {
     expect(describeAdded({ ...noExtraFiles, groups }, [grouped()])).toEqual([
       { kind: 'groups', title: 'Groups', text: '2 groups read. Your policies use 1 of them, and 1 of those has no users.' },
     ]);
+  });
+});
+
+describe('the note when no result changed', () => {
+  const groups = { found: knownGroups({ g: 2 }), warnings: [] };
+  const naming = (group: string) => makePolicy({ users: { excludeGroups: [group] } });
+
+  it('says the report names groups only when the policies use one that’s in the file', () => {
+    expect(whenNothingChanged({ ...noExtraFiles, groups }, [naming('G')])).toBe('No attack result changed. The report now names your groups.');
+    for (const policy of [makePolicy(), naming('gone')]) {
+      expect(whenNothingChanged({ ...noExtraFiles, groups }, [policy])).toBe('No attack result changed.');
+    }
+  });
+
+  it('mentions places only when a policy depends on location', () => {
+    expect(whenNothingChanged({ ...noExtraFiles, locations }, [placed()])).toContain('which places it covers');
+    expect(whenNothingChanged({ ...noExtraFiles, locations }, [makePolicy()])).toBe('No attack result changed.');
   });
 });
 

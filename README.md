@@ -68,7 +68,7 @@ GitHub runs the type check, the tests and a build on every change to the code be
 - The steps for saving an export every week haven't been run from start to finish on a real tenant.
 - It can't tell which accounts are service accounts. The report says so and has a log search for finding likely ones.
 - Security defaults, per-user MFA and [policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) aren't in the export, so the report says so instead of judging them.
-- The script that counts groups has been run only against made-up Graph responses, not a real tenant. Its counts are a snapshot and never say who is in a group.
+- The script that counts groups has been run on one real tenant, against its first five groups instead of ones its policies use. The page read the file, but the counts haven't been confirmed against Entra. They're a snapshot and never say who is in a group.
 - Three optional files, for named locations, authentication strengths and groups, can settle some results. Without them, the report uses the policy export alone.
 
 ## Who did what
