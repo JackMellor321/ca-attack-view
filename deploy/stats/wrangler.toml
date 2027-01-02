@@ -11,10 +11,15 @@ preview_urls = false
 pattern = "stats.mellorsec.co.uk"
 custom_domain = true
 
-# These are the counters' own databases. Wrangler finds them by name, so deploy all three first.
+# These are the counters' own databases. Wrangler finds them by name, so deploy all of them first.
 [[d1_databases]]
 binding = "VISITS"
 database_name = "ca-attack-view-visits"
+jurisdiction = "eu"
+
+[[d1_databases]]
+binding = "WAY_IN_VISITS"
+database_name = "way-in-visits"
 jurisdiction = "eu"
 
 [[d1_databases]]

@@ -64,6 +64,22 @@ it('keeps a total for each day and site', async () => {
   ]);
 });
 
+it('says when a link was on a sister site that hides its address', async () => {
+  await visit({ headers: { ...browser, 'Sec-Fetch-Site': 'same-site' } });
+  expect(stored()).toEqual([{ day: '2026-12-24', came_from: 'another mellorsec.co.uk site', views: 1 }]);
+});
+
+it('counts moving between pages only on a site that wants every page view', async () => {
+  const moving = { headers: { ...browser, 'Sec-Fetch-Site': 'same-origin' } };
+  await visit(moving);
+  expect(stored()).toHaveLength(1);
+  env.ARRIVALS_ONLY = 'yes';
+  await visit(moving);
+  expect(stored()).toEqual([{ day: '2026-12-24', came_from: '', views: 1 }]);
+  await visit({ headers: { ...browser, 'Sec-Fetch-Site': 'none' } });
+  expect(stored()).toEqual([{ day: '2026-12-24', came_from: '', views: 2 }]);
+});
+
 it('counts a returning visitor whose copy is still current', async () => {
   await visit({ origin: new Response(null, { status: 304 }) });
   expect(stored()).toHaveLength(1);

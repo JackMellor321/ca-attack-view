@@ -1,4 +1,4 @@
-import { DAYS_SHOWN, SITES_SHOWN, statsPage, type Count, type Stats } from './page';
+import { DAYS_SHOWN, SITES_SHOWN, statsPage, type Count, type Stats, type Visits } from './page';
 
 /**
  * A private page that shows every site's numbers together. It only reads, and it only opens for someone
@@ -9,6 +9,7 @@ interface Database {
 }
 export interface Env {
   VISITS: Database;
+  WAY_IN_VISITS: Database;
   REPORTS: Database;
   COMPANIES: Database;
 }
@@ -39,13 +40,14 @@ export default {
     if (new URL(request.url).pathname !== '/') return new Response('Not found', { status: 404, headers: { ...headers, 'Content-Type': 'text/plain' } });
 
     // One source being down shouldn't hide the others.
-    const [mainSiteViews, visits, reports, companies] = await Promise.all([
+    const [mainSiteViews, visits, wayInVisits, reports, companies] = await Promise.all([
       attempt('main site views', () => readMainSiteViews()),
       attempt('visits', () => readVisits(env.VISITS)),
+      attempt('Way In visits', () => readVisits(env.WAY_IN_VISITS)),
       attempt('reports', () => readReports(env.REPORTS)),
       attempt('company names', () => readCompanies(env.COMPANIES)),
     ]);
-    return new Response(statsPage({ mainSiteViews, visits, reports, companies }), { headers });
+    return new Response(statsPage({ mainSiteViews, visits, wayInVisits, reports, companies }), { headers });
   },
 };
 
@@ -69,7 +71,7 @@ async function readMainSiteViews(): Promise<number> {
 }
 
 /** The database adds up the totals, because nothing in it is ever deleted. */
-async function readVisits(database: Database): Promise<Stats['visits']> {
+async function readVisits(database: Database): Promise<Visits> {
   const [total, days, sites] = await Promise.all([
     rows<{ views: number | null }>(database, 'SELECT SUM(views) AS views FROM visits'),
     rows<Count>(database, `SELECT day AS label, SUM(views) AS views FROM visits GROUP BY day ORDER BY day DESC LIMIT ${DAYS_SHOWN}`),

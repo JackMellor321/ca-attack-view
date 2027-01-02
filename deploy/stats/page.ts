@@ -4,10 +4,16 @@ export interface Count {
   label: string;
   views: number;
 }
+export interface Visits {
+  total: number;
+  days: Count[];
+  sites: Count[];
+}
 /** Null means it couldn't be read. */
 export interface Stats {
   mainSiteViews: number | null;
-  visits: { total: number; days: Count[]; sites: Count[] } | null;
+  visits: Visits | null;
+  wayInVisits: Visits | null;
   reports: number | null;
   companies: { day: string; name: string }[] | null;
 }
@@ -16,7 +22,7 @@ export const DAYS_SHOWN = 30;
 export const SITES_SHOWN = 20;
 
 const extraStyle = `
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; margin: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.75rem; margin: 0; }
   .tiles > div { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
   .tiles dt { color: var(--muted); }
   .tiles dd { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.2; }
@@ -26,7 +32,7 @@ const extraStyle = `
   tr > :last-child { padding-left: 1rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }`;
 
 /** Company names and the sites that linked here come from strangers, so everything is escaped. */
-export function statsPage({ mainSiteViews, visits, reports, companies }: Stats): string {
+export function statsPage({ mainSiteViews, visits, wayInVisits, reports, companies }: Stats): string {
   return `<!doctype html>
 <html lang="en-GB">
 <head>
@@ -43,18 +49,24 @@ export function statsPage({ mainSiteViews, visits, reports, companies }: Stats):
 <dl class="tiles">
 ${tile('Main site and blog views', mainSiteViews)}
 ${tile('Attack View visits', visits && visits.total)}
+${tile('Way In visits', wayInVisits && wayInVisits.total)}
 ${tile('Reports opened', reports)}
 ${tile('Company names', companies && companies.length)}
 </dl>
-<p class="muted">All of these are all-time totals. The main site leaves out repeat visits and Attack View doesn’t, so don’t add the two together.</p>
+<p class="muted">All of these are all-time totals. The main site leaves out repeat visits and the other two don’t, so don’t add them together. Moving between pages on Way In counts as one visit.</p>
 ${section('Companies', companies && table(['Name', 'Date sent'], companies.map(({ name, day }) => [name, formatDay(day)]), 'No names yet.'))}
-${section(`Attack View visits, last ${DAYS_SHOWN} days with any`, visits && table(['Day', 'Visits'],
-    visits.days.map(({ label, views }) => [formatDay(label), formatCount(views)]), 'No visits yet.'))}
-${section('Where Attack View visits came from, all time', visits && table(['Site', 'Visits'],
-    visits.sites.map(({ label, views }) => [label || 'Opened directly, or the site didn’t say', formatCount(views)]), 'No visits yet.'))}
+${visitSections('Attack View', visits)}
+${visitSections('Way In', wayInVisits)}
 </main>
 </body>
 </html>`;
+}
+
+function visitSections(site: string, visits: Visits | null): string {
+  return section(`${site} visits, last ${DAYS_SHOWN} days with any`, visits && table(['Day', 'Visits'],
+    visits.days.map(({ label, views }) => [formatDay(label), formatCount(views)]), 'No visits yet.'))
+    + section(`Where ${site} visits came from, all time`, visits && table(['Site', 'Visits'],
+      visits.sites.map(({ label, views }) => [label || 'Opened directly, or the site didn’t say', formatCount(views)]), 'No visits yet.'));
 }
 
 function tile(label: string, count: number | null): string {

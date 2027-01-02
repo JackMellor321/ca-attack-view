@@ -189,6 +189,18 @@ It counts page views, not people, so one person who visits twice counts as two. 
 
 2. In Cloudflare, open the Worker's route and set its failure mode to **Fail open**. The free plan covers [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) across all your Workers. After that, fail open keeps the site up and only stops the counting. Check this again each time you deploy.
 
+### Count visits to Way In
+
+[Way In](https://way-in.mellorsec.co.uk) uses the same Worker with its own settings and database. From `deploy/visit-counter`:
+
+```
+npx.cmd wrangler@latest deploy --config way-in.toml
+```
+
+Then set its route to **Fail open** too. Way In has many pages, so moving from one to another isn't counted again. CA Attack View and Way In never send their address to the sites they link to, so a visit from one to the other shows as "another mellorsec.co.uk site".
+
+### See the visits
+
 The easiest way to see the numbers is [the stats page](#see-all-the-stats-together). You can also sign in to Cloudflare, open **Storage & databases**, then **D1 SQLite Database**, select `ca-attack-view-visits`, then **Explore Data**, then `visits`. The table appears once the first visit is counted.
 
 The totals never expire. They stay until you delete them.
@@ -266,18 +278,19 @@ Only someone who can sign in to your Cloudflare account, or to [the stats page](
 
 ## See all the stats together
 
-`stats` is a private page at `stats.mellorsec.co.uk`. It only reads the numbers the other counters keep, so CA Attack View and the main site don't change.
+`stats` is a private page at `stats.mellorsec.co.uk`. It only reads the numbers the other counters keep, so the sites themselves don't change.
 
 | It shows | Where that comes from |
 |---|---|
 | Main site and blog views | The total from `/api/views`, the same one as in the main site's footer |
 | Attack View visits, by day and by the site that linked here | The visit counter, all-time |
+| Way In visits, by day and by the site that linked there | Way In's visit counter, all-time |
 | Reports opened | The report counter |
 | Company names, with dates | The company name page |
 
 It opens only for someone who has signed in through Cloudflare Access. Until Access is on, or if it's ever turned off, it shows "Sign-in needed." and reads nothing.
 
-Deploy the visit counter, the report counter and the company name page first.
+Deploy both visit counters, the report counter and the company name page first.
 
 1. On your PC, from the repository folder:
 
@@ -287,7 +300,7 @@ Deploy the visit counter, the report counter and the company name page first.
    npx.cmd wrangler@latest deploy
    ```
 
-   It should find the three databases that already exist. If it asks to create a new one, say no and check their names in `wrangler.toml`.
+   It should find the four databases that already exist. If it asks to create a new one, say no and check their names in `wrangler.toml`.
 
 2. In Cloudflare, go to **Workers & Pages**, select `mellorsec-stats`, then **Access**, then **Protect this Worker behind Access**. Choose **All traffic**, and a policy that allows only you. Then select **Apply Access**. Cloudflare's [Access page](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#protect-one-worker) shows the same steps. Anyone the policy allows can read the company names.
 
