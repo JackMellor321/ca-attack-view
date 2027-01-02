@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.26.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.25.0...v0.26.0) (2027-01-02)
+
+
+### Features
+
+* add an optional file of group names and counts ([#54](https://github.com/JackMellor321/ca-attack-view/issues/54)) ([5cc7f13](https://github.com/JackMellor321/ca-attack-view/commit/5cc7f134d97dce06defaa92036ebe4bc47eb3175))
+
+
+### Bug Fixes
+
+* say a stolen password alone only sends email through legacy authentication ([#65](https://github.com/JackMellor321/ca-attack-view/issues/65)) ([5716206](https://github.com/JackMellor321/ca-attack-view/commit/57162069262a9b28bda170daed4e77e5a8e13f71))
+
 ## [0.25.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.24.0...v0.25.0) (2027-01-02)
 
 
