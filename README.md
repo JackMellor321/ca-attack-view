@@ -42,7 +42,7 @@ These describe Conditional Access policies only. "Gets through" doesn't mean the
 
 ## Design decisions
 
-- **It never guesses.** A policy aimed at one group gives "Can't tell", because an export holds group IDs and not members.
+- **It never guesses.** A policy aimed at one group gives "Can't tell", because an export holds group IDs and not members. The one exception is a group that an optional file shows is empty, which protects nobody.
 - **Report-only and disabled policies never count** as protection.
 - **Exclusions always show**, including emergency access accounts. One leaves a result at Partial unless another policy covers the gap.
 - **Policies are judged together.** Two policies that each cover half an attack can add up to Blocked. Where a policy accepts "MFA or a compliant device", the attacker is assumed to pick the easier one.
@@ -68,7 +68,8 @@ GitHub runs the type check, the tests and a build on every change to the code be
 - The steps for saving an export every week haven't been run from start to finish on a real tenant.
 - It can't tell which accounts are service accounts. The report says so and has a log search for finding likely ones.
 - Security defaults, per-user MFA and [policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) aren't in the export, so the report says so instead of judging them.
-- Two optional files, named locations and authentication strengths, can settle some results. Without them, the report uses the policy export alone.
+- The script that counts groups has been run on one real tenant, against its first five groups instead of ones its policies use. The page read the file, but the counts haven't been confirmed against Entra. They're a snapshot and never say who is in a group.
+- Three optional files, for named locations, authentication strengths and groups, can settle some results. Without them, the report uses the policy export alone.
 
 ## Who did what
 

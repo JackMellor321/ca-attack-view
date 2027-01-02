@@ -110,7 +110,7 @@ export function suggestChange(attacks: Attack[], policies: Policy[]): Suggestion
 export function couldAffect(policy: Policy, attack: Attack): boolean {
   if (policy.conditions.platforms) return true;
   const [alone] = assess([attack], [{ ...policy, state: 'enabled' }]);
-  return alone?.result?.result !== 'gets-through' || alone.result.policies.some(({ effect }) => effect !== 'not-enough');
+  return alone?.result?.result !== 'gets-through' || alone.result.policies.some(({ effect }) => effect !== 'not-enough' && effect !== 'nobody');
 }
 
 const STOPPED = 2;

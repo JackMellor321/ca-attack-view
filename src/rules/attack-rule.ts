@@ -2,7 +2,7 @@ import type { ClientAppType, Policy } from '../model/policy';
 import type { AttackResult, AttackRule, Exclusion, PolicyEvidence, Source } from '../model/result';
 import { stopsStolenPassword } from './controls';
 import { locationNotes, networkConditions } from './location-notes';
-import { exclusionsOf, guestTypeNames, measure, platformLimit, type Coverage, type Judge, type Omission, type Route, type Target } from './coverage';
+import { exclusionsOf, guestTypeNames, measure, platformLimit, reachesNobody, type Coverage, type Judge, type Omission, type Route, type Target } from './coverage';
 
 /** What's special about one attack. `attackRule` turns it into a rule. */
 export interface AttackDefinition {
@@ -48,13 +48,13 @@ const clientNames: Partial<Record<ClientAppType, string>> = {
   other: 'other legacy clients',
 };
 
-export const groupMembers = 'Who is in the excluded groups. The export lists group IDs, not members.';
 export const securityDefaults =
   'Whether security defaults are on. No Conditional Access policy is, so they may be protecting this tenant.';
 
 export function attackRule(attack: AttackDefinition): AttackRule {
   const rule: AttackRule = (policies) => {
-    const enabled = policies.filter(({ state }) => state === 'enabled');
+    const on = policies.filter(({ state }) => state === 'enabled');
+    const enabled = on.filter((policy) => !reachesNobody(policy));
     const main = survey(attack, enabled, attack.routes, attack.stops);
     const side = survey(attack, enabled, attack.sideRoutes ?? [], attack.stops);
     const hindered = attack.hinders ? survey(attack, enabled, attack.routes, attack.hinders) : [];
@@ -71,6 +71,7 @@ export function attackRule(attack: AttackDefinition): AttackRule {
     const helping = policiesIn(findings.filter(({ marginal }) => !marginal));
     const marginal = policiesIn(findings);
     const inactive = blocked ? [] : inactivePolicies(attack, policies);
+    const forNobody = blocked ? [] : on.filter((policy) => !enabled.includes(policy) && wouldHelpSomeone(attack, policy));
     // What the result would be if every one of those were on.
     const potential = outcome.result === 'gets-through' && inactive.length
       ? rule(policies.map((policy) => (inactive.includes(policy) ? { ...policy, state: 'enabled' } : policy))) : null;
@@ -80,6 +81,7 @@ export function attackRule(attack: AttackDefinition): AttackRule {
       ...enabled.filter((policy) => helping.has(policy)).map((policy) => ({ policy, effect: effectOf(policy) })),
       ...maybe.filter(({ policy }) => !helping.has(policy)).map(({ policy }) => ({ policy, effect: 'requires-control' as const })),
       ...others.filter((policy) => notEnough.includes(policy) || marginal.has(policy)).map((policy) => ({ policy, effect: 'not-enough' as const })),
+      ...forNobody.map((policy) => ({ policy, effect: 'nobody' as const })),
       ...inactive.map((policy) => ({ policy, effect: inactiveEffect(policy) })),
     ];
     const exclusions = evidence.flatMap(({ policy }) => exclusionsOf(policy));
@@ -89,7 +91,7 @@ export function attackRule(attack: AttackDefinition): AttackRule {
     return {
       attackId: attack.attackId,
       ...outcome,
-      reason: explain(attack, outcome, { all, hindered, inactive, potential, notEnough }),
+      reason: explain(attack, outcome, { all, hindered, inactive, potential, notEnough, forNobody }),
       policies: evidence.map(({ policy, effect }) => ({ name: policy.displayName, effect })),
       exclusions,
       cannotVerify: unique([
@@ -97,12 +99,13 @@ export function attackRule(attack: AttackDefinition): AttackRule {
         ...(blocked ? [] : maybe.map(({ note }) => note)),
         ...limitsNote(outcome, all),
         ...locationNotes(blocked ? relying.filter(({ conditions }) => conditions.locations?.named) : relying),
+        ...emptyGroupsNote(forNobody),
         ...excludedGroupsNote(exclusions),
         ...(attack.cannotVerify ?? []),
         // Security defaults only affect people.
-        ...(enabled.length || attack.targets.some(({ kind }) => kind === 'own-apps') ? [] : [securityDefaults]),
+        ...(on.length || attack.targets.some(({ kind }) => kind === 'own-apps') ? [] : [securityDefaults]),
       ]),
-      fix: suggest(attack, outcome, inactive.filter((policy) => coversATarget(attack, policy))),
+      fix: suggest(attack, outcome, inactive.filter((policy) => coversATarget(attack, policy)), forNobody),
       sources: locationsKnown && !attack.sources.some(({ url }) => url === networkConditions.url) ? [...attack.sources, networkConditions] : attack.sources,
       lastChecked: attack.lastChecked,
     };
@@ -150,6 +153,15 @@ function inactivePolicies(attack: AttackDefinition, policies: Policy[]): Policy[
     && [attack.stops, attack.hinders].some((judge) => judge && policiesIn(survey(attack, [policy], routes, judge)).size > 0));
 }
 
+/** Would a policy for empty groups play a part if they had people in them? */
+function wouldHelpSomeone(attack: AttackDefinition, policy: Policy): boolean {
+  const { users } = policy.conditions;
+  if (!users) return false;
+  const { groups: _, ...unknown } = users;
+  const filled: Policy = { ...policy, state: 'disabled', conditions: { ...policy.conditions, users: unknown } };
+  return inactivePolicies(attack, [filled]).length > 0 || !!attack.mayStop?.(policy);
+}
+
 /** Would it cover everyone in at least one group the attack aims at? A pilot for a few users wouldn't. */
 function coversATarget(attack: AttackDefinition, policy: Policy): boolean {
   return [attack.stops, attack.hinders].some((judge) => judge
@@ -165,8 +177,8 @@ function fallsShort(attack: AttackDefinition, policy: Policy): boolean {
 function explain(
   { reasons, describeMissing }: AttackDefinition,
   outcome: Outcome,
-  { all, hindered, inactive, potential, notEnough }:
-  { all: Finding[]; hindered: Finding[]; inactive: Policy[]; potential: Outcome | null; notEnough: Policy[] },
+  { all, hindered, inactive, potential, notEnough, forNobody }:
+  { all: Finding[]; hindered: Finding[]; inactive: Policy[]; potential: Outcome | null; notEnough: Policy[]; forNobody: Policy[] },
 ): string {
   if (outcome.result === 'blocked') return reasons.blocked;
   if (outcome.result === 'cant-tell') return 'The answer depends on something the export doesn’t show.';
@@ -180,7 +192,15 @@ function explain(
   }
   if (notEnough.length && reasons.notEnough) return reasons.notEnough;
   if (potential && potential.result !== 'gets-through') return describeInactive(inactive, potential);
+  if (forNobody[0]) return describeForNobody(forNobody);
   return reasons.getsThrough;
+}
+
+function describeForNobody(policies: Policy[]): string {
+  const [first, ...others] = policies;
+  return others.length
+    ? `${policies.length} policies could help here, but they apply only to empty groups, so they protect nobody.`
+    : `“${first!.displayName}” could help here, but it applies only to an empty group, so it protects nobody.`;
 }
 
 /** Says how much the policies that aren't on would help, so a narrow one isn't mistaken for the answer. */
@@ -235,13 +255,14 @@ function describeOmissions(omissions: Omission[]): string {
   ]);
 }
 
-function suggest({ fixes }: AttackDefinition, outcome: Outcome, worthTrying: Policy[]): string {
+function suggest({ fixes }: AttackDefinition, outcome: Outcome, worthTrying: Policy[], [forNobody]: Policy[]): string {
   if (outcome.result === 'blocked') return 'Nothing to change. If something ever needs an exclusion, keep it small and give it an end date.';
   if (outcome.result === 'cant-tell') return fixes.cantTell;
   if (outcome.result === 'partial') return outcome.partialReason === 'exclusions-only' ? fixes.exclusions : fixes.gap;
   const ready = worthTrying.find(({ state }) => state === 'enabledForReportingButNotEnforced');
   if (ready) return `Check in the sign-in logs what “${ready.displayName}” would have affected, then turn it on. ${fixes.getsThrough}`;
   if (worthTrying[0]) return `Try “${worthTrying[0].displayName}” in report-only mode, check its effect, then turn it on. ${fixes.getsThrough}`;
+  if (forNobody) return `Check whether the group in “${forNobody.displayName}” should be empty. ${fixes.getsThrough}`;
   return fixes.getsThrough;
 }
 
@@ -260,8 +281,17 @@ function limitsNote(outcome: Outcome, findings: Finding[]): string[] {
   ];
 }
 
-function excludedGroupsNote(exclusions: Exclusion[]): string[] {
-  return exclusions.some(({ kind }) => kind === 'group') ? [groupMembers] : [];
+/** A count is only true for the moment it was taken. */
+export function emptyGroupsNote(policies: Policy[]): string[] {
+  return policies.map(({ displayName }) =>
+    `Whether anyone has joined the group in “${displayName}” since your groups file was made. People who can activate membership through Privileged Identity Management aren’t counted until they do.`);
+}
+
+export function excludedGroupsNote(exclusions: Exclusion[]): string[] {
+  const groups = exclusions.filter(({ kind }) => kind === 'group');
+  if (!groups.length) return [];
+  return [`Who is in the excluded groups. ${groups.every(({ group }) => group)
+    ? 'Your groups file gives names and counts, not members.' : 'The export lists group IDs, not members.'}`];
 }
 
 function policiesIn(findings: Finding[]): Set<Policy> {

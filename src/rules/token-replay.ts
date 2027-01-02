@@ -1,8 +1,8 @@
 import type { Policy } from '../model/policy';
 import type { AttackResult, AttackRule, PolicyEvidence } from '../model/result';
-import { groupMembers, inactiveEffect, list, unique } from './attack-rule';
+import { emptyGroupsNote, excludedGroupsNote, inactiveEffect, list, unique } from './attack-rule';
 import { onlyBlocks, sessionControlIsOn } from './controls';
-import { exclusionsOf, measure } from './coverage';
+import { exclusionsOf, measure, reachesNobody } from './coverage';
 import { unclearPlaces } from './location-reach';
 import { locationNotes, networkConditions } from './location-notes';
 import { describeLocations } from '../model/describe-locations';
@@ -34,7 +34,7 @@ export const tokenReplay: AttackRule = (policies) => {
       reason,
       policies: cited.map((policy) => ({ name: policy.displayName, effect: effectOf(policy) })),
       exclusions,
-      cannotVerify: [...unsure, ...(exclusions.some(({ kind }) => kind === 'group') ? [groupMembers] : [])],
+      cannotVerify: [...unsure, ...excludedGroupsNote(exclusions)],
       fix,
       sources: [learn('Token protection', `${conditionalAccess}/concept-token-protection`), protectingTokens, ...(locationsKnown ? [networkConditions] : [])],
       lastChecked: '2026-12-23',
@@ -45,7 +45,8 @@ export const tokenReplay: AttackRule = (policies) => {
     return build({ result: 'blocked' }, 'Every sign-in is blocked, so a stolen token can’t be used to get a new one.', 'Nothing to change.', blocks, []);
   }
 
-  const active = protection.filter(({ state }) => state === 'enabled');
+  const active = protection.filter((policy) => policy.state === 'enabled' && !reachesNobody(policy));
+  const forNobody = protection.filter((policy) => policy.state === 'enabled' && reachesNobody(policy));
   if (active.length) {
     return build(
       { result: 'partial', partialReason: 'coverage-gap' },
@@ -76,6 +77,16 @@ export const tokenReplay: AttackRule = (policies) => {
     );
   }
 
+  if (forNobody.length) {
+    return build(
+      { result: 'gets-through' },
+      'Token protection is turned on, but only for an empty group, so it protects nobody.',
+      'Check whether that group should be empty. Add a pilot group first, then check the sign-in logs for apps that are affected.',
+      protection,
+      emptyGroupsNote(forNobody),
+    );
+  }
+
   if (protection.length) {
     return build(
       { result: 'gets-through' },
@@ -100,5 +111,6 @@ export const tokenReplay: AttackRule = (policies) => {
 
 function effectOf(policy: Policy): PolicyEvidence['effect'] {
   if (policy.state !== 'enabled') return inactiveEffect(policy);
+  if (reachesNobody(policy)) return 'nobody';
   return onlyBlocks(policy) === 'yes' ? 'blocks' : 'requires-control';
 }

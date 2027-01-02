@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { sampleComparison, samples } from '../samples/samples';
+import { groupEntry } from '../testing/make-group';
 import { countryLocation } from '../testing/make-location';
+import { groupsUsed } from './groups';
 import { readTogether } from './read-together';
 
 const file = (name: string, data: unknown) => ({ name, text: JSON.stringify(data) });
@@ -36,6 +38,16 @@ describe('files chosen together', () => {
   it('refuses two exports, or two files of one kind', () => {
     expect(errorFor(policies, file('older.json', sampleComparison.older.data))).toContain('More than one');
     expect(errorFor(policies, locations, { ...locations, name: 'again.json' })).toMatch(/^again\.json: another/);
+  });
+
+  it('reads groups too, but only from the same tenant', () => {
+    const sme = file('policies.json', samples.find(({ id }) => id === 'sme')!.data);
+    const alone = readTogether([sme]);
+    const [id] = alone.ok ? groupsUsed(alone.policies) : [];
+    const groups = (entry: string) => file('groups.json', { value: [groupEntry(entry, 2)] });
+    const outcome = readTogether([groups(id!), sme]);
+    expect(outcome.ok && outcome.extras.groups?.found.get(id!)?.users).toBe(2);
+    expect(errorFor(sme, groups('other'))).toMatch(/^groups\.json: None of the groups/);
   });
 
   it('loads nothing if one file is bad, and says which', () => {

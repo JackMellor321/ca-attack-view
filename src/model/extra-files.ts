@@ -1,9 +1,10 @@
+import { groupsUsed, type Group, type Groups } from './groups';
 import { joinRanges, findLocation, readCidr, type NamedLocation, type NamedLocations } from './named-locations';
 import type { AuthenticationStrength, Policy } from './policy';
 
 /**
- * Two optional files that say what some IDs in a policy export stand for: named locations and
- * authentication strengths. Without them, every result is the same as from the export alone.
+ * Three optional files that say what some IDs in a policy export stand for: named locations,
+ * authentication strengths and groups. Without them, every result is the same as from the export alone.
  */
 
 /** Found by lower-case ID. */
@@ -12,9 +13,10 @@ type Strengths = ReadonlyMap<string, AuthenticationStrength>;
 export interface ExtraFiles {
   locations: { found: NamedLocations; warnings: string[] } | null;
   strengths: { found: Strengths; warnings: string[] } | null;
+  groups: { found: Groups; warnings: string[] } | null;
 }
 
-export const noExtraFiles: ExtraFiles = { locations: null, strengths: null };
+export const noExtraFiles: ExtraFiles = { locations: null, strengths: null, groups: null };
 
 export type ExtraOutcome =
   | { ok: true; extra: Partial<ExtraFiles> }
@@ -29,13 +31,17 @@ const STRENGTH_METHODS = 'grantControls.authenticationStrength.allowedCombinatio
 /** Stops the whole file being read. Its message is shown to the person as it stands. */
 class FileError extends Error {}
 
-/** Reads untrusted text. It works out which of the two files it is, so nobody has to say. */
+/** Reads untrusted text. It works out which of the three files it is, so nobody has to say. */
 export function parseExtraFile(text: string, policies: Policy[]): ExtraOutcome {
   try {
     const { entries, warnings } = readList(text);
     if (entries.some((entry) => 'allowedCombinations' in entry)) {
       const found = byId(entries.map(readStrength));
       return { ok: true, extra: { strengths: { found, warnings } } };
+    }
+    if (entries.some((entry) => 'userCount' in entry)) {
+      const found = byId(entries.map(readGroup));
+      return { ok: true, extra: { groups: { found, warnings: [...warnings, ...groupWarnings(found, groupsUsed(policies))] } } };
     }
     const found = byId(entries.map(readLocation));
     const used = locationsUsed(policies);
@@ -64,7 +70,7 @@ function readList(text: string): { entries: Json[]; warnings: string[] } {
   if (list.length === 0) throw new FileError('This list is empty, so there’s nothing to add.');
   if (list.length > MAX_ENTRIES) throw new FileError(`This has ${list.length} entries, which is more than one tenant can have.`);
   const entries = list.map((entry, index) => {
-    if (!isObject(entry)) throw new FileError(`Entry ${index + 1} isn’t a location or a strength. Nothing was added.`);
+    if (!isObject(entry)) throw new FileError(`Entry ${index + 1} isn’t a location, a strength or a group. Nothing was added.`);
     if ('DisplayName' in entry) throw new FileError('This looks like a PowerShell export, which names its settings differently. Use the command shown here instead.');
     if ('conditions' in entry) throw new FileError('This is a policy export. To check a different one, go back to the start page.');
     return entry;
@@ -79,12 +85,31 @@ function readStrength(entry: Json, index: number): AuthenticationStrength {
   return { id: text(entry, 'id', index), displayName: text(entry, 'displayName', index), allowedCombinations };
 }
 
+/** Takes only these three values, so a file that lists members can't bring their names into the report. */
+function readGroup(entry: Json, index: number): Group {
+  const { userCount } = entry;
+  const counted = typeof userCount === 'number' && Number.isSafeInteger(userCount) && userCount >= 0;
+  if (!counted && userCount !== null) fail(index, 'userCount');
+  return { id: text(entry, 'id', index), name: text(entry, 'displayName', index), users: counted ? userCount : null };
+}
+
+function groupWarnings(found: Groups, used: string[]): string[] {
+  const missing = used.filter((id) => !found.has(id)).length;
+  if (used.length && missing === used.length) {
+    throw new FileError('None of the groups your policies use are in this file. Check that both files come from the same tenant.');
+  }
+  return missing ? [`${missing} ${missing === 1 ? 'group your policies use isn’t' : 'groups your policies use aren’t'} in the groups file. It may be older than the export, or a policy may still name a deleted group.`] : [];
+}
+
 function readLocation(entry: Json, index: number): NamedLocation {
   const isIp = 'ipRanges' in entry;
   const isCountry = 'countriesAndRegions' in entry;
   const type = entry['@odata.type'];
+  if ('groupTypes' in entry || 'securityEnabled' in entry) {
+    throw new FileError('This lists groups but doesn’t count who’s in them. Use the groups script shown here instead.');
+  }
   if (!isIp && !isCountry && !(typeof type === 'string' && type.endsWith('NamedLocation'))) {
-    throw new FileError(`Entry ${index + 1} isn’t a named location or an authentication strength. Nothing was added.`);
+    throw new FileError(`Entry ${index + 1} isn’t a named location, an authentication strength or a counted group. Nothing was added.`);
   }
   const base = { id: text(entry, 'id', index), name: text(entry, 'displayName', index) };
   const other = (about: string): NamedLocation => ({ ...base, kind: 'other', about });
@@ -131,13 +156,16 @@ export function strengthsMissing(policies: Policy[]): number {
 }
 
 /** Adds what the extra files say to copies of the policies. The export's own values always win. */
-export function addExtras(policies: Policy[], { locations, strengths }: ExtraFiles): Policy[] {
-  if (!locations && !strengths) return policies;
+export function addExtras(policies: Policy[], { locations, strengths, groups }: ExtraFiles): Policy[] {
+  if (!locations && !strengths && !groups) return policies;
   return policies.map((policy) => {
     const place = policy.conditions.locations;
     const detailed = locations && place
       ? { ...policy, conditions: { ...policy.conditions, locations: { ...place, named: locations.found } } } : policy;
-    return strengths ? addMethods(detailed, strengths.found) : detailed;
+    const { users } = detailed.conditions;
+    const sized = groups && users
+      ? { ...detailed, conditions: { ...detailed.conditions, users: { ...users, groups: groups.found } } } : detailed;
+    return strengths ? addMethods(sized, strengths.found) : sized;
   });
 }
 

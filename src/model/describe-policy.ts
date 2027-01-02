@@ -1,5 +1,6 @@
 import { nameOf } from './entra-names';
 import { describeLocations } from './describe-locations';
+import { describeSize, findGroup, type Groups } from './groups';
 import { isTrustedRange } from './named-locations';
 import type { ClientAppType, Policy, PolicyState } from './policy';
 
@@ -41,14 +42,14 @@ export function describeWho(policy: Policy): string {
     : [
         ...(users.includeUsers.includes('GuestsOrExternalUsers') ? ['All guest or external users'] : []),
         ...count(users.includeUsers.filter(isId), 'user'),
-        ...count(users.includeGroups, 'group'),
+        ...nameGroups(users.includeGroups, users.groups),
         ...nameSome('role', users.includeRoles),
         ...(users.includeGuestsOrExternalUsers ? ['Some guest or external users'] : []),
       ];
   const excluded = [
     ...(users.excludeUsers.includes('GuestsOrExternalUsers') ? ['all guest or external users'] : []),
     ...count(users.excludeUsers.filter(isId), 'user'),
-    ...count(users.excludeGroups, 'group'),
+    ...nameGroups(users.excludeGroups, users.groups),
     ...nameSome('role', users.excludeRoles),
     ...(users.excludeGuestsOrExternalUsers ? ['some guest or external users'] : []),
   ];
@@ -164,6 +165,16 @@ function nameSome(kind: 'role' | 'application', all: string[]): string[] {
   const named = ids.flatMap((id) => nameOf(kind, id) ?? []);
   if (named.length > MOST_NAMES) return count(ids, noun);
   return [...named.map((name) => (kind === 'role' ? `the ${name} role` : name)), ...count(ids.filter((id) => !nameOf(kind, id)), noun)];
+}
+
+/** Names groups only if the optional groups file is there. */
+function nameGroups(ids: string[], groups: Groups | undefined): string[] {
+  const known = ids.flatMap((id) => findGroup(groups, id) ?? []);
+  if (known.length > MOST_NAMES) return count(ids, 'group');
+  return [
+    ...known.map(({ name, users }) => `the “${name}” group${users === null ? '' : ` (${describeSize(users)})`}`),
+    ...count(ids.filter((id) => !findGroup(groups, id)), 'group'),
+  ];
 }
 
 function isId(user: string): boolean {

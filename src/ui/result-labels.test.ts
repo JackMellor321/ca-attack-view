@@ -37,3 +37,12 @@ it('names built-in roles and Microsoft’s own apps, and keeps the ID', () => {
     { kind: 'application', value: 'constructor', policies: ['A'] },
   ]);
 });
+
+it('names a group and says how many users it has, if the groups file does', () => {
+  const group = { id: 'g', name: 'Break glass', users: 2 };
+  expect(groupExclusions([{ policyName: 'A', kind: 'group', value: 'g', group }])).toEqual([
+    { kind: 'group', value: 'g', name: 'Break glass', size: '2 users', policies: ['A'] },
+  ]);
+  const [unknown] = groupExclusions([{ policyName: 'A', kind: 'group', value: 'g', group: { ...group, users: null } }]);
+  expect(unknown).not.toHaveProperty('size');
+});

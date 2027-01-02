@@ -1,6 +1,7 @@
 import type { ResultKind } from '../attacks/assess';
 import { guestTypeNames, guestTypes } from '../rules/coverage';
 import { nameOf } from '../model/entra-names';
+import { describeSize } from '../model/groups';
 import type { AttackResult, Exclusion, PolicyEvidence } from '../model/result';
 
 export const resultLabels: Record<ResultKind, { name: string; meaning: string }> = {
@@ -14,6 +15,7 @@ export const effectLabels: Record<PolicyEvidence['effect'], string> = {
   blocks: 'Blocks it',
   'requires-control': 'Asks for more than a password',
   'not-enough': 'On, but doesn’t stop this attack',
+  nobody: 'On, but only for an empty group',
   'report-only': 'Report-only, so it doesn’t protect',
   disabled: 'Off, so it doesn’t protect',
 };
@@ -35,18 +37,21 @@ export function resultName(result: AttackResult): string {
 export interface GroupedExclusion {
   kind: Exclusion['kind'];
   value: string;
-  /** Set for built-in roles and Microsoft's own apps, which have the same ID in every tenant. */
+  /** Set for built-in roles and Microsoft's own apps, which have the same ID in every tenant, and for groups in the groups file. */
   name?: string;
+  /** How many users a group has, such as "2 users", if the groups file says. */
+  size?: string;
   policies: string[];
 }
 
 /** Lists each exclusion once, with every policy that has it. Guest types get readable names. */
 export function groupExclusions(exclusions: Exclusion[]): GroupedExclusion[] {
   const groups = new Map<string, GroupedExclusion>();
-  for (const { kind, value, policyName } of exclusions) {
+  for (const { kind, value, policyName, group: known } of exclusions) {
     const key = `${kind} ${value}`;
-    const name = kind === 'role' || kind === 'application' ? nameOf(kind, value) : undefined;
-    const group = groups.get(key) ?? { kind, value: kind === 'guest' ? nameGuests(value) : value, ...(name && { name }), policies: [] };
+    const name = kind === 'role' || kind === 'application' ? nameOf(kind, value) : known?.name;
+    const size = known && describeSize(known.users);
+    const group = groups.get(key) ?? { kind, value: kind === 'guest' ? nameGuests(value) : value, ...(name && { name }), ...(size && { size }), policies: [] };
     if (!group.policies.includes(policyName)) group.policies.push(policyName);
     groups.set(key, group);
   }

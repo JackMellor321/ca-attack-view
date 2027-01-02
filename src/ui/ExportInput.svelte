@@ -38,6 +38,7 @@
         <ul>
           <li><strong>Named locations.</strong> Worth adding if any policy depends on where people sign in.</li>
           <li><strong>Authentication strengths.</strong> Only needed if your export leaves out the methods they allow.</li>
+          <li><strong>Groups.</strong> Worth adding if any policy applies to a group. Open your policies first, and the report writes the script that counts them.</li>
         </ul>
         <p>Choose them together with your policies, or add them later in the report.</p>
       </div>

@@ -10,7 +10,7 @@
   import type { AttackResult } from '../model/result';
   import CopyButton from './CopyButton.svelte';
   import ExportLoader from './ExportLoader.svelte';
-  import { confirmation, describeAdded, extraRequests, invitation, whatExtrasAdd } from './extra-content';
+  import { confirmation, describeAdded, extraRequests, groupScript, invitation, whatExtrasAdd, whenNothingChanged } from './extra-content';
   import { resultName } from './result-labels';
   import ResultBadge from './ResultBadge.svelte';
 
@@ -31,6 +31,7 @@
   let { extras, policies, results, moves, error, ontext, onfile, onremove }: Props = $props();
 
   const added = $derived(describeAdded(extras, policies));
+  const script = $derived(groupScript(policies));
   const invite = $derived(invitation(extras, policies, results));
   const done = $derived(added.length ? confirmation(added, moves.length) : null);
 
@@ -93,7 +94,7 @@
                 {/each}
               </ul>
             {:else}
-              <p class="same">No attack result changed.{#if extras.locations} Where a policy depends on location, the report now says which places it covers.{/if}</p>
+              <p class="same">{whenNothingChanged(extras, policies)}</p>
             {/if}
           {/if}
         </div>
@@ -105,7 +106,7 @@
         <h3>Would it help here?</h3>
         <ul class="help">{#each whatExtrasAdd(policies) as line}<li>{line}</li>{/each}</ul>
         <h3>How to get them</h3>
-        <p>Run either request in Graph Explorer the same way as your export, then add one response at a time. The page works out which it is.</p>
+        <p>Get them the same way as your export, then add one file at a time. The page works out which it is.</p>
         {#each extraRequests as { title, request, command }}
           <div class="request">
             <h4>{title}</h4>
@@ -116,6 +117,16 @@
             </details>
           </div>
         {/each}
+        {#if script}
+          <div class="request">
+            <h4>Groups</h4>
+            <p>Graph counts one group at a time, so this needs PowerShell. It saves each group’s name and number of users, and never who they are. It asks for the GroupMember.Read.All permission.</p>
+            <details>
+              <summary>PowerShell</summary>
+              <span class="copy"><span class="code script">{script}</span><CopyButton text={script} label="Copy the groups script" /></span>
+            </details>
+          </div>
+        {/if}
       </div>
     </div>
   </details>
@@ -161,6 +172,7 @@
   .request summary { margin-top: 0.4rem; color: var(--muted); font-size: 0.9375rem; cursor: pointer; }
   .copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-small); }
   .copy .code { padding: 0.6rem 0.75rem; line-height: 1.45; }
+  .script { max-height: 16rem; overflow: auto; white-space: pre-wrap; }
   .request details .copy { margin-top: 0.4rem; }
 
   @media (max-width: 52rem) {

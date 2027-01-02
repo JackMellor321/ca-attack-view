@@ -48,6 +48,18 @@ A rule is a function that takes policies and returns one result. It never touche
 
 **Optional extra files:** the report can also read [named locations](https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-namedlocations?view=graph-rest-1.0) and [authentication strengths](https://learn.microsoft.com/en-us/graph/api/authenticationstrengthroot-list-policies?view=graph-rest-1.0). Without them, every result stays as the policy export alone gives it. A location known only by its ID could stand for [every country](https://learn.microsoft.com/en-us/graph/api/resources/countrynamedlocation?view=graph-rest-1.0), so a policy that relies on one is Can't tell. If the file shows that a policy leaves out every country, it counts as no help. "All trusted locations" stays Partial, because only [IP ranges an admin has marked](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-assignment-network#trusted-locations) count as trusted. The report says it relies on that. The rules never guess how two places relate: an IP range isn't matched to a country, GPS countries aren't matched to IP ones, and "All trusted locations" may include MFA trusted IPs that the file doesn't list.
 
+**The optional groups file** holds each group's name and number of users, and never who they are. Only a count of zero changes a result:
+
+| What the file shows | What the rules do |
+|---|---|
+| Every group a policy applies to is empty, and it names nobody else | It protects nobody, so it doesn't count. The result says why |
+| Some groups are empty | Those are ignored. Everyone else the policy names still counts |
+| A group has users | Still Can't tell. A count doesn't say who they are |
+| A count is missing or couldn't be read | Still Can't tell |
+| An excluded group is empty | Still Partial. Someone could join it at any time |
+
+Conditional Access [applies to nested groups](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-users-groups), so the script counts users through [transitive members](https://learn.microsoft.com/en-us/graph/api/group-list-transitivemembers?view=graph-rest-1.0), guests included. Devices and the nested groups themselves aren't counted. Dynamic groups are counted as they stand. Groups with hidden membership get no count, because reading their members needs another permission. People who can activate membership through Privileged Identity Management [aren't members until they do](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/groups-role-settings), so the report says an empty group may not stay empty.
+
 Sources: [policy](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccesspolicy?view=graph-rest-1.0), [conditions](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessconditionset?view=graph-rest-1.0), [users](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessusers?view=graph-rest-1.0), [apps](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessapplications?view=graph-rest-1.0), [grant controls](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessgrantcontrols?view=graph-rest-1.0)
 
 ## What stops each attack

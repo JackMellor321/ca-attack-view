@@ -90,6 +90,41 @@ describe('the optional extra files', () => {
   });
 });
 
+/** A report on one policy that applies to one group and leaves out another. */
+function pageWithGroups(name: string): string {
+  const data = structuredClone(sme.data) as { value: Record<string, any>[] };
+  const policy = data.value[0]!;
+  const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'];
+  Object.assign(policy, { displayName: 'Pilot', state: 'enabled' });
+  Object.assign(policy.conditions.users, { includeUsers: [], includeGroups: [ids[0]], excludeUsers: [], excludeGroups: [ids[1]], includeRoles: [], excludeRoles: [] });
+  const outcome = parseExport(JSON.stringify({ value: [policy] }));
+  if (!outcome.ok) throw new Error(outcome.error);
+  const extra = parseExtraFile(JSON.stringify({ value: [{ id: ids[0], displayName: name, userCount: 0 }, { id: ids[1], displayName: name, userCount: 2 }] }), outcome.policies);
+  if (!extra.ok) throw new Error(extra.error);
+  return render(Results, {
+    props: {
+      name: 'export.json', policies: outcome.policies, warnings: [], sample: null, onsample: ignore, onclose: ignore, oncompare: ignore,
+      extras: { ...noExtraFiles, ...extra.extra }, onextratext: ignore, onextrafile: ignore, onremoveextra: ignore,
+    },
+  }).body;
+}
+
+describe('the optional groups file', () => {
+  it('names groups on the page and in print', () => {
+    const html = pageWithGroups('Helpdesk');
+    const end = html.indexOf('</article>');
+    for (const part of [html.slice(0, end), html.slice(end)]) expect(part).toContain('The “Helpdesk” group (no users), except the “Helpdesk” group (2 users)');
+    expect(printed(html)).toMatch(/Group\s+Helpdesk\s+\(2 users\)/);
+    expect(html).toContain('What changed');
+  });
+
+  it('shows a hostile group name as plain text', () => {
+    const html = pageWithGroups(hostile);
+    expect(html).toContain('&lt;img src=x');
+    expect(html).not.toMatch(/<img src=x|<script/);
+  });
+});
+
 describe('an uploaded export', () => {
   it('shows hostile text from the export as plain text', () => {
     const data = structuredClone(sme.data) as { value: Record<string, any>[] };

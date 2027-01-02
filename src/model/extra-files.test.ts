@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countryLocation, ipLocation } from '../testing/make-location';
+import { groupEntry, knownGroups } from '../testing/make-group';
 import { makePolicy } from '../testing/make-policy';
 import { describeLocations } from './describe-locations';
 import { addExtras, noExtraFiles, parseExtraFile } from './extra-files';
@@ -53,6 +54,40 @@ describe('an extra file', () => {
       countryLocation('odd', ['United Kingdom']), { '@odata.type': '#microsoft.graph.compliantNetworkNamedLocation', id: 'gsa', displayName: 'GSA' },
     );
     expect([...found.values()].map(({ kind }) => kind)).toEqual(Array(5).fill('other'));
+  });
+});
+
+describe('the groups file', () => {
+  const policy = makePolicy({ users: { includeUsers: [], includeGroups: ['Staff'], excludeGroups: ['glass'] } });
+
+  it('keeps each group’s name and count, and nothing else', () => {
+    const outcome = read({ value: [{ ...groupEntry('staff', 12, 'All staff'), members: [{ displayName: 'Someone' }] }, groupEntry('glass', null)] }, [policy]);
+    expect(outcome).toEqual({ ok: true, extra: { groups: {
+      found: new Map([['staff', { id: 'staff', name: 'All staff', users: 12 }], ['glass', { id: 'glass', name: 'glass', users: null }]]), warnings: [],
+    } } });
+  });
+
+  it.each([-1, 1.5, '12', undefined, true])('refuses a count of %s', (count) => {
+    expect(read({ value: [groupEntry('staff', count)] }, [policy])).toMatchObject({ ok: false });
+  });
+
+  it('refuses a plain list of groups, which has no counts', () => {
+    expect(read({ value: [{ id: 'staff', displayName: 'x', groupTypes: [], securityEnabled: true }] }, [policy]))
+      .toMatchObject({ ok: false, error: expect.stringContaining('doesn’t count') });
+  });
+
+  it('refuses groups from another tenant, and warns when some are missing', () => {
+    expect(read({ value: [groupEntry('other', 1)] }, [policy])).toMatchObject({ ok: false, error: expect.stringContaining('same tenant') });
+    expect(read({ value: [groupEntry('staff', 1)] }, [policy])).toMatchObject({
+      ok: true, extra: { groups: { warnings: [expect.stringContaining('1 group your policies use isn’t in the groups file')] } },
+    });
+  });
+
+  it('is added to every policy that names people', () => {
+    const found = knownGroups({ staff: 3 });
+    const [added] = addExtras([policy], { ...noExtraFiles, groups: { found, warnings: [] } });
+    expect(added!.conditions.users!.groups).toBe(found);
+    expect(policy.conditions.users!.groups).toBeUndefined();
   });
 });
 
