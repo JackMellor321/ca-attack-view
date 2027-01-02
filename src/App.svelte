@@ -3,11 +3,13 @@
   import Sun from '@lucide/svelte/icons/sun';
   import { version } from '../package.json';
   import { flushSync, onMount } from 'svelte';
+  import { attackFromAddress } from './attacks/link';
   import { countReport } from './count-report';
   import { noExtraFiles, parseExtraFile, type ExtraFiles } from './model/extra-files';
   import { parseExport, type ParseOutcome } from './model/parse-export';
   import { MOST_FILES, readTogether, type NamedText } from './model/read-together';
   import { readText } from './model/read-text';
+  import type { Attack } from './attacks/catalogue';
   import { sampleAddress, sampleComparison, sampleFromAddress, samples, type Sample, type SampleLink } from './samples/samples';
   import Compare from './ui/Compare.svelte';
   import CompareInput from './ui/CompareInput.svelte';
@@ -20,7 +22,7 @@
 
   type Export = Extract<ParseOutcome, { ok: true }> & { name: string };
   /** The extra files are kept apart from the policies, so a comparison uses the export alone. */
-  type Loaded = Export & { sample: Sample | null; extras: ExtraFiles };
+  type Loaded = Export & { sample: Sample | null; extras: ExtraFiles; openAt: Attack | null };
   type Side = 'older' | 'newer';
   interface Comparing {
     older: Export | null;
@@ -34,12 +36,14 @@
   let loaded = $state.raw<Loaded | null>(null);
   /** The report being read stays in `loaded`, so leaving the comparison goes back to it. */
   let comparing = $state.raw<Comparing | null>(null);
+  /** The attack a link named. The first report opened from that page opens at it. */
+  let attack = $state.raw<Attack | null>(null);
   let error = $state<string | null>(null);
   let extraError = $state<string | null>(null);
   let countReports = $state(true);
 
   /** What one entry in the browser's history shows. Exports stay in this tab's memory, so a reload forgets them. */
-  type View = { loaded: Loaded | null; comparing: Comparing | null };
+  type View = { loaded: Loaded | null; comparing: Comparing | null; attack?: Attack | null };
   const views = new Map<string, View>();
   let currentView = '';
 
@@ -50,7 +54,7 @@
 
   /** Moves to another page, so that Back returns to this one. */
   function go(view: View) {
-    ({ loaded, comparing } = view);
+    ({ loaded, comparing, attack = null } = view);
     extraError = null;
     remember(view);
     history.pushState({ view: currentView }, '', addressOf(view));
@@ -72,12 +76,13 @@
   function viewFromAddress(): View {
     const link = sampleFromAddress(location.search);
     if (link === 'comparison') return { loaded: null, comparing: fictionalComparison() };
-    return { loaded: link && openSample(link), comparing: null };
+    const attack = attackFromAddress(location.search);
+    return link ? { loaded: openSample(link, attack), comparing: null } : { loaded: null, comparing: null, attack };
   }
 
   onMount(() => {
     const view = viewFromAddress();
-    ({ loaded, comparing } = view);
+    ({ loaded, comparing, attack = null } = view);
     remember(view);
     history.replaceState({ view: currentView }, '');
   });
@@ -95,7 +100,7 @@
     views.set(currentView, view);
     // The browser restores the scroll position next, so the page has to be its full height by then.
     extraError = null;
-    flushSync(() => ({ loaded, comparing } = view));
+    flushSync(() => ({ loaded, comparing, attack = null } = view));
   }
 
   $effect(() => {
@@ -106,17 +111,17 @@
     const outcome = readTogether(files);
     error = outcome.ok ? null : outcome.error;
     if (!outcome.ok) return;
-    go({ loaded: { ...outcome, sample: null }, comparing: null });
+    go({ loaded: { ...outcome, sample: null, openAt: attack }, comparing: null });
     if (countReports) countReport();
   }
 
-  function openSample(id: Sample['id']): Loaded | null {
+  function openSample(id: Sample['id'], openAt: Attack | null): Loaded | null {
     const sample = samples.find((candidate) => candidate.id === id);
     const outcome = sample && parseExport(JSON.stringify(sample.data));
-    return outcome?.ok ? { ...outcome, name: `${sample!.name} sample tenant`, sample: sample!, extras: noExtraFiles } : null;
+    return outcome?.ok ? { ...outcome, name: `${sample!.name} sample tenant`, sample: sample!, extras: noExtraFiles, openAt } : null;
   }
 
-  const loadSample = (id: Sample['id']) => go({ loaded: openSample(id), comparing: null });
+  const loadSample = (id: Sample['id']) => go({ loaded: openSample(id, attack), comparing: null });
 
   async function readFile(file: File, use: (text: string) => void, refuse: (error: string) => void) {
     if (file.size > MAX_FILE_BYTES) {
@@ -277,6 +282,7 @@
         policies={loaded.policies}
         warnings={loaded.warnings}
         sample={loaded.sample}
+        openAt={loaded.openAt?.id}
         onsample={loadSample}
         onclose={close}
         oncompare={startComparing}
@@ -290,6 +296,7 @@
   {:else}
     <Start
       {error}
+      {attack}
       bind:countReports
       onsample={loadSample}
       ontext={(text, name) => load([{ text, name }])}

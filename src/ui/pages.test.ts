@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { attacks } from '../attacks/catalogue';
+import { attacks, type Attack } from '../attacks/catalogue';
 import { noExtraFiles, parseExtraFile } from '../model/extra-files';
 import { parseExport } from '../model/parse-export';
 import { sampleComparison, samples, type Sample } from '../samples/samples';
@@ -288,13 +288,18 @@ describe('an opened attack', () => {
 });
 
 describe('the start page', () => {
-  const page = (error: string | null) =>
-    render(Start, { props: { error, countReports: true, onsample: ignore, ontext: ignore, onfiles: ignore, oncompare: ignore, onsamplecomparison: ignore } }).body;
+  const page = (error: string | null, attack: Attack | null = null) =>
+    render(Start, { props: { error, attack, countReports: true, onsample: ignore, ontext: ignore, onfiles: ignore, oncompare: ignore, onsamplecomparison: ignore } }).body;
 
   it('offers every sample and says the upload stays in the browser', () => {
     const html = page(null);
     for (const { name } of samples) expect(html).toContain(`Open the ${name.toLowerCase()} tenant`);
     expect(html).toContain('never sent anywhere');
+  });
+
+  it('says which attack the report will open at, only when a link named one', () => {
+    expect(page(null)).not.toContain('Your report will open at');
+    expect(page(null, attacks[0]!)).toContain(`Your report will open at <strong>${attacks[0]!.name}</strong>`);
   });
 
   it('says what counting a report sends, and lets the visitor turn it off', () => {

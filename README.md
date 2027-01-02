@@ -8,6 +8,8 @@ CA Attack View reads a Microsoft Entra Conditional Access policy export and show
 
 **[Open the site](https://attack-view.mellorsec.co.uk/)**, or go straight to a fictional tenant: [weak](https://attack-view.mellorsec.co.uk/?sample=weak), [typical](https://attack-view.mellorsec.co.uk/?sample=typical), [strong](https://attack-view.mellorsec.co.uk/?sample=strong) or [a before and after](https://attack-view.mellorsec.co.uk/?sample=comparison).
 
+Add `attack` and an attack's id from `src/attacks/catalogue.ts` to open a report at that attack, such as `?attack=device-code-phishing` or `?sample=typical&attack=device-code-phishing`.
+
 ![The attack list for the typical sample tenant. Most attacks get through, one can't be judged from the export, and the rest are partly stopped.](docs/report.png)
 
 ## Why it starts from attacks
