@@ -10,25 +10,32 @@
     /** Takes up less room, for when it isn't the main thing on the page. */
     compact?: boolean;
     ontext: (text: string, name: string) => void;
-    onfile: (file: File) => void;
+    onfile?: (file: File) => void;
+    /** Takes several files at once. Use it in place of onfile. */
+    onfiles?: (files: File[]) => void;
   }
-  let { error, label = 'export', submit = 'Check policies', compact = false, ontext, onfile }: Props = $props();
+  let { error, label = 'export', submit = 'Check policies', compact = false, ontext, onfile, onfiles }: Props = $props();
 
   let mode = $state<'file' | 'paste'>('file');
   let pasted = $state('');
   let dragging = $state(false);
   let picker: HTMLInputElement;
 
+  function take(list: FileList | null | undefined) {
+    const files = [...(list ?? [])];
+    if (!files.length) return;
+    if (onfiles) onfiles(files);
+    else onfile?.(files[0]!);
+  }
+
   function drop(event: DragEvent) {
     event.preventDefault();
     dragging = false;
-    const file = event.dataTransfer?.files[0];
-    if (file) onfile(file);
+    take(event.dataTransfer?.files);
   }
 
   function pick() {
-    const file = picker.files?.[0];
-    if (file) onfile(file);
+    take(picker.files);
     // Clearing it lets the same file be chosen again after it's been corrected.
     picker.value = '';
   }
@@ -36,7 +43,7 @@
 
 <!-- Stops the browser opening a file that's dropped outside the box. -->
 <svelte:window ondragover={(event) => event.preventDefault()} ondrop={(event) => event.preventDefault()} />
-<input bind:this={picker} type="file" accept=".json,.txt,application/json" hidden onchange={pick} />
+<input bind:this={picker} type="file" multiple={onfiles !== undefined} accept=".json,.txt,application/json" hidden onchange={pick} />
 
 
 <div class="modes" role="group" aria-label="How to add your {label}">
@@ -54,8 +61,8 @@
     ondrop={drop}
   >
     <Upload size={28} aria-hidden="true" />
-    <p>Drop your JSON file here</p>
-    <button type="button" class="button primary" onclick={() => picker.click()}>Choose file{#if label !== 'export'}<span class="visually-hidden"> for your {label}</span>{/if}</button>
+    <p>Drop your JSON {onfiles ? 'files' : 'file'} here</p>
+    <button type="button" class="button primary" onclick={() => picker.click()}>Choose {onfiles ? 'files' : 'file'}{#if label !== 'export'}<span class="visually-hidden"> for your {label}</span>{/if}</button>
   </div>
 {:else}
   <form class={{ compact }} onsubmit={(event) => { event.preventDefault(); ontext(pasted, 'Pasted export'); }}>

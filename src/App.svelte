@@ -6,6 +6,7 @@
   import { countReport } from './count-report';
   import { noExtraFiles, parseExtraFile, type ExtraFiles } from './model/extra-files';
   import { parseExport, type ParseOutcome } from './model/parse-export';
+  import { MOST_FILES, readTogether, type NamedText } from './model/read-together';
   import { readText } from './model/read-text';
   import { sampleAddress, sampleComparison, sampleFromAddress, samples, type Sample, type SampleLink } from './samples/samples';
   import Compare from './ui/Compare.svelte';
@@ -101,11 +102,11 @@
     document.documentElement.dataset.theme = theme.current;
   });
 
-  function load(text: string, name: string) {
-    const outcome = parseExport(text);
+  function load(files: NamedText[]) {
+    const outcome = readTogether(files);
     error = outcome.ok ? null : outcome.error;
     if (!outcome.ok) return;
-    go({ loaded: { ...outcome, name, sample: null, extras: noExtraFiles }, comparing: null });
+    go({ loaded: { ...outcome, sample: null }, comparing: null });
     if (countReports) countReport();
   }
 
@@ -132,7 +133,16 @@
     use(text);
   }
 
-  const loadFile = (file: File) => readFile(file, (text) => load(text, file.name), (problem) => (error = problem));
+  async function loadFiles(files: File[]) {
+    const read: NamedText[] = [];
+    let problem: string | null = null;
+    // One more than the limit is enough for the check on how many there are.
+    for (const file of files.slice(0, MOST_FILES + 1)) {
+      await readFile(file, (text) => read.push({ name: file.name, text }), (reason) => (problem ??= files.length > 1 ? `${file.name}: ${reason}` : reason));
+    }
+    if (problem) error = problem;
+    else load(read);
+  }
 
   /** Changes the report without leaving the page. */
   function setExtras(extras: ExtraFiles) {
@@ -282,8 +292,8 @@
       {error}
       bind:countReports
       onsample={loadSample}
-      ontext={(text, name) => load(text, name)}
-      onfile={loadFile}
+      ontext={(text, name) => load([{ text, name }])}
+      onfiles={loadFiles}
       oncompare={startComparing}
       onsamplecomparison={compareSamples}
     />

@@ -282,7 +282,7 @@ describe('an opened attack', () => {
 
 describe('the start page', () => {
   const page = (error: string | null) =>
-    render(Start, { props: { error, countReports: true, onsample: ignore, ontext: ignore, onfile: ignore, oncompare: ignore, onsamplecomparison: ignore } }).body;
+    render(Start, { props: { error, countReports: true, onsample: ignore, ontext: ignore, onfiles: ignore, oncompare: ignore, onsamplecomparison: ignore } }).body;
 
   it('offers every sample and says the upload stays in the browser', () => {
     const html = page(null);
