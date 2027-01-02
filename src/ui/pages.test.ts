@@ -142,6 +142,14 @@ describe('an uploaded export', () => {
     expect(resultsPage(sme.data, sme)).not.toContain('/company');
   });
 
+  it('puts the company name link straight after the attacks, so it isn’t missed or in the way of them', () => {
+    const html = resultsPage(sme.data);
+    const link = html.indexOf('href="/company"');
+    expect(link).toBeGreaterThan(html.indexOf('id="attacks-title"'));
+    expect(link).toBeLessThan(html.indexOf('id="grid-title"'));
+    expect(printed(html)).not.toContain('/company');
+  });
+
   it('shows no trial until a state is changed', () => {
     const html = resultsPage(sme.data);
     expect(html).toContain('aria-label="State of CA004 Block device code flow"');

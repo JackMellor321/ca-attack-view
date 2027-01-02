@@ -243,6 +243,7 @@
         <a href="#covers">Attacks</a>
       {/if}
     </nav>
+    <a class="button company" href="/company" target="_blank" rel="noopener noreferrer">Add your company name</a>
     <button type="button" class="theme" onclick={theme.toggle} aria-label={theme.current === 'dark' ? 'Use light mode' : 'Use dark mode'}>
       {#if theme.current === 'dark'}<Sun size={20} aria-hidden="true" />{:else}<Moon size={20} aria-hidden="true" />{/if}
     </button>
@@ -330,6 +331,7 @@
   nav { display: flex; gap: 0.25rem; margin-left: auto; }
   nav a { padding: 0.5rem 0.75rem; border-radius: var(--radius-small); color: var(--muted); font-weight: 550; text-decoration: none; }
   nav a:hover { color: var(--text); }
+  .company { min-height: 2.5rem; }
   .theme { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: var(--radius-small); background: none; color: var(--muted); }
   .theme:hover { color: var(--text); background: var(--surface); }
 
@@ -337,5 +339,6 @@
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; padding-block: 2rem; }
   .name { color: var(--text); font-weight: 650; }
   footer ul { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; padding: 0; list-style: none; }
+  @media (max-width: 52rem) { .company { display: none; } }
   @media (max-width: 40rem) { nav { display: none; } .theme { margin-left: auto; } .brand { gap: 0.5rem; font-size: 1.0625rem; } }
 </style>
