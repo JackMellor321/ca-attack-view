@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.26.0...v0.27.0) (2027-01-02)
+
+
+### Features
+
+* link to Way In from the top bar and footer ([#67](https://github.com/JackMellor321/ca-attack-view/issues/67)) ([f36fed5](https://github.com/JackMellor321/ca-attack-view/commit/f36fed53b26658e20c12a9873b18da75e7679052))
+
 ## [0.26.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.25.0...v0.26.0) (2027-01-02)
 
 
