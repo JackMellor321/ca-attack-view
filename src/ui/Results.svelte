@@ -281,7 +281,7 @@
             {#if search}
               <details>
                 <summary>Find them in the sign-in logs</summary>
-                <DetectionQuery detection={search} attackName={title.toLowerCase()} />
+                <DetectionQuery detection={search} name={title.toLowerCase()} />
               </details>
             {/if}
           </div>

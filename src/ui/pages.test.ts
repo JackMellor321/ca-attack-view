@@ -238,6 +238,13 @@ describe('an opened attack', () => {
     expect(html).toContain(result.fix);
     expect(html).toContain(result.cannotVerify[0]);
     expect(html).toContain('AuthenticationProtocol');
+    expect(html).toContain(`KQL query for ${attack.name}`);
+  });
+
+  it('gives a second query that checks whether the policies applied', () => {
+    const html = render(AttackDetail, { props: { attack, result } }).body;
+    expect(html).toContain('Did your policies apply?');
+    expect(html).toContain(`KQL query for policies and ${attack.name}`);
   });
 
   it('draws every step, and where the policies come in', () => {
