@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.24.0...v0.25.0) (2027-01-02)
+
+
+### Features
+
+* make the company name link easier to notice ([#63](https://github.com/JackMellor321/ca-attack-view/issues/63)) ([1142514](https://github.com/JackMellor321/ca-attack-view/commit/11425146635382d9bc449a6a81267bfd3b16addc))
+
 ## [0.24.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.23.0...v0.24.0) (2027-01-02)
 
 
