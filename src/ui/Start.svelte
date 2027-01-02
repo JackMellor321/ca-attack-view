@@ -13,11 +13,11 @@
     countReports: boolean;
     onsample: (id: Sample['id']) => void;
     ontext: (text: string, name: string) => void;
-    onfile: (file: File) => void;
+    onfiles: (files: File[]) => void;
     oncompare: () => void;
     onsamplecomparison: () => void;
   }
-  let { error, countReports = $bindable(), onsample, ontext, onfile, oncompare, onsamplecomparison }: Props = $props();
+  let { error, countReports = $bindable(), onsample, ontext, onfiles, oncompare, onsamplecomparison }: Props = $props();
 </script>
 
 <div class="hero">
@@ -49,7 +49,7 @@
   <section id="check" aria-labelledby="check-title">
     <h2 id="check-title">Check your policies</h2>
     <p class="lead">You get a result for each attack, the policies behind it, and what to change.</p>
-    <ExportInput {error} bind:countReports {ontext} {onfile} />
+    <ExportInput {error} bind:countReports {ontext} {onfiles} />
     <div class="compare">
       <div>
         <h3>Changed your policies?</h3>

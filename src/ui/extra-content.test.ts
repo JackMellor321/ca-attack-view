@@ -3,7 +3,7 @@ import { noExtraFiles, type ExtraFiles } from '../model/extra-files';
 import type { Policy } from '../model/policy';
 import { passwordSpray } from '../rules/password-spray';
 import { makePolicy } from '../testing/make-policy';
-import { extrasNeeded, invitation } from './extra-content';
+import { confirmation, extrasNeeded, invitation } from './extra-content';
 
 const placed = (state: Policy['state'] = 'enabled') =>
   makePolicy({ state, grant: { builtInControls: ['block'] }, conditions: { locations: { includeLocations: ['All'], excludeLocations: ['office'] } } });
@@ -38,5 +38,14 @@ describe('the invitation to add extra files', () => {
     expect(half).toMatchObject({ title: 'Add your authentication strengths', missing: true });
     expect(half.text).toMatch(/^Added: named locations\. 1 policy that’s on names/);
     expect(invite([placed()], { ...noExtraFiles, locations })).toEqual({ title: 'Extra files', text: 'Added: named locations.', missing: false });
+  });
+});
+
+describe('the confirmation after adding a file', () => {
+  it('names each file and counts the results that changed', () => {
+    const [one, two, three] = ['Named locations', 'Authentication strengths', 'Another file'].map((title) => ({ title }));
+    expect(confirmation([one!], 1)).toEqual({ title: 'Named locations added', text: '1 result changed.' });
+    expect(confirmation([one!, two!], 6)).toEqual({ title: 'Named locations and authentication strengths added', text: '6 results changed.' });
+    expect(confirmation([one!, two!, three!], 0)).toEqual({ title: 'Named locations, authentication strengths and another file added', text: 'No result changed.' });
   });
 });
