@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.22.0...v0.23.0) (2027-01-02)
+
+
+### Features
+
+* add a log query for each attack that counts how often each policy applied ([#57](https://github.com/JackMellor321/ca-attack-view/issues/57)) ([7cc8fe5](https://github.com/JackMellor321/ca-attack-view/commit/7cc8fe580e37c2a087de754ee2b919d999057a24))
+
 ## [0.22.0](https://github.com/JackMellor321/ca-attack-view/compare/v0.21.0...v0.22.0) (2027-01-02)
 
 
