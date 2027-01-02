@@ -234,26 +234,33 @@ It counts reports, not people, so someone who opens three counts as three. A scr
 
 **Deploy this before you release a version of the site that links to it.** Until then, the link leads to a missing page.
 
-1. On your PC, from the repository folder:
+1. In Cloudflare, open **Turnstile** and add a widget. Turnstile is Cloudflare's check that a visitor is a person. Name it `Company name form`, add the hostname `attack-view.mellorsec.co.uk`, choose **Managed**, and leave pre-clearance off. Keep the page open, because you need both keys next.
+
+2. On your PC, from the repository folder:
 
    ```
    cd deploy/company-names
    npx.cmd wrangler@latest login
+   npx.cmd wrangler@latest secret put TURNSTILE_SITE_KEY
+   npx.cmd wrangler@latest secret put TURNSTILE_SECRET_KEY
    npx.cmd wrangler@latest deploy
    ```
 
+   Each `secret put` asks for a value, so paste the matching key there. If the Worker doesn't exist yet, it offers to create it: say yes. Never put the secret key in a file or a message. The deploy stops with an error if either key is missing.
+
    The first deploy also creates the database, stored in the EU. If it asks whether to create it, say yes.
 
-2. Open `https://attack-view.mellorsec.co.uk/company` and send a made-up name.
+3. Open `https://attack-view.mellorsec.co.uk/company`, wait for the check to pass, and send a made-up name.
 
 To see the list, sign in to Cloudflare, open **Storage & databases**, then **D1 SQLite Database**, select `ca-attack-view-companies`, then **Explore Data**, then `companies`. You can delete a row there too, such as your test or a name someone asks you to remove. The table appears once the first name is sent.
 
 Only someone who can sign in to your Cloudflare account, or to [the stats page](#see-all-the-stats-together) if you set it up, can read the list. This Worker has no page that shows it.
 
 - Anyone can type anything, so a name doesn't prove that the company uses the tool.
-- It accepts up to 100 names a day, so a bot can't fill the database. After that, visitors are asked to try again tomorrow.
+- It accepts up to 100 names a day, so a bot that gets past Turnstile still can't fill the database. After that, visitors are asked to try again tomorrow.
 - Names stay until you delete them. The page says they're kept while the tool is online, so delete the database if you take the tool down.
 - The page tells visitors how their names are used. To use them any other way, change the wording in `pages.ts` first. The new wording only covers names sent after that.
+- If Turnstile is down or a key is wrong, the form says the check isn't working and saves nothing. `npx.cmd wrangler@latest tail` shows why.
 - If someone objects or asks for their name to be deleted, act on it. A sole trader's name is personal data.
 - If you also run the visit counter, it doesn't count views of this page.
 
