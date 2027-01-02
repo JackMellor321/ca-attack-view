@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import Moon from '@lucide/svelte/icons/moon';
   import Sun from '@lucide/svelte/icons/sun';
   import { version } from '../package.json';
@@ -243,6 +244,8 @@
         <a href="#covers">Attacks</a>
       {/if}
     </nav>
+    <!-- A new tab, because leaving this page would lose an open report. -->
+    <a class="way-in" href="https://way-in.mellorsec.co.uk/" target="_blank" rel="noopener noreferrer" aria-label="Way In, how these attacks work (opens in a new tab)">Way In<ArrowUpRight size={16} aria-hidden="true" /></a>
     <a class="button company" href="/company" target="_blank" rel="noopener noreferrer">Add your company name</a>
     <button type="button" class="theme" onclick={theme.toggle} aria-label={theme.current === 'dark' ? 'Use light mode' : 'Use dark mode'}>
       {#if theme.current === 'dark'}<Sun size={20} aria-hidden="true" />{:else}<Moon size={20} aria-hidden="true" />{/if}
@@ -316,6 +319,7 @@
       <p>Visits and opened reports are counted without cookies. Your export never leaves your browser.</p>
     </div>
     <ul>
+      <li><a href="https://way-in.mellorsec.co.uk/" target="_blank" rel="noopener noreferrer">Way In: how these attacks work</a></li>
       <li><a href="/company" target="_blank" rel="noopener noreferrer">Add your company name</a></li>
       <li><a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview" target="_blank" rel="noopener noreferrer">Conditional Access on Microsoft Learn</a></li>
       <li><a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK</a></li>
@@ -329,8 +333,9 @@
   .brand { display: flex; align-items: center; gap: 0.65rem; color: var(--text); font-family: var(--display); font-size: 1.25rem; font-weight: 800; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
   .brand:hover { color: var(--text); }
   nav { display: flex; gap: 0.25rem; margin-left: auto; }
-  nav a { padding: 0.5rem 0.75rem; border-radius: var(--radius-small); color: var(--muted); font-weight: 550; text-decoration: none; }
-  nav a:hover { color: var(--text); }
+  nav a, .way-in { padding: 0.5rem 0.75rem; border-radius: var(--radius-small); color: var(--muted); font-weight: 550; text-decoration: none; }
+  .way-in { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+  nav a:hover, .way-in:hover { color: var(--text); }
   .company { min-height: 2.5rem; }
   .theme { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: var(--radius-small); background: none; color: var(--muted); }
   .theme:hover { color: var(--text); background: var(--surface); }
@@ -339,6 +344,16 @@
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; padding-block: 2rem; }
   .name { color: var(--text); font-weight: 650; }
   footer ul { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; padding: 0; list-style: none; }
-  @media (max-width: 52rem) { .company { display: none; } }
-  @media (max-width: 40rem) { nav { display: none; } .theme { margin-left: auto; } .brand { gap: 0.5rem; font-size: 1.0625rem; } }
+  @media (max-width: 64rem) { .company { display: none; } }
+  @media (max-width: 48rem) { nav { display: none; } .way-in { margin-left: auto; } }
+  @media (max-width: 40rem) {
+    header .wrap { gap: 0.25rem; }
+    .brand { gap: 0.4rem; font-size: 0.9375rem; }
+    .brand img { width: 1.5rem; height: 1.5rem; }
+    .way-in { padding-inline: 0.25rem; }
+    .way-in :global(svg) { display: none; }
+    .theme { margin-right: -0.75rem; }
+  }
+  /* Too narrow for all three. The footer has the link too. */
+  @media (max-width: 22rem) { .way-in { display: none; } .theme { margin-left: auto; } }
 </style>
