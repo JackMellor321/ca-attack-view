@@ -56,13 +56,13 @@ it('shows every number together', async () => {
   const { response, html } = await open();
   expect(response.status).toBe(200);
   expect(response.headers.get('Cache-Control')).toContain('no-store');
-  expect(html).toContain('<dt>Main site and blog views</dt><dd>29</dd>');
-  expect(html).toContain('<dt>Attack View visits</dt><dd>1,207</dd>');
-  expect(html).toContain('<dt>Way In visits</dt><dd>41</dd>');
+  expect(html).toContain('<dt>Main site</dt><dd>29</dd>');
+  expect(html).toContain('<dt>Attack View</dt><dd>1,207</dd>');
+  expect(html).toContain('<dt>Way In</dt><dd>41</dd>');
   expect(html).toContain('<td>2 Jan 2027</td><td>41</td>');
   expect(html).toContain('<td>another mellorsec.co.uk site</td><td>41</td>');
-  expect(html).toContain('<dt>Reports opened</dt><dd>17</dd>');
-  expect(html).toContain('<dt>Company names</dt><dd>1</dd>');
+  expect(html).toContain('<dt>Reports</dt><dd>17</dd>');
+  expect(html).toContain('<dt>Companies</dt><dd>1</dd>');
   expect(html).toContain('<td>Contoso</td><td>24 Dec 2026</td>');
   expect(html).toContain('<td>24 Dec 2026</td><td>1,203</td>');
   expect(html).toContain('<td>www.linkedin.com</td><td>1,204</td>');
@@ -92,9 +92,9 @@ it('treats a counter that has never saved anything as empty', async () => {
   env.REPORTS = broken('D1_ERROR: no such table: reports');
   env.COMPANIES = broken('D1_ERROR: no such table: companies');
   const { html } = await open();
-  expect(html).toContain('<dt>Reports opened</dt><dd>0</dd>');
-  expect(html).toContain('<dt>Attack View visits</dt><dd>0</dd>');
-  expect(html).toContain('<dt>Way In visits</dt><dd>0</dd>');
+  expect(html).toContain('<dt>Reports</dt><dd>0</dd>');
+  expect(html).toContain('<dt>Attack View</dt><dd>0</dd>');
+  expect(html).toContain('<dt>Way In</dt><dd>0</dd>');
   expect(html).toContain('No names yet.');
 });
 
