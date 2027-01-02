@@ -22,7 +22,7 @@ export const DAYS_SHOWN = 30;
 export const SITES_SHOWN = 20;
 
 const extraStyle = `
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.75rem; margin: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.75rem; margin: 0; }
   .tiles > div { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
   .tiles dt { color: var(--muted); }
   .tiles dd { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.2; }
