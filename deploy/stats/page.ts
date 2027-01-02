@@ -23,7 +23,7 @@ export const SITES_SHOWN = 20;
 
 const extraStyle = `
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.75rem; margin: 0; }
-  .tiles > div { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+  .tiles > div { display: flex; flex-direction: column; justify-content: space-between; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
   .tiles dt { color: var(--muted); }
   .tiles dd { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.2; }
   .tiles .none { font-size: 1rem; line-height: 2.4; }
@@ -47,13 +47,13 @@ export function statsPage({ mainSiteViews, visits, wayInVisits, reports, compani
 <main class="wrap">
 <h1>Site stats</h1>
 <dl class="tiles">
-${tile('Main site and blog views', mainSiteViews)}
-${tile('Attack View visits', visits && visits.total)}
-${tile('Way In visits', wayInVisits && wayInVisits.total)}
-${tile('Reports opened', reports)}
-${tile('Company names', companies && companies.length)}
+${tile('Main site', mainSiteViews)}
+${tile('Attack View', visits && visits.total)}
+${tile('Way In', wayInVisits && wayInVisits.total)}
+${tile('Reports', reports)}
+${tile('Companies', companies && companies.length)}
 </dl>
-<p class="muted">All of these are all-time totals. The main site leaves out repeat visits and the other two don’t, so don’t add them together. Moving between pages on Way In counts as one visit.</p>
+<p class="muted">All-time totals: visits to each site, Attack View reports opened, and company names sent. The main site includes the blog and leaves out repeat visits. The other two count them, so don’t add the three together. Moving between pages on Way In counts as one visit.</p>
 ${section('Companies', companies && table(['Name', 'Date sent'], companies.map(({ name, day }) => [name, formatDay(day)]), 'No names yet.'))}
 ${visitSections('Attack View', visits)}
 ${visitSections('Way In', wayInVisits)}
