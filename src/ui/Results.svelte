@@ -44,6 +44,8 @@
     warnings: string[];
     /** Set only for the fictional sample. */
     sample: Sample | null;
+    /** The id of an attack to open the report at, when a link named one. */
+    openAt?: string;
     onsample: (id: Sample['id']) => void;
     onclose: () => void;
     oncompare: () => void;
@@ -54,7 +56,7 @@
     onremoveextra?: (kind: keyof ExtraFiles) => void;
   }
   let {
-    name, policies: exported, warnings: exportWarnings, sample, onsample, onclose, oncompare,
+    name, policies: exported, warnings: exportWarnings, sample, openAt, onsample, onclose, oncompare,
     extras = noExtraFiles, extraError = null, onextratext, onextrafile, onremoveextra,
   }: Props = $props();
 
@@ -66,7 +68,10 @@
 
   let filter = $state<ResultKind | 'all'>('all');
   let title: HTMLHeadingElement;
-  onMount(() => title.focus());
+  onMount(() => {
+    title.focus();
+    if (openAt) attackRows[openAt]?.reveal();
+  });
 
   let trial = $state.raw<Trial>({});
   let trialBar = $state<TrialBar>();

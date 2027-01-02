@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resultKinds } from '../attacks/assess';
-  import { attacks } from '../attacks/catalogue';
+  import { attacks, type Attack } from '../attacks/catalogue';
   import { samples, type Sample } from '../samples/samples';
   import ExportInput from './ExportInput.svelte';
   import { attackIcon } from './icons';
@@ -10,6 +10,8 @@
 
   interface Props {
     error: string | null;
+    /** Set when a link named one. */
+    attack?: Attack | null;
     countReports: boolean;
     onsample: (id: Sample['id']) => void;
     ontext: (text: string, name: string) => void;
@@ -17,7 +19,7 @@
     oncompare: () => void;
     onsamplecomparison: () => void;
   }
-  let { error, countReports = $bindable(), onsample, ontext, onfiles, oncompare, onsamplecomparison }: Props = $props();
+  let { error, attack = null, countReports = $bindable(), onsample, ontext, onfiles, oncompare, onsamplecomparison }: Props = $props();
 </script>
 
 <div class="hero">
@@ -48,7 +50,7 @@
 <div class="wrap">
   <section id="check" aria-labelledby="check-title">
     <h2 id="check-title">Check your policies</h2>
-    <p class="lead">You get a result for each attack, the policies behind it, and what to change.</p>
+    <p class="lead">You get a result for each attack, the policies behind it, and what to change.{#if attack}{' '}Your report will open at <strong>{attack.name}</strong>.{/if}</p>
     <ExportInput {error} bind:countReports {ontext} {onfiles} />
     <div class="compare">
       <div>
