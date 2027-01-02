@@ -16,6 +16,11 @@ binding = "DB"
 database_name = "ca-attack-view-companies"
 jurisdiction = "eu"
 
+# The keys for Cloudflare's human check. Set them with "wrangler secret put", never in this file.
+# A deploy stops with an error if either is missing.
+[secrets]
+required = ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"]
+
 # Keeps names out of Cloudflare's logs.
 [observability]
 enabled = false

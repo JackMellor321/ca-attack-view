@@ -33,10 +33,13 @@ export const style = `
   button:hover { background: var(--action-hover); }
   .error { padding: 0.75rem 1rem; border-radius: 6px; background: var(--error-tint); color: var(--error); font-weight: 600; }
   .trap { display: none; }
+  /* Cloudflare's check is at least 300px wide, so a small phone gives it the panel's padding too. */
+  .check { min-height: 65px; }
+  @media (max-width: 24rem) { main:has(.check) { padding-inline: 0.5rem; } .check { margin-inline: -1.5rem; } }
   .privacy { display: grid; gap: 0.6rem; }
   .privacy ul { display: grid; gap: 0.4rem; padding-left: 1.2rem; }`;
 
-function page(title: string, main: string): string {
+function page(title: string, main: string, head = ''): string {
   return `<!doctype html>
 <html lang="en-GB">
 <head>
@@ -46,7 +49,7 @@ function page(title: string, main: string): string {
 <title>${title} | CA Attack View</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>${style}
-</style>
+</style>${head}
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="30" height="30">CA Attack View</a></div></header>
@@ -57,8 +60,11 @@ ${main}
 </html>`;
 }
 
+/** Matched on the server, so a check passed on another form can't be used here. */
+export const turnstileAction = 'company-name';
+
 /** `name` is whatever the visitor typed, so it must be escaped. */
-export function formPage(error = '', name = ''): string {
+export function formPage(siteKey: string, error = '', name = ''): string {
   return page('Record your company', `<h1>Does your company use CA Attack View?</h1>
 <p>You can add your company’s name here. It’s optional, and the tool works the same either way.</p>
 <form class="panel" method="post" action="/company">
@@ -69,6 +75,8 @@ ${error ? `<p class="error" id="error" role="alert">${escapeHtml(error)}</p>` : 
 <input id="company" name="company" required maxlength="100" autocomplete="organization" value="${escapeHtml(name)}"${error ? ' aria-invalid="true" aria-describedby="error"' : ''}>
 </div>
 <div class="trap"><label>Leave this empty <input name="leave_empty" tabindex="-1" autocomplete="off"></label></div>
+<div class="check cf-turnstile" data-sitekey="${escapeHtml(siteKey)}" data-action="${turnstileAction}" data-size="flexible"></div>
+<noscript><p class="error">The check that you’re a person needs JavaScript. Turn it on to send a name.</p></noscript>
 <button type="submit">Send company name</button>
 </form>
 <section class="privacy muted">
@@ -77,10 +85,11 @@ ${error ? `<p class="error" id="error" role="alert">${escapeHtml(error)}</p>` : 
 <li>Only the name and today’s date are saved. If you trade under your own name, that counts as personal data.</li>
 <li>It’s used to see which companies use this tool, and it may be used for marketing. Those are the legitimate interests it’s kept under. It won’t be published.</li>
 <li>Cloudflare runs this page and stores the list in the EU. It handles your IP address to deliver the page, but the address isn’t saved with the name.</li>
+<li>Cloudflare Turnstile checks that you’re a person. It loads a script from Cloudflare and looks at details such as your IP address and browser. Cloudflare also uses these to improve Turnstile, as its <a href="https://www.cloudflare.com/en-gb/turnstile-privacy-policy/">privacy addendum</a> explains.</li>
 <li>Names are kept for as long as this tool is online.</li>
 <li><strong>You can object at any time</strong>, including to marketing, or ask to see, correct, restrict or delete what’s held. Jack Mellor is responsible for the list. Email <!--email_off--><a href="mailto:info@mellorsec.co.uk">info@mellorsec.co.uk</a><!--/email_off-->. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</li>
 </ul>
-</section>`);
+</section>`, '\n<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>');
 }
 
 export function messagePage(title: string, message: string): string {

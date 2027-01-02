@@ -78,7 +78,7 @@ The export stays in the browser. The site does keep some simple counts:
 
 - Cloudflare counts page views, with no cookies.
 - When someone opens a report on their own export, the page asks for one blank image so it can be counted. Nothing from the export goes with it, and a tick box turns it off.
-- A separate, optional page lets a visitor record their company's name. It can't see the export.
+- A separate, optional page lets a visitor record their company's name. It can't see the export. Only that page loads a script from Cloudflare, to check that the visitor is a person.
 
 The code for all of this is in `deploy`.
 
