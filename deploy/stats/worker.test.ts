@@ -26,6 +26,7 @@ const broken = (message: string) => ({ prepare: () => ({ all: async () => { thro
 beforeEach(() => {
   env = {
     VISITS: visitsDatabase(visits),
+    WAY_IN_VISITS: visitsDatabase([['2027-01-02', 'another mellorsec.co.uk site', 41]]),
     REPORTS: database([{ opened: 17 }]),
     COMPANIES: database([{ day: '2026-12-24', name: 'Contoso' }]),
   };
@@ -48,7 +49,7 @@ it.each([address, `${address}anything`])('shows nothing and reads nothing withou
   const { response, html } = await open({}, url, forged);
   expect(response.status).toBe(403);
   expect(html).toBe('Sign-in needed.');
-  for (const read of [fetch, env.VISITS.prepare, env.REPORTS.prepare, env.COMPANIES.prepare]) expect(read).not.toHaveBeenCalled();
+  for (const read of [fetch, env.VISITS.prepare, env.WAY_IN_VISITS.prepare, env.REPORTS.prepare, env.COMPANIES.prepare]) expect(read).not.toHaveBeenCalled();
 });
 
 it('shows every number together', async () => {
@@ -57,6 +58,9 @@ it('shows every number together', async () => {
   expect(response.headers.get('Cache-Control')).toContain('no-store');
   expect(html).toContain('<dt>Main site and blog views</dt><dd>29</dd>');
   expect(html).toContain('<dt>Attack View visits</dt><dd>1,207</dd>');
+  expect(html).toContain('<dt>Way In visits</dt><dd>41</dd>');
+  expect(html).toContain('<td>2 Jan 2027</td><td>41</td>');
+  expect(html).toContain('<td>another mellorsec.co.uk site</td><td>41</td>');
   expect(html).toContain('<dt>Reports opened</dt><dd>17</dd>');
   expect(html).toContain('<dt>Company names</dt><dd>1</dd>');
   expect(html).toContain('<td>Contoso</td><td>24 Dec 2026</td>');
@@ -84,11 +88,13 @@ it('still shows the rest when some can’t be read, and doesn’t call them zero
 
 it('treats a counter that has never saved anything as empty', async () => {
   env.VISITS = broken('D1_ERROR: no such table: visits');
+  env.WAY_IN_VISITS = broken('D1_ERROR: no such table: visits');
   env.REPORTS = broken('D1_ERROR: no such table: reports');
   env.COMPANIES = broken('D1_ERROR: no such table: companies');
   const { html } = await open();
   expect(html).toContain('<dt>Reports opened</dt><dd>0</dd>');
   expect(html).toContain('<dt>Attack View visits</dt><dd>0</dd>');
+  expect(html).toContain('<dt>Way In visits</dt><dd>0</dd>');
   expect(html).toContain('No names yet.');
 });
 

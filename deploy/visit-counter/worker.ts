@@ -1,4 +1,5 @@
 /**
+ * Used by CA Attack View (wrangler.toml) and Way In (way-in.toml), each with its own database.
  * Counts page views at Cloudflare, so the page itself never has to send anything.
  * It keeps one total for each day and linking site. Nothing about the visitor, and not the time.
  */
@@ -10,6 +11,8 @@ export interface Env {
     prepare(sql: string): Statement;
     batch(statements: Statement[]): Promise<unknown>;
   };
+  /** Set for a site with many pages, so reading five of them is one visit and not five. */
+  ARRIVALS_ONLY?: string;
 }
 interface Context {
   passThroughOnException(): void;
@@ -18,6 +21,8 @@ interface Context {
 
 /** A bot can claim to come from anywhere. Past this many sites in a day, new ones share one row. */
 const MAX_SITES_A_DAY = 200;
+
+const SISTER_SITE = 'another mellorsec.co.uk site';
 
 const createTable = `CREATE TABLE IF NOT EXISTS visits (
   day TEXT NOT NULL,
@@ -40,7 +45,7 @@ export default {
     ctx.passThroughOnException();
     const response = await fetch(request);
     // The visitor gets the page straight away, and the count is saved afterwards.
-    if (isPageView(request, response)) ctx.waitUntil(count(referringSite(request), env));
+    if (isPageView(request, response) && !(env.ARRIVALS_ONLY && cameFromSamePages(request))) ctx.waitUntil(count(referringSite(request), env));
     return response;
   },
 };
@@ -61,7 +66,13 @@ function isPageView({ method, headers }: Request, { status }: Response): boolean
     && !/bot|crawl|spider|preview|headless/i.test(headers.get('User-Agent') ?? '');
 }
 
-function referringSite(request: Request): string {
-  const referrer = request.headers.get('Referer') ?? '';
-  return URL.canParse(referrer) ? new URL(referrer).hostname : '';
+function cameFromSamePages({ headers }: Request): boolean {
+  return headers.get('Sec-Fetch-Site') === 'same-origin';
+}
+
+function referringSite({ headers }: Request): string {
+  const referrer = headers.get('Referer') ?? '';
+  if (URL.canParse(referrer)) return new URL(referrer).hostname;
+  // CA Attack View and Way In never send their address, but the browser still says the link was on the same domain.
+  return headers.get('Sec-Fetch-Site') === 'same-site' ? SISTER_SITE : '';
 }

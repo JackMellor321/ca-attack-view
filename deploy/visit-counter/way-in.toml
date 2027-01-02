@@ -1,0 +1,18 @@
+# The same counter for Way In. Deploy it with: npx.cmd wrangler@latest deploy --config way-in.toml
+name = "way-in-visits"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[[routes]]
+pattern = "way-in.mellorsec.co.uk/*"
+zone_name = "mellorsec.co.uk"
+
+[vars]
+ARRIVALS_ONLY = "yes"
+
+# The first deploy creates this database. It holds one total for each day and linking site, and nothing in it expires.
+[[d1_databases]]
+binding = "DB"
+database_name = "way-in-visits"
+jurisdiction = "eu"
