@@ -1,18 +1,28 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { Detection } from '../attacks/detections';
   import CopyButton from './CopyButton.svelte';
 
-  let { detection, attackName }: { detection: Detection; attackName: string } = $props();
+  interface Props {
+    detection: Detection;
+    /** Ends "KQL query for", so it has to be different for every query on the page. */
+    name: string;
+    title?: string;
+    /** How to read the results, when the query needs it. */
+    children?: Snippet;
+  }
+  let { detection, name, title = 'What to look for', children }: Props = $props();
 </script>
 
 <section>
-  <h3>What to look for</h3>
+  <h3>{title}</h3>
   <p>{detection.finds} Run this in Microsoft Sentinel or Log Analytics.</p>
+  {@render children?.()}
   <div class="query">
-    <!-- Focusable so the keyboard can scroll long lines. -->
+    <!-- Focusable so the keyboard can scroll long queries. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <pre tabindex="0" role="region" aria-label="KQL query for {attackName}"><code>{detection.query}</code></pre>
-    <div class="copy"><CopyButton text={detection.query} label="Copy the query for {attackName}" /></div>
+    <pre tabindex="0" role="region" aria-label="KQL query for {name}"><code>{detection.query}</code></pre>
+    <div class="copy"><CopyButton text={detection.query} label="Copy the query for {name}" /></div>
   </div>
   <dl>
     <div><dt>Watch for</dt><dd>{detection.watchFor}</dd></div>
@@ -30,7 +40,7 @@
   section { min-width: 0; }
   h3 { margin-bottom: 0.3rem; }
   .query { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0.85rem 0 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-small); }
-  pre { margin: 0; padding: 1rem 1.1rem; overflow-x: auto; font-family: var(--mono); font-size: 0.875rem; line-height: 1.6; border-radius: var(--radius-small); }
+  pre { margin: 0; padding: 1rem 1.1rem; max-height: 26rem; overflow: auto; font-family: var(--mono); font-size: 0.875rem; line-height: 1.6; border-radius: var(--radius-small); }
   code { font: inherit; }
   .copy { padding: 0.35rem; }
   dl { display: grid; gap: 0.4rem; }

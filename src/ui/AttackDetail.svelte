@@ -142,7 +142,14 @@
           </div>
         </div>
       {:else}
-        <div class="logs"><DetectionQuery detection={attack.detection} attackName={attack.name} /></div>
+        <div class="logs">
+          <DetectionQuery detection={attack.detection} name={attack.name} />
+          <DetectionQuery detection={attack.policyCheck} name="policies and {attack.name}" title="Did your policies apply?">
+            <p class="reading">
+              Compare it with the policies in the Overview. “Not applied” is normal for a policy aimed at something else, and “DidNotMatch” shows which conditions ruled it out. “User” can mean the person was excluded. One sign-in can be logged more than once.
+            </p>
+          </DetectionQuery>
+        </div>
       {/if}
     {/snippet}
   </Tabs>
@@ -153,7 +160,8 @@
   .columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.5rem 3rem; padding-top: 1.5rem; }
   .column { display: grid; gap: 1.5rem; align-content: start; min-width: 0; }
   .wide { grid-column: 1 / -1; min-width: 0; }
-  .logs { padding-top: 1.5rem; }
+  .logs { display: grid; gap: 2.5rem; padding-top: 1.5rem; }
+  .reading { margin-top: 0.5rem; }
   h3 { margin-bottom: 0.3rem; }
   ul { padding: 0; list-style: none; display: grid; gap: 0.75rem; }
   .bullets { padding-left: 1.1rem; list-style: disc; gap: 0.35rem; }

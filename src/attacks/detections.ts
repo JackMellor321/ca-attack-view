@@ -13,8 +13,8 @@ export interface Detection {
 }
 
 const tables = 'https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables';
-const signInLogs: Source = { title: 'SigninLogs table', url: `${tables}/signinlogs` };
-const nonInteractiveLogs: Source = {
+export const signInLogs: Source = { title: 'SigninLogs table', url: `${tables}/signinlogs` };
+export const nonInteractiveLogs: Source = {
   title: 'AADNonInteractiveUserSignInLogs table',
   url: `${tables}/aadnoninteractiveusersigninlogs`,
 };
@@ -22,8 +22,8 @@ const riskTypes: Source = {
   title: 'Risk detections',
   url: 'https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks',
 };
-const needsSignIns = 'Microsoft Entra sign-in logs.';
-const needsBothSignIns = 'Microsoft Entra sign-in logs, including non-interactive user sign-ins.';
+export const needsSignIns = 'Microsoft Entra sign-in logs.';
+export const needsBothSignIns = 'Microsoft Entra sign-in logs, including non-interactive user sign-ins.';
 
 export const passwordSpray: Detection = {
   finds: 'One IP address failing to sign in to many accounts within an hour.',
@@ -116,14 +116,17 @@ export const deviceCodePhishing: Detection = {
   ],
 };
 
-export const signInCodeTheft: Detection = {
-  finds: 'A command-line tool used by one person from more than one IP address in the same session.',
-  query: `let Tools = dynamic([
+/** The Microsoft tools ConsentFix is known to abuse. */
+export const toolsList = `let Tools = dynamic([
     "04b07795-8ddb-461a-bbee-02f9e1bf7b46", // Microsoft Azure CLI
     "1950a258-227b-4e31-a9cf-717495945fc2", // Microsoft Azure PowerShell
     "14d82eec-204b-4c2f-b7e8-296a70dab67e", // Microsoft Graph Command Line Tools
     "aebc6443-996d-45c2-90f0-388ff96faa56"  // Visual Studio Code
-]);
+]);`;
+
+export const signInCodeTheft: Detection = {
+  finds: 'A command-line tool used by one person from more than one IP address in the same session.',
+  query: `${toolsList}
 union SigninLogs, AADNonInteractiveUserSignInLogs
 | where TimeGenerated > ago(7d)
 | where ResultType == "0"
@@ -144,12 +147,15 @@ union SigninLogs, AADNonInteractiveUserSignInLogs
   ],
 };
 
-export const adminCompromise: Detection = {
-  finds: 'Admins signing in from an IP address they haven’t used in the previous two weeks.',
-  query: `let Admins = IdentityInfo
+/** Needs Microsoft Sentinel's user behaviour analytics, which fills IdentityInfo. */
+export const adminsList = `let Admins = IdentityInfo
 | where TimeGenerated > ago(14d)
 | summarize arg_max(TimeGenerated, AssignedRoles) by AccountObjectId
-| where tostring(AssignedRoles) has "Administrator";
+| where tostring(AssignedRoles) has "Administrator";`;
+
+export const adminCompromise: Detection = {
+  finds: 'Admins signing in from an IP address they haven’t used in the previous two weeks.',
+  query: `${adminsList}
 let KnownAddresses = SigninLogs
 | where TimeGenerated between (ago(15d) .. ago(1d))
 | where ResultType == "0"

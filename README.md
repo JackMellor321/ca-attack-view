@@ -8,6 +8,8 @@ CA Attack View reads a Microsoft Entra Conditional Access policy export and show
 
 **[Open the site](https://attack-view.mellorsec.co.uk/)**, or go straight to a fictional tenant: [weak](https://attack-view.mellorsec.co.uk/?sample=weak), [typical](https://attack-view.mellorsec.co.uk/?sample=typical), [strong](https://attack-view.mellorsec.co.uk/?sample=strong) or [a before and after](https://attack-view.mellorsec.co.uk/?sample=comparison).
 
+Add `attack` and an attack's id from `src/attacks/catalogue.ts` to open a report at that attack, such as `?attack=device-code-phishing` or `?sample=typical&attack=device-code-phishing`.
+
 ![The attack list for the typical sample tenant. Most attacks get through, one can't be judged from the export, and the rest are partly stopped.](docs/report.png)
 
 ## Why it starts from attacks
@@ -20,7 +22,7 @@ The attacks are password spray, legacy authentication, adversary-in-the-middle p
 
 ## What a report gives you
 
-- **A result for each attack**, with the policies behind it, every exclusion, what to change and what the export can't prove. Each links to its Microsoft Learn sources and has a KQL query for finding the attack in the logs.
+- **A result for each attack**, with the policies behind it, every exclusion, what to change and what the export can't prove. Each links to its Microsoft Learn sources and has two KQL queries: one for finding the attack in the logs, and one for counting how often each policy applied to the sign-ins it uses.
 - **The best next change:** the policy you already have but haven't turned on that would stop the most attacks.
 - **New policies** for the remaining gaps, as JSON that is always set to report-only.
 - **A trial mode** that shows what would change if you switched a policy on or off. It never touches your tenant.
@@ -62,7 +64,7 @@ GitHub runs the type check, the tests and a build on every change to the code be
 - It has been tried on two real exports, including comparing them.
 - One result has been checked against a real sign-in. The policy to block device code flow was in report-only, and Entra's sign-in log showed it would have blocked the sign-in if it were on. The other results haven't been checked this way.
 - Four of the eight suggested policies have been uploaded to a real tenant through Entra's **Upload policy file**. The other four haven't been tried.
-- The KQL queries haven't been run on live logs.
+- The KQL queries haven't been run on live logs. The ones that count how often policies applied have been run on made-up logs in Microsoft's Kusto emulator.
 - The steps for saving an export every week haven't been run from start to finish on a real tenant.
 - It can't tell which accounts are service accounts. The report says so and has a log search for finding likely ones.
 - Security defaults, per-user MFA and [policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) aren't in the export, so the report says so instead of judging them.
@@ -79,7 +81,7 @@ The export stays in the browser. The site does keep some simple counts:
 
 - Cloudflare counts page views, with no cookies.
 - When someone opens a report on their own export, the page asks for one blank image so it can be counted. Nothing from the export goes with it, and a tick box turns it off.
-- A separate, optional page lets a visitor record their company's name. It can't see the export.
+- A separate, optional page lets a visitor record their company's name. It can't see the export. Only that page loads a script from Cloudflare, to check that the visitor is a person.
 
 The code for all of this is in `deploy`.
 

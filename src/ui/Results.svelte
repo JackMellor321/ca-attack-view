@@ -44,6 +44,8 @@
     warnings: string[];
     /** Set only for the fictional sample. */
     sample: Sample | null;
+    /** The id of an attack to open the report at, when a link named one. */
+    openAt?: string;
     onsample: (id: Sample['id']) => void;
     onclose: () => void;
     oncompare: () => void;
@@ -54,7 +56,7 @@
     onremoveextra?: (kind: keyof ExtraFiles) => void;
   }
   let {
-    name, policies: exported, warnings: exportWarnings, sample, onsample, onclose, oncompare,
+    name, policies: exported, warnings: exportWarnings, sample, openAt, onsample, onclose, oncompare,
     extras = noExtraFiles, extraError = null, onextratext, onextrafile, onremoveextra,
   }: Props = $props();
 
@@ -66,7 +68,10 @@
 
   let filter = $state<ResultKind | 'all'>('all');
   let title: HTMLHeadingElement;
-  onMount(() => title.focus());
+  onMount(() => {
+    title.focus();
+    if (openAt) attackRows[openAt]?.reveal();
+  });
 
   let trial = $state.raw<Trial>({});
   let trialBar = $state<TrialBar>();
@@ -249,6 +254,8 @@
     </section>
   {/if}
 
+  {#if !sample}<CompanyInvite />{/if}
+
   {#if policies.length && answered.length}
     <section id="grid" aria-labelledby="grid-title">
       <div class="heading"><h2 id="grid-title">Which policies do the work</h2></div>
@@ -281,7 +288,7 @@
             {#if search}
               <details>
                 <summary>Find them in the sign-in logs</summary>
-                <DetectionQuery detection={search} attackName={title.toLowerCase()} />
+                <DetectionQuery detection={search} name={title.toLowerCase()} />
               </details>
             {/if}
           </div>
@@ -289,8 +296,6 @@
       {/each}
     </ul>
   </section>
-
-  {#if !sample}<CompanyInvite />{/if}
 
   {#if changes.length}
     <TrialBar bind:this={trialBar} changes={changes.length} moved={previous.size} headline={headline(rows)} onundo={undoTrial} />
@@ -314,7 +319,7 @@
   .trial li { overflow-wrap: anywhere; }
   .hint { margin: -0.5rem 0 1rem; }
 
-  section + section, #attacks, #policies { margin-top: 3.5rem; }
+  section + section, #attacks, #grid, #policies { margin-top: 3.5rem; }
   .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1.5rem; margin-bottom: 1rem; }
   .link { padding: 0; border: 0; background: none; color: var(--action); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 

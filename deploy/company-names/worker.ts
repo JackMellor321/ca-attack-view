@@ -1,4 +1,4 @@
-import { formPage, messagePage } from './pages';
+import { formPage, messagePage, turnstileAction } from './pages';
 
 /**
  * The optional company name page. It's separate from the app, so it never has an export to send.
@@ -12,10 +12,12 @@ export interface Env {
     prepare(sql: string): Statement;
     batch(statements: Statement[]): Promise<{ results: unknown[] }[]>;
   };
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
 }
 
-/** Far more than a form with one name needs. */
-const MAX_BODY_BYTES = 2048;
+/** Room for the longest name and Turnstile's longest token, which is 2,048 characters. */
+const MAX_BODY_BYTES = 4096;
 const MAX_NAME_LENGTH = 100;
 /** Limits how much junk a bot could add, without having to look at anyone's IP address. */
 const MAX_NAMES_A_DAY = 100;
@@ -45,25 +47,26 @@ export default {
       return html(messagePage('That didn’t work', 'This page can’t do that.'), 405, { Allow: 'GET, HEAD' });
     }
     return html(pathname === '/company'
-      ? formPage()
+      ? formPage(env.TURNSTILE_SITE_KEY ?? '')
       : messagePage('Thank you', 'Your company’s name has been recorded. You can close this tab.'));
   },
 };
 
 async function save(request: Request, env: Env): Promise<Response> {
+  const formAgain = (error: string, status: number, name = '') => html(formPage(env.TURNSTILE_SITE_KEY ?? '', error, name), status);
   // Browsers set this header themselves, so another site can't send the form for someone.
   if (request.headers.get('Sec-Fetch-Site') !== 'same-origin') {
     return html(messagePage('That didn’t work', 'The name has to be sent from the form on this site.'), 403);
   }
   if (!(Number(request.headers.get('Content-Length') ?? Infinity) <= MAX_BODY_BYTES)) {
-    return html(formPage('That’s too long to be a company name.'), 413);
+    return formAgain('That’s too long to be a company name.', 413);
   }
 
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
-    return html(formPage('The form didn’t arrive properly. Please try again.'), 400);
+    return formAgain('The form didn’t arrive properly. Please try again.', 400);
   }
 
   const thanks = new Response(null, { status: 303, headers: { Location: '/company/thanks', 'Cache-Control': 'no-store' } });
@@ -72,17 +75,47 @@ async function save(request: Request, env: Env): Promise<Response> {
 
   const name = tidy(form.get('company'));
   const problem = findProblem(name);
-  if (problem) return html(formPage(problem, name), 400);
+  if (problem) return formAgain(problem, 400, name);
+
+  const check = await checkVisitor(form.get('cf-turnstile-response'), new URL(request.url).hostname, env);
+  if (check === 'failed') return formAgain('We couldn’t confirm that you’re a person. Wait for the check to finish, then send the name again.', 403, name);
+  if (check === 'unavailable') return formAgain('The check that you’re a person isn’t working. Please try again later.', 503, name);
 
   try {
     const [, added] = await env.DB.batch([env.DB.prepare(createTable), env.DB.prepare(addName).bind(name)]);
-    if (!added?.results.length) return html(formPage('No more names can be recorded today. Please try again tomorrow.', name), 429);
+    if (!added?.results.length) return formAgain('No more names can be recorded today. Please try again tomorrow.', 429, name);
   } catch {
     // The error could contain the name, so it isn't logged.
     console.error('Could not save a company name');
-    return html(formPage('The name couldn’t be saved. Please try again later.', name), 503);
+    return formAgain('The name couldn’t be saved. Please try again later.', 503, name);
   }
   return thanks;
+}
+
+/** Asks Cloudflare whether Turnstile's token is real. Without a clear yes, nothing is saved. */
+async function checkVisitor(token: unknown, hostname: string, env: Env): Promise<'passed' | 'failed' | 'unavailable'> {
+  if (!env.TURNSTILE_SECRET_KEY) {
+    console.error('TURNSTILE_SECRET_KEY is not set');
+    return 'unavailable';
+  }
+  if (typeof token !== 'string' || !token) return 'failed';
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret: env.TURNSTILE_SECRET_KEY, response: token }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const result = await response.json() as { success?: boolean; hostname?: string; action?: string; 'error-codes'?: string[] };
+    if (result.success) return result.hostname === hostname && result.action === turnstileAction ? 'passed' : 'failed';
+    const codes = result['error-codes'] ?? [];
+    // Anything else is a fault in the setup or at Cloudflare, not with the visitor.
+    if (codes.some((code) => code === 'invalid-input-response' || code === 'timeout-or-duplicate')) return 'failed';
+    console.error('Turnstile could not check a visitor', codes);
+  } catch {
+    console.error('Turnstile could not be reached');
+  }
+  return 'unavailable';
 }
 
 /** Removes invisible characters, including those that reverse the text around them. */
@@ -100,12 +133,15 @@ function findProblem(name: string): string | null {
 }
 
 function html(body: string, status = 200, extra: Record<string, string> = {}): Response {
+  // Only the form has Cloudflare's check, so only the form may load it.
+  const turnstile = body.includes('class="check cf-turnstile"')
+    ? 'script-src https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; ' : '';
   return new Response(body, {
     status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      // No scripts at all, and the form can only be sent to this site.
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      // No scripts except Cloudflare's check, and the form can only be sent to this site.
+      'Content-Security-Policy': `default-src 'none'; ${turnstile}style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
       'Cache-Control': 'no-store, no-transform',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',

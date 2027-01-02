@@ -13,6 +13,7 @@ import { stolenAppSecret } from '../rules/stolen-app-secret';
 import { tokenReplay } from '../rules/token-replay';
 import { unmanagedDevice } from '../rules/unmanaged-device';
 import * as detections from './detections';
+import * as policyChecks from './policy-checks';
 import * as steps from './steps';
 
 export interface Technique {
@@ -34,6 +35,8 @@ export interface Attack {
   steps: steps.AttackSteps;
   /** How to look for the attack in the logs. */
   detection: detections.Detection;
+  /** How to check, in the logs, whether each policy applied to the sign-ins this attack uses. */
+  policyCheck: detections.Detection;
   rule: AttackRule;
 }
 
@@ -49,6 +52,7 @@ export const attacks: Attack[] = [
     techniques: [{ id: 'T1110.003', name: 'Password Spraying' }],
     steps: steps.passwordSpray,
     detection: detections.passwordSpray,
+    policyCheck: policyChecks.passwordSpray,
     rule: passwordSpray,
   },
   {
@@ -60,6 +64,7 @@ export const attacks: Attack[] = [
     techniques: [cloudAccounts],
     steps: steps.legacyAuthentication,
     detection: detections.legacyAuthentication,
+    policyCheck: policyChecks.legacyAuthentication,
     rule: legacyAuthentication,
   },
   {
@@ -74,6 +79,7 @@ export const attacks: Attack[] = [
     ],
     steps: steps.adversaryInTheMiddle,
     detection: detections.adversaryInTheMiddle,
+    policyCheck: policyChecks.adversaryInTheMiddle,
     rule: adversaryInTheMiddle,
   },
   {
@@ -88,6 +94,7 @@ export const attacks: Attack[] = [
     ],
     steps: steps.tokenReplay,
     detection: detections.tokenReplay,
+    policyCheck: policyChecks.tokenReplay,
     rule: tokenReplay,
   },
   {
@@ -102,6 +109,7 @@ export const attacks: Attack[] = [
     ],
     steps: steps.deviceCodePhishing,
     detection: detections.deviceCodePhishing,
+    policyCheck: policyChecks.deviceCodePhishing,
     rule: deviceCodePhishing,
   },
   {
@@ -116,6 +124,7 @@ export const attacks: Attack[] = [
     ],
     steps: steps.signInCodeTheft,
     detection: detections.signInCodeTheft,
+    policyCheck: policyChecks.signInCodeTheft,
     rule: signInCodeTheft,
   },
   {
@@ -127,6 +136,7 @@ export const attacks: Attack[] = [
     techniques: [cloudAccounts],
     steps: steps.adminCompromise,
     detection: detections.adminCompromise,
+    policyCheck: policyChecks.adminCompromise,
     rule: adminCompromise,
   },
   {
@@ -138,6 +148,7 @@ export const attacks: Attack[] = [
     techniques: [cloudAccounts],
     steps: steps.unmanagedDevice,
     detection: detections.unmanagedDevice,
+    policyCheck: policyChecks.unmanagedDevice,
     rule: unmanagedDevice,
   },
   {
@@ -149,6 +160,7 @@ export const attacks: Attack[] = [
     techniques: [{ id: 'T1199', name: 'Trusted Relationship' }, cloudAccounts],
     steps: steps.guestAccess,
     detection: detections.guestAccess,
+    policyCheck: policyChecks.guestAccess,
     rule: guestAccess,
   },
   {
@@ -163,6 +175,7 @@ export const attacks: Attack[] = [
     ],
     steps: steps.ownMfaMethod,
     detection: detections.ownMfaMethod,
+    policyCheck: policyChecks.ownMfaMethod,
     rule: ownMfaMethod,
   },
   {
@@ -174,6 +187,7 @@ export const attacks: Attack[] = [
     techniques: [{ id: 'T1098.005', name: 'Device Registration' }],
     steps: steps.ownDevice,
     detection: detections.ownDevice,
+    policyCheck: policyChecks.ownDevice,
     rule: ownDevice,
   },
   {
@@ -188,6 +202,7 @@ export const attacks: Attack[] = [
     ],
     steps: steps.phishedDevice,
     detection: detections.phishedDevice,
+    policyCheck: policyChecks.phishedDevice,
     rule: phishedDevice,
   },
   {
@@ -199,6 +214,7 @@ export const attacks: Attack[] = [
     techniques: [{ id: 'T1552.001', name: 'Credentials In Files' }, cloudAccounts],
     steps: steps.stolenAppSecret,
     detection: detections.stolenAppSecret,
+    policyCheck: policyChecks.stolenAppSecret,
     rule: stolenAppSecret,
   },
 ];

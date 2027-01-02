@@ -10,7 +10,7 @@ const result = (over: Partial<AttackResult> = {}): AttackResult =>
   }) as AttackResult;
 
 const attack = (over: Partial<Attack> = {}): Attack => ({
-  id: 'a', name: 'A', shortName: 'A', how: '', impact: '', techniques: [], steps: catalogue[0]!.steps, detection: catalogue[0]!.detection, rule: () => result(), ...over,
+  id: 'a', name: 'A', shortName: 'A', how: '', impact: '', techniques: [], steps: catalogue[0]!.steps, detection: catalogue[0]!.detection, policyCheck: catalogue[0]!.policyCheck, rule: () => result(), ...over,
 });
 
 describe('assess', () => {
